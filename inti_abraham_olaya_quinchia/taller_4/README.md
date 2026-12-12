@@ -18,8 +18,10 @@ Las funcionalidades del Taller 2 se conservan: dashboard, cambios de precio, can
 
 ## Aplicación publicada
 
-**Enlace:** _pendiente de publicar_. Para publicarla en Streamlit Community Cloud, el mismo servicio del
-Taller 2 (https://inti-comparador-precios.streamlit.app/), usa:
+**Enlace:** https://intiparte4.streamlit.app/
+
+Está publicada en Streamlit Community Cloud, el mismo servicio del Taller 2
+(https://inti-comparador-precios.streamlit.app/), con esta configuración:
 
 - archivo principal: `inti_abraham_olaya_quinchia/taller_4/app.py`
 - dependencias: el `requirements.txt` de esta carpeta
