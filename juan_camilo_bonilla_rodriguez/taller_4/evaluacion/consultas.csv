@@ -1,0 +1,9 @@
+consulta,tipo,criterio
+oximetro bioprotec inplasco,literal,Oxímetro Bioprotec Inplasco; cualquier comercio; otro oxímetro no es relevante.
+tensiom de muneca,abreviatura,Tensiómetro de muñeca; los equipos de brazo no son relevantes.
+tensiomtero digital,error,Tensiómetro digital o automático. Se excluyen aneroides manuales.
+tiras glucoquick 150,presentacion,"Tiras Glucoquick: tres cajas de 50 o 150 tiras, sin medidor ni lancetas."
+termometro,general,Cualquier termómetro. Se excluyen tensiómetros y oxímetros.
+termometro infantil pato icom,especifica,"Termómetro infantil con figura de pato, marca Icom. Otras figuras no son relevantes."
+prueba de embarazo,fuera,Ningún anuncio: las pruebas de embarazo están fuera de la categoría.
+glucoquick 50,ambigua,"Tiras Glucoquick de 50 sin accesorios. Lancetas y kits, aun con 50 unidades, no son relevantes."
