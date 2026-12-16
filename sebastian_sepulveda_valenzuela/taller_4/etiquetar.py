@@ -26,6 +26,7 @@ import texto
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "comparador_precios.sqlite"
 REF_ATRIBUTOS_CSV = BASE_DIR / "referencia_atributos.csv"
+PARES_REVISADOS_CSV = BASE_DIR / "pares_revisados.csv"
 
 ATRIBUTOS_SPEC = [
     ("marca", "Marca", "marca_extraida", "marca_correcto"),
@@ -242,9 +243,151 @@ def render_tab_atributos() -> None:
             st.dataframe(pd.DataFrame(errores), width="stretch", hide_index=True)
 
 
+def render_tab_pares() -> None:
+    st.subheader("🔗 Revisión manual de pares propuestos (`pares_revisados.csv`)")
+    if not PARES_REVISADOS_CSV.exists():
+        st.info("Todavía no se ha generado `pares_revisados.csv`.")
+        return
+
+    fieldnames, rows = leer_csv_utf8(PARES_REVISADOS_CSV)
+    if not rows:
+        st.warning("`pares_revisados.csv` está vacío.")
+        return
+
+    total = len(rows)
+    revisados = sum(1 for r in rows if (r.get("correcto") or "").strip() != "")
+    n_si = sum(1 for r in rows if (r.get("correcto") or "").strip().lower() in {"1", "si", "true"})
+    n_no = sum(1 for r in rows if (r.get("correcto") or "").strip().lower() in {"0", "no", "false"})
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Pares revisados", f"{revisados} / {total}")
+    c2.metric("Validados (✅)", f"{n_si}")
+    c3.metric("Rechazados (❌)", f"{n_no}")
+    c4.metric("Avance", f"{100.0 * revisados / max(1, total):.1f} %")
+    st.progress(revisados / max(1, total))
+
+    col_f1, col_f2 = st.columns([2, 3])
+    with col_f1:
+        filtro = st.radio(
+            "Mostrar pares:",
+            ["Solo pendientes", "Todos", "Ya revisados"],
+            horizontal=True,
+            key="par_filtro_vista",
+        )
+
+    indices = [
+        i for i, r in enumerate(rows)
+        if filtro == "Todos"
+        or (filtro == "Solo pendientes" and (r.get("correcto") or "").strip() == "")
+        or (filtro == "Ya revisados" and (r.get("correcto") or "").strip() != "")
+    ]
+
+    if not indices:
+        st.success("🎉 ¡Todos los pares de este filtro ya están revisados!")
+    else:
+        if "par_pos_lista" not in st.session_state:
+            st.session_state["par_pos_lista"] = 0
+        if st.session_state["par_pos_lista"] >= len(indices):
+            st.session_state["par_pos_lista"] = 0
+
+        with col_f2:
+            n1, n2, n3 = st.columns([1, 2, 1])
+            with n1:
+                if st.button("⬅️ Anterior", width="stretch", key="par_prev"):
+                    st.session_state["par_pos_lista"] = max(0, st.session_state["par_pos_lista"] - 1)
+                    st.rerun()
+            with n2:
+                pos_sel = st.selectbox(
+                    "Ir a par:",
+                    options=list(range(len(indices))),
+                    index=st.session_state["par_pos_lista"],
+                    format_func=lambda k: (
+                        f"Par #{rows[indices[k]]['par_id']} ({rows[indices[k]]['grupo_muestra']}, "
+                        f"sim={rows[indices[k]]['puntaje']})"
+                    ),
+                    key="par_sel",
+                    label_visibility="collapsed",
+                )
+                if pos_sel != st.session_state["par_pos_lista"]:
+                    st.session_state["par_pos_lista"] = pos_sel
+                    st.rerun()
+            with n3:
+                if st.button("Siguiente ➡️", width="stretch", key="par_next"):
+                    st.session_state["par_pos_lista"] = min(len(indices) - 1, st.session_state["par_pos_lista"] + 1)
+                    st.rerun()
+
+        idx = indices[st.session_state["par_pos_lista"]]
+        r = rows[idx]
+        pid = r["par_id"]
+        estado_act = (r.get("correcto") or "").strip()
+
+        st.divider()
+        st.markdown(
+            f"### Par `#{pid}` · Grupo: `{r['grupo_muestra']}` · "
+            f"Puntaje: **`{r['puntaje']}`** · ¿Mismo EAN?: `{r['coincide_ean']}` · "
+            f"Marca actual: `{estado_act or 'pendiente'}`"
+        )
+
+        col_a, col_b = st.columns(2)
+        with col_a:
+            st.markdown(f"#### 🏪 {r['comercio_a']} (`#{r['anuncio_a']}`)")
+            st.markdown(f"**{r['nombre_a']}**")
+            st.write(f"- Marca: `{r['marca_a'] or 'N/D'}`")
+            st.write(f"- Presentación: `{r['presentacion_a'] or 'N/D'}`")
+            st.write(f"- Variante: `{r['variante_a'] or 'N/D'}`")
+            st.write(f"- Precio: **{r['precio_a']}**")
+            if r.get("url_a"):
+                st.markdown(f"[🔗 Abrir en {r['comercio_a']} ↗]({r['url_a']})")
+
+        with col_b:
+            st.markdown(f"#### 🏪 {r['comercio_b']} (`#{r['anuncio_b']}`)")
+            st.markdown(f"**{r['nombre_b']}**")
+            st.write(f"- Marca: `{r['marca_b'] or 'N/D'}`")
+            st.write(f"- Presentación: `{r['presentacion_b'] or 'N/D'}`")
+            st.write(f"- Variante: `{r['variante_b'] or 'N/D'}`")
+            st.write(f"- Precio: **{r['precio_b']}**")
+            if r.get("url_b"):
+                st.markdown(f"[🔗 Abrir en {r['comercio_b']} ↗]({r['url_b']})")
+
+        st.markdown("---")
+        b1, b2, b3 = st.columns([1.5, 1.5, 1.2])
+        with b1:
+            if st.button("✅ Sí son el mismo producto", type="primary", width="stretch", key=f"par_ok_{pid}"):
+                r["correcto"] = "1"
+                guardar_csv_utf8(PARES_REVISADOS_CSV, fieldnames, rows)
+                if filtro == "Todos" and st.session_state["par_pos_lista"] < len(indices) - 1:
+                    st.session_state["par_pos_lista"] += 1
+                st.rerun()
+        with b2:
+            if st.button("❌ No son el mismo producto", width="stretch", key=f"par_no_{pid}"):
+                r["correcto"] = "0"
+                guardar_csv_utf8(PARES_REVISADOS_CSV, fieldnames, rows)
+                if filtro == "Todos" and st.session_state["par_pos_lista"] < len(indices) - 1:
+                    st.session_state["par_pos_lista"] += 1
+                st.rerun()
+        with b3:
+            if st.button("🔄 Limpiar marca", width="stretch", key=f"par_clr_{pid}"):
+                r["correcto"] = ""
+                guardar_csv_utf8(PARES_REVISADOS_CSV, fieldnames, rows)
+                st.rerun()
+
+    st.caption(
+        "Cuando termines de revisar pares, ejecuta `python construir_objetos.py` (o pulsa el botón abajo) "
+        "para aplicar tus estados `validada`/`rechazada` en la tabla `emparejamientos_auto`."
+    )
+    if st.button("💾 Sincronizar revisiones con la base de datos (`emparejamientos_auto`)", key="btn_sync_pares"):
+        res_sync = texto.aplicar_revisiones_pares_csv(db_path=DB_PATH, ruta_csv=PARES_REVISADOS_CSV)
+        st.success(
+            f"Sincronizado: {res_sync['validadas']} validadas, "
+            f"{res_sync['rechazadas']} rechazadas, {res_sync['pendientes']} pendientes."
+        )
+
+
 st.title("📝 Herramienta Local de Etiquetado — Taller 4")
 st.caption("Aplicación exclusivamente local. Guarda únicamente tus marcas en los CSV de evaluación (UTF-8 sin BOM, coma).")
 
-tab_atr = st.tabs(["🏷️ Atributos"])[0]
+tab_atr, tab_par = st.tabs(["🏷️ Atributos", "🔗 Pares"])
 with tab_atr:
     render_tab_atributos()
+with tab_par:
+    render_tab_pares()

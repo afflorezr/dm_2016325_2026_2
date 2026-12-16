@@ -25,13 +25,15 @@ def reconstruir(
     db_path: Path = DB_PATH,
     modelos_dir: Path = MODELOS_DIR,
     generar_ref_si_falta: bool = True,
+    umbral_emparejamiento: float = texto.UMBRAL_EMPAREJAMIENTO_DEFAULT,
 ) -> Dict[str, Any]:
     """
     Reconstruye de forma idempotente:
       1. `documentos_texto` (Fase 1)
       2. `atributos_texto` (Fase 2)
       3. `referencia_atributos.csv` (solo si aún no existe, para nunca sobrescribir etiquetas del usuario)
-      4. Índices sparse en `modelos/` (TF-IDF palabras, TF-IDF caracteres y BM25 manual, Fase 4)
+      4. Índices sparse en `modelos/` (TF-IDF por campos, caracteres y BM25 por campos, Fase 4)
+      5. `emparejamientos_auto` (Fase 5) aplicando las revisiones de `pares_revisados.csv` si existen
     """
     db_path = Path(db_path)
     modelos_dir = Path(modelos_dir)
@@ -50,10 +52,31 @@ def reconstruir(
         max_df=0.90,
     )
 
+    ruta_pares = db_path.parent / "pares_revisados.csv"
+    res_emp = texto.construir_emparejamientos_auto(
+        db_path=db_path,
+        modelos_dir=modelos_dir,
+        umbral=umbral_emparejamiento,
+        ruta_pares_csv=ruta_pares,
+    )
+    if generar_ref_si_falta and not ruta_pares.exists():
+        texto.generar_pares_revisados_csv(
+            db_path=db_path,
+            modelos_dir=modelos_dir,
+            ruta_csv=ruta_pares,
+            umbral=umbral_emparejamiento,
+        )
+
     return {
         "documentos_texto": res_docs,
         "atributos_texto": {"total_procesados": res_atr["total_procesados"]},
         "estadisticas_indices": artefactos["estadisticas"],
+        "emparejamientos_auto": {
+            "umbral": res_emp["umbral"],
+            "pares_propuestos": res_emp["pares_propuestos"],
+            "revisiones": res_emp["revisiones"],
+            "agrupacion": res_emp["agrupacion"],
+        },
         "modelos_dir": str(modelos_dir),
     }
 
@@ -70,4 +93,5 @@ if __name__ == "__main__":
             f"  - {m['nombre']}: {m['filas']} x {m['columnas']} | "
             f"nnz={m['nnz']:,} ({m['proporcion_no_nula_pct']:.4f} % no nulos)"
         )
+    print("emparejamientos_auto:", resumen["emparejamientos_auto"])
     print(f"Modelos guardados en: {resumen['modelos_dir']}")

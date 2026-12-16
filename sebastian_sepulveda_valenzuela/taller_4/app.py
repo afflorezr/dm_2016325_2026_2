@@ -19,6 +19,7 @@ st.set_page_config(
 pg = st.navigation([
     st.Page("paginas/resumen.py", title="Resumen Ejecutivo", icon="📊", default=True),
     st.Page("paginas/buscador.py", title="Buscador Inteligente", icon="🔍"),
+    st.Page("paginas/emparejamiento.py", title="Emparejamiento Automático", icon="🔗"),
     st.Page("paginas/explorar.py", title="Explorador de Precios", icon="🔎"),
     st.Page("paginas/cambios.py", title="Cambios de Precio", icon="📈"),
     st.Page("paginas/canasta.py", title="Canasta Familiar de Aseo", icon="🧺"),

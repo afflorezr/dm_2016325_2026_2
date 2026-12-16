@@ -15,6 +15,7 @@ import plotly.express as px
 from db import (
     obtener_comparables_8_catalogo,
     obtener_precios_canasta,
+    obtener_productos_validados_3_comercios,
     calcular_canasta_optima,
     obtener_opciones_filtros,
     obtener_sesiones_disponibles
@@ -58,10 +59,19 @@ sesion_id_usar = sesion_sel.split(" — ")[0] if sesion_sel else None
 cat_comp = obtener_comparables_8_catalogo()
 df_precios = obtener_precios_canasta(sesion_id_usar)
 
+# Taller 4 (Fase 5): agregar productos con emparejamientos VALIDADOS en los 3 comercios
+cat_validados, df_precios_val = obtener_productos_validados_3_comercios(sesion_id_usar)
+if not cat_validados.empty:
+    cat_total = pd.concat([cat_comp, cat_validados], ignore_index=True)
+    df_precios_total = pd.concat([df_precios, df_precios_val], ignore_index=True)
+else:
+    cat_total = cat_comp
+    df_precios_total = df_precios
+
 st.subheader("1. Seleccione los productos y cantidades para su canasta:")
 st.caption("Ajuste las cantidades de cada artículo esencial según la necesidad de su hogar:")
 
-# Selector de cantidades
+# Selector de cantidades (8 comparables canónicos)
 items_seleccionados = {}
 cols_prods = st.columns(2)
 
@@ -86,13 +96,44 @@ for i, (_, row) in enumerate(cat_comp.iterrows()):
             if cant > 0:
                 items_seleccionados[pid] = cant
 
+# Productos adicionales con emparejamientos validados en los 3 comercios (Taller 4)
+st.markdown("#### 🔗 Productos adicionales con emparejamiento validado en los 3 comercios")
+if cat_validados.empty:
+    st.info(
+        "ℹ️ Actualmente no hay productos adicionales con emparejamiento **validado** en los 3 comercios. "
+        "Cuando revises y valides pares en `etiquetar.py` y ejecutes `python construir_objetos.py`, "
+        "los tríos validados (Éxito + Jumbo + Olímpica) aparecerán aquí automáticamente."
+    )
+else:
+    cols_val = st.columns(2)
+    for j, (_, row) in enumerate(cat_validados.iterrows()):
+        pid = int(row["producto_id"])
+        col = cols_val[j % 2]
+        with col:
+            with st.container(border=True):
+                sc1, sc2 = st.columns([3, 1])
+                with sc1:
+                    st.markdown(f"**{row['nombre_referencia']}** ✅")
+                    st.caption(f"Marca: **{row['marca']}** | Contenido: **{row['contenido_total']} {row['unidad_normalizada']}** | {row['subcategoria']}")
+                with sc2:
+                    cant = st.number_input(
+                        "Cantidad:",
+                        min_value=0,
+                        max_value=12,
+                        value=0,
+                        step=1,
+                        key=f"cant_val_{pid}"
+                    )
+                if cant > 0:
+                    items_seleccionados[pid] = cant
+
 st.divider()
 
 # 3. Cálculo de la canasta con la función pura de db.py
 if not items_seleccionados:
     st.info("ℹ️ Seleccione al menos un producto con cantidad mayor a cero para simular la canasta.")
 else:
-    resultado = calcular_canasta_optima(items_seleccionados, df_precios)
+    resultado = calcular_canasta_optima(items_seleccionados, df_precios_total)
     
     st.subheader("2. Resultados del Comparativo de Canasta")
     
@@ -117,7 +158,7 @@ else:
                     st.error(f"❌ No disponible: Faltan {len(faltantes)} producto(s) en este comercio.")
                     with st.expander("Ver faltantes"):
                         for f_pid in faltantes:
-                            nom_f = cat_comp[cat_comp["producto_id"] == f_pid]["nombre_referencia"].values
+                            nom_f = cat_total[cat_total["producto_id"] == f_pid]["nombre_referencia"].values
                             st.write(f"- {nom_f[0] if len(nom_f) > 0 else f_pid}")
 
     st.divider()

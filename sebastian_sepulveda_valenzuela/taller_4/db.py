@@ -875,3 +875,397 @@ def obtener_catalogo_buscador(
 
     df["precio_unitario_texto"] = df.apply(_calc_pum, axis=1)
     return df
+
+
+# =====================================================================
+# TALLER 4: CONSULTAS DE EMPAREJAMIENTO AUTOMÁTICO Y CANASTA EXTENDIDA
+# =====================================================================
+
+@st.cache_data(ttl=600)
+def obtener_resumen_emparejamientos() -> Dict[str, Any]:
+    """Retorna conteos por estado en `emparejamientos_auto` y cobertura en 3 y ≥2 comercios."""
+    with conexion() as con:
+        cur = con.cursor()
+        existe = cur.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='emparejamientos_auto'"
+        ).fetchone()
+        if not existe:
+            return {
+                "total_pares": 0,
+                "por_estado": {},
+                "productos_en_3_comercios": 0,
+                "productos_en_al_menos_2": 0,
+                "nuevos_en_3_comercios": 0,
+                "nuevos_en_al_menos_2": 0,
+                "validados_en_3_comercios": 0,
+            }
+
+        estados = dict(
+            cur.execute("SELECT estado, COUNT(*) FROM emparejamientos_auto GROUP BY estado").fetchall()
+        )
+        pares_activos = cur.execute("""
+            SELECT ea.anuncio_a, ea.anuncio_b, ea.estado,
+                   ca.nombre AS com_a, cb.nombre AS com_b
+            FROM emparejamientos_auto ea
+            JOIN anuncios aa ON aa.anuncio_id = ea.anuncio_a
+            JOIN comercios ca ON ca.comercio_id = aa.comercio_id
+            JOIN anuncios ab ON ab.anuncio_id = ea.anuncio_b
+            JOIN comercios cb ON cb.comercio_id = ab.comercio_id
+            WHERE ea.estado != 'rechazada'
+        """).fetchall()
+        ids_c8 = {
+            int(r[0]) for r in cur.execute(
+                "SELECT a.anuncio_id FROM anuncios a JOIN comparables_8 c8 ON c8.producto_id = a.producto_id"
+            ).fetchall()
+        }
+
+    from collections import defaultdict
+    adj = defaultdict(list)
+    adj_val = defaultdict(list)
+    com_map = {}
+    for a, b, est, ca, cb in pares_activos:
+        a, b = int(a), int(b)
+        adj[a].append(b)
+        adj[b].append(a)
+        com_map[a] = ca
+        com_map[b] = cb
+        if est == "validada":
+            adj_val[a].append(b)
+            adj_val[b].append(a)
+
+    def _contar_grupos(grafo):
+        vis = set()
+        g3, g2, g3_n, g2_n = 0, 0, 0, 0
+        for n in sorted(grafo.keys()):
+            if n in vis:
+                continue
+            comp = []
+            q = [n]
+            vis.add(n)
+            while q:
+                cur_n = q.pop()
+                comp.append(cur_n)
+                for nx in grafo[cur_n]:
+                    if nx not in vis:
+                        vis.add(nx)
+                        q.append(nx)
+            coms = {com_map[x] for x in comp}
+            es_c8 = any(x in ids_c8 for x in comp)
+            if len(coms) >= 3:
+                g3 += 1
+                if not es_c8:
+                    g3_n += 1
+            elif len(coms) == 2:
+                g2 += 1
+                if not es_c8:
+                    g2_n += 1
+        return g3, g3 + g2, g3_n, g3_n + g2_n
+
+    g3, g2m, g3_n, g2m_n = _contar_grupos(adj)
+    g3_val, _, g3_val_n, _ = _contar_grupos(adj_val)
+
+    return {
+        "total_pares": sum(estados.values()),
+        "por_estado": estados,
+        "productos_en_3_comercios": g3,
+        "productos_en_al_menos_2": g2m,
+        "nuevos_en_3_comercios": g3_n,
+        "nuevos_en_al_menos_2": g2m_n,
+        "validados_en_3_comercios": g3_val_n,
+    }
+
+
+@st.cache_data(ttl=600)
+def obtener_anuncios_con_emparejamiento(
+    comercios: Optional[List[str]] = None,
+    estados: Optional[List[str]] = None,
+    texto_filtro: Optional[str] = None,
+) -> pd.DataFrame:
+    """Retorna anuncios que poseen al menos un equivalente en `emparejamientos_auto`."""
+    estados_usar = estados or ["propuesta", "validada"]
+    ph_e = ",".join("?" * len(estados_usar))
+    conds = ["1=1"]
+    params: List[Any] = list(estados_usar) + list(estados_usar)
+
+    if comercios is not None:
+        if len(comercios) == 0:
+            return pd.DataFrame()
+        ph_c = ",".join("?" * len(comercios))
+        conds.append(f"c.nombre IN ({ph_c})")
+        params.extend(comercios)
+
+    like_pat, err = sanitizar_texto_busqueda(texto_filtro)
+    if err:
+        return pd.DataFrame()
+    if like_pat:
+        conds.append("(a.nombre_original LIKE ? ESCAPE '\\' OR COALESCE(at.marca, '') LIKE ? ESCAPE '\\')")
+        params.extend([like_pat, like_pat])
+
+    sql = f"""
+    WITH emp_ids AS (
+        SELECT anuncio_a AS anuncio_id, COUNT(*) AS n_eq, MAX(puntaje) AS max_puntaje
+        FROM emparejamientos_auto WHERE estado IN ({ph_e}) GROUP BY anuncio_a
+        UNION ALL
+        SELECT anuncio_b AS anuncio_id, COUNT(*) AS n_eq, MAX(puntaje) AS max_puntaje
+        FROM emparejamientos_auto WHERE estado IN ({ph_e}) GROUP BY anuncio_b
+    ),
+    agg AS (
+        SELECT anuncio_id, SUM(n_eq) AS n_equivalentes, MAX(max_puntaje) AS mejor_puntaje
+        FROM emp_ids GROUP BY anuncio_id
+    )
+    SELECT
+        a.anuncio_id,
+        c.nombre AS comercio,
+        a.nombre_original,
+        at.marca AS marca_texto,
+        at.contenido_total AS contenido_total_texto,
+        at.unidad AS unidad_texto,
+        at.n_unidades AS n_unidades_texto,
+        at.variante AS variante_texto,
+        v.precio_actual,
+        COALESCE(v.disponibilidad, 'disponible') AS disponibilidad,
+        agg.n_equivalentes,
+        agg.mejor_puntaje
+    FROM agg
+    JOIN anuncios a ON a.anuncio_id = agg.anuncio_id
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+    LEFT JOIN v_ultimo_precio v ON v.anuncio_id = a.anuncio_id
+    WHERE {" AND ".join(conds)}
+    ORDER BY agg.n_equivalentes DESC, agg.mejor_puntaje DESC, a.nombre_original ASC;
+    """
+    with conexion() as con:
+        return pd.read_sql_query(sql, con, params=params)
+
+
+@st.cache_data(ttl=600)
+def obtener_equivalentes_de_anuncio(anuncio_id: int) -> Tuple[Optional[Dict[str, Any]], pd.DataFrame]:
+    """
+    Obtiene el anuncio base seleccionado y la tabla de sus equivalentes en otros
+    comercios desde `emparejamientos_auto` (con puntaje, precio, precio unitario,
+    estado y enlace).
+    """
+    sql_base = """
+    SELECT
+        a.anuncio_id,
+        c.nombre AS comercio,
+        a.nombre_original,
+        a.url,
+        at.marca AS marca_texto,
+        at.contenido AS contenido_texto,
+        at.unidad AS unidad_texto,
+        at.n_unidades AS n_unidades_texto,
+        at.contenido_total AS contenido_total_texto,
+        at.variante AS variante_texto,
+        v.precio_actual,
+        COALESCE(v.disponibilidad, 'disponible') AS disponibilidad,
+        v.fecha_hora_consulta
+    FROM anuncios a
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+    LEFT JOIN v_ultimo_precio v ON v.anuncio_id = a.anuncio_id
+    WHERE a.anuncio_id = ?;
+    """
+    sql_eq = """
+    WITH rels AS (
+        SELECT anuncio_b AS eq_id, puntaje, metodo, estado, fecha
+        FROM emparejamientos_auto WHERE anuncio_a = ?
+        UNION ALL
+        SELECT anuncio_a AS eq_id, puntaje, metodo, estado, fecha
+        FROM emparejamientos_auto WHERE anuncio_b = ?
+    )
+    SELECT
+        r.eq_id AS anuncio_id,
+        c.nombre AS comercio,
+        a.nombre_original,
+        a.url,
+        at.marca AS marca_texto,
+        at.contenido AS contenido_texto,
+        at.unidad AS unidad_texto,
+        at.n_unidades AS n_unidades_texto,
+        at.contenido_total AS contenido_total_texto,
+        at.variante AS variante_texto,
+        v.precio_actual,
+        COALESCE(v.disponibilidad, 'disponible') AS disponibilidad,
+        v.fecha_hora_consulta,
+        r.puntaje,
+        r.metodo,
+        r.estado,
+        r.fecha
+    FROM rels r
+    JOIN anuncios a ON a.anuncio_id = r.eq_id
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+    LEFT JOIN v_ultimo_precio v ON v.anuncio_id = a.anuncio_id
+    ORDER BY r.puntaje DESC, c.nombre ASC;
+    """
+    with conexion() as con:
+        df_base = pd.read_sql_query(sql_base, con, params=[int(anuncio_id)])
+        df_eq = pd.read_sql_query(sql_eq, con, params=[int(anuncio_id), int(anuncio_id)])
+
+    base_dict = df_base.iloc[0].to_dict() if not df_base.empty else None
+
+    def _pum_val(p, disp, ct):
+        if str(disp or "").lower() == "agotado" or pd.isna(p) or float(p) <= 0:
+            return None
+        if pd.isna(ct) or float(ct) <= 0:
+            return None
+        return round(float(p) / float(ct), 4)
+
+    if base_dict is not None:
+        base_dict["precio_unitario_texto"] = _pum_val(
+            base_dict["precio_actual"], base_dict["disponibilidad"], base_dict["contenido_total_texto"]
+        )
+    if not df_eq.empty:
+        df_eq["precio_unitario_texto"] = df_eq.apply(
+            lambda r: _pum_val(r["precio_actual"], r["disponibilidad"], r["contenido_total_texto"]),
+            axis=1,
+        )
+    return base_dict, df_eq
+
+
+@st.cache_data(ttl=600)
+def obtener_productos_validados_3_comercios(
+    sesion_id: Optional[str] = None,
+) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Retorna `(df_catalogo_extra, df_precios_extra)` para productos descubiertos por
+    `emparejamientos_auto` cuyos pares estén en estado `'validada'` en los 3 comercios
+    (Éxito, Jumbo, Olímpica) y que no pertenezcan ya a `comparables_8`.
+    Usa IDs negativos determinísticos (`-min_anuncio_id`) para integrarse sin colisión
+    en `calcular_canasta_optima()`.
+    """
+    cols_cat = ["producto_id", "nombre_referencia", "marca", "subcategoria", "contenido_total", "unidad_normalizada"]
+    cols_pre = ["producto_id", "ean", "nombre", "marca", "contenido_total", "unidad_normalizada", "comercio", "precio_actual", "disponibilidad"]
+
+    with conexion() as con:
+        cur = con.cursor()
+        existe = cur.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='emparejamientos_auto'"
+        ).fetchone()
+        if not existe:
+            return pd.DataFrame(columns=cols_cat), pd.DataFrame(columns=cols_pre)
+
+        pares_val = cur.execute("""
+            SELECT anuncio_a, anuncio_b FROM emparejamientos_auto WHERE estado = 'validada'
+        """).fetchall()
+        if not pares_val:
+            return pd.DataFrame(columns=cols_cat), pd.DataFrame(columns=cols_pre)
+
+        ids_c8 = {
+            int(r[0]) for r in cur.execute(
+                "SELECT a.anuncio_id FROM anuncios a JOIN comparables_8 c8 ON c8.producto_id = a.producto_id"
+            ).fetchall()
+        }
+
+        from collections import defaultdict
+        adj = defaultdict(list)
+        nodos = set()
+        for a, b in pares_val:
+            a, b = int(a), int(b)
+            adj[a].append(b)
+            adj[b].append(a)
+            nodos.add(a)
+            nodos.add(b)
+
+        ph_n = ",".join("?" * len(nodos))
+        meta_nodos = {
+            int(r[0]): {
+                "anuncio_id": int(r[0]),
+                "comercio": r[1],
+                "nombre_original": r[2],
+                "marca": r[3] or "Sin marca",
+                "contenido_total": r[4],
+                "unidad": r[5] or "unidad",
+                "subcategoria": r[6] or "Emparejado validado",
+            }
+            for r in cur.execute(f"""
+                SELECT a.anuncio_id, c.nombre, a.nombre_original,
+                       at.marca, at.contenido_total, at.unidad, a.categoria_original
+                FROM anuncios a
+                JOIN comercios c ON c.comercio_id = a.comercio_id
+                LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+                WHERE a.anuncio_id IN ({ph_n})
+            """, sorted(nodos)).fetchall()
+        }
+
+        # Encontrar componentes que cubren exactamente los 3 comercios oficiales
+        comercios_3 = {"Éxito", "Jumbo", "Olímpica"}
+        vis = set()
+        grupos_3 = []
+        for n in sorted(nodos):
+            if n in vis:
+                continue
+            comp = []
+            q = [n]
+            vis.add(n)
+            while q:
+                c_n = q.pop()
+                comp.append(c_n)
+                for nx in adj[c_n]:
+                    if nx not in vis:
+                        vis.add(nx)
+                        q.append(nx)
+            if any(x in ids_c8 for x in comp):
+                continue
+            por_com = {}
+            for x in sorted(comp):
+                cm = meta_nodos[x]["comercio"]
+                if cm not in por_com:
+                    por_com[cm] = x
+            if set(por_com.keys()) == comercios_3:
+                grupos_3.append(por_com)
+
+        if not grupos_3:
+            return pd.DataFrame(columns=cols_cat), pd.DataFrame(columns=cols_pre)
+
+        # Resolver ejecuciones de la sesión
+        if sesion_id:
+            eids = [r[0] for r in cur.execute(
+                "SELECT ejecucion_id FROM ejecuciones WHERE ejecucion_id LIKE ? || '_%' OR ejecucion_id = ?",
+                (sesion_id, sesion_id),
+            ).fetchall()]
+        else:
+            eids = []
+
+        cat_rows = []
+        pre_rows = []
+        for por_com in grupos_3:
+            pid_sint = -min(por_com.values())
+            rep = meta_nodos[por_com["Éxito"]]
+            cat_rows.append({
+                "producto_id": pid_sint,
+                "nombre_referencia": rep["nombre_original"],
+                "marca": str(rep["marca"]).title(),
+                "subcategoria": "Validado 3 comercios (T4)",
+                "contenido_total": rep["contenido_total"],
+                "unidad_normalizada": rep["unidad"],
+            })
+            for com_nom, aid in por_com.items():
+                if eids:
+                    ph_e = ",".join("?" * len(eids))
+                    obs = cur.execute(f"""
+                        SELECT precio_actual, COALESCE(disponibilidad, 'disponible')
+                        FROM observaciones
+                        WHERE anuncio_id = ? AND ejecucion_id IN ({ph_e}) AND descartada = 0
+                        ORDER BY fecha_hora_consulta DESC LIMIT 1
+                    """, [aid] + eids).fetchone()
+                else:
+                    obs = cur.execute("""
+                        SELECT precio_actual, COALESCE(disponibilidad, 'disponible')
+                        FROM v_ultimo_precio WHERE anuncio_id = ?
+                    """, (aid,)).fetchone()
+                if obs:
+                    pre_rows.append({
+                        "producto_id": pid_sint,
+                        "ean": "",
+                        "nombre": rep["nombre_original"],
+                        "marca": str(rep["marca"]).title(),
+                        "contenido_total": rep["contenido_total"],
+                        "unidad_normalizada": rep["unidad"],
+                        "comercio": com_nom,
+                        "precio_actual": obs[0],
+                        "disponibilidad": obs[1],
+                    })
+
+    return pd.DataFrame(cat_rows, columns=cols_cat), pd.DataFrame(pre_rows, columns=cols_pre)

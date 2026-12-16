@@ -2230,3 +2230,816 @@ def buscar_productos(
         "atributos_consulta": {"marca": marca_q, "contenido_total": cont_tot_q, "unidad": uni_q},
         "mensaje": None,
     }
+
+
+# =====================================================================
+# FASE 5: EMPAREJAMIENTO AUTOMÁTICO DE PRODUCTOS ENTRE COMERCIOS
+# =====================================================================
+
+_SET_AROMAS_CANON: Set[str] = {_CANON_VARIANTE.get(x, x) for x in _AROMAS_VARIANTE}
+_SET_TIPOS_CANON: Set[str] = {_CANON_VARIANTE.get(x, x) for x in _TIPOS_VARIANTE}
+
+UMBRAL_EMPAREJAMIENTO_DEFAULT: float = 0.45
+
+
+def _descomponer_variante(variante: Optional[str]) -> Tuple[Set[str], Set[str]]:
+    """Separa una variante en (conjunto_aromas, conjunto_tipos_fisicos)."""
+    if not variante:
+        return set(), set()
+    partes = [p.strip().lower() for p in str(variante).split("|") if p.strip()]
+    aromas = {p for p in partes if p in _SET_AROMAS_CANON}
+    tipos = {p for p in partes if p in _SET_TIPOS_CANON}
+    return aromas, tipos
+
+
+def variante_compatible(var_a: Optional[str], var_b: Optional[str]) -> bool:
+    """
+    Evalúa compatibilidad de variante:
+      - Si a uno de los anuncios le falta variante, no se rechaza.
+      - Si ambos tienen aroma/fragancia, deben coincidir exactamente.
+      - Si ambos tienen forma física (líquido, polvo, crema, barra, gel, etc.),
+        deben compartir al menos una forma física.
+    """
+    if not var_a or not var_b:
+        return True
+    aromas_a, tipos_a = _descomponer_variante(var_a)
+    aromas_b, tipos_b = _descomponer_variante(var_b)
+    if aromas_a and aromas_b and aromas_a != aromas_b:
+        return False
+    if tipos_a and tipos_b and not (tipos_a & tipos_b):
+        return False
+    return True
+
+
+def pasa_reglas_emparejamiento(
+    atr_a: Dict[str, Any],
+    atr_b: Dict[str, Any],
+    tolerancia_contenido: float = 0.02,
+) -> Tuple[bool, str]:
+    """
+    Reglas duras de emparejamiento entre dos anuncios:
+      1. Ambos deben tener marca y contenido/unidad extraídos (no se inventan atributos).
+      2. Misma marca unificada.
+      3. Misma unidad (`mL`, `g` o `unidad`).
+      4. Mismo `contenido_total` dentro de ±2 %.
+      5. Mismo `n_unidades`.
+      6. Variante compatible (si ambos la tienen).
+    """
+    ma = (atr_a.get("marca") or "").strip().lower()
+    mb = (atr_b.get("marca") or "").strip().lower()
+    ua = (atr_a.get("unidad") or "").strip()
+    ub = (atr_b.get("unidad") or "").strip()
+    ca = atr_a.get("contenido_total")
+    cb = atr_b.get("contenido_total")
+    na = int(atr_a.get("n_unidades") or 1)
+    nb = int(atr_b.get("n_unidades") or 1)
+
+    if not ma or not mb:
+        return False, "falta_marca"
+    if ca is None or cb is None or not ua or not ub:
+        return False, "falta_contenido"
+    if ma != mb:
+        return False, "marca_distinta"
+    if ua != ub:
+        return False, "unidad_distinta"
+    if na != nb:
+        return False, "n_unidades_distinto"
+    ca_f, cb_f = float(ca), float(cb)
+    if ca_f <= 0 or cb_f <= 0:
+        return False, "contenido_invalido"
+    if abs(ca_f - cb_f) > tolerancia_contenido * max(ca_f, cb_f):
+        return False, "contenido_fuera_tolerancia"
+    if not variante_compatible(atr_a.get("variante"), atr_b.get("variante")):
+        return False, "variante_incompatible"
+    return True, "ok"
+
+
+def emparejar_par_textos(
+    texto_a: str,
+    texto_b: str,
+    gazetteer: Optional[Dict[str, Any]] = None,
+    umbral: float = UMBRAL_EMPAREJAMIENTO_DEFAULT,
+) -> Dict[str, Any]:
+    """
+    Evalúa si dos textos de producto son equivalentes (útil para pruebas unitarias
+    sobre datos de juguete y verificación puntual).
+    """
+    tc_a = procesar_texto(texto_a, eliminar_stopwords=True, usar_stemming=False)
+    tc_b = procesar_texto(texto_b, eliminar_stopwords=True, usar_stemming=False)
+
+    if gazetteer is None:
+        # Gazetteer mínimo de respaldo si se invoca sin BD
+        marcas_toy = [
+            "axion", "ariel", "fab", "fabuloso", "clorox", "blanqueador",
+            "mr musculo", "scotch brite", "eterna", "ultralimp", "glade",
+            "suavitel", "blancox", "vanish", "dersa", "task", "salvo",
+        ]
+        gazetteer = {
+            "mapa_variante_a_canonica": {m: m for m in marcas_toy},
+            "canonicas": sorted(marcas_toy, key=lambda x: (-len(x), x)),
+        }
+
+    ma = extraer_marca(tc_a, gazetteer)
+    mb = extraer_marca(tc_b, gazetteer)
+    ca, ua, na, cta, _ = extraer_contenido_unidad(texto_a)
+    cb, ub, nb, ctb, _ = extraer_contenido_unidad(texto_b)
+    va = extraer_variante(tc_a)
+    vb = extraer_variante(tc_b)
+
+    atr_a = {"marca": ma, "unidad": ua, "n_unidades": na, "contenido_total": cta, "variante": va}
+    atr_b = {"marca": mb, "unidad": ub, "n_unidades": nb, "contenido_total": ctb, "variante": vb}
+    ok, motivo = pasa_reglas_emparejamiento(atr_a, atr_b)
+
+    vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, norm="l2")
+    X = vec.fit_transform([_dedup_corto(tc_a), _dedup_corto(tc_b)])
+    sim = float((X[0].multiply(X[1])).sum())
+
+    aceptado = bool(ok and sim >= umbral)
+    return {
+        "aceptado": aceptado,
+        "puntaje": round(sim, 4),
+        "motivo": "ok" if aceptado else (motivo if not ok else "bajo_umbral"),
+        "atributos_a": atr_a,
+        "atributos_b": atr_b,
+    }
+
+
+def obtener_estadisticas_no_emparejables(db_path: Path = DB_PATH) -> List[Dict[str, Any]]:
+    """
+    Reporta cuántos anuncios en alcance no pueden emparejarse por falta de marca
+    o contenido extraído (sin inventar atributos), desglosado por comercio.
+    """
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT c.nombre AS comercio,
+                   at.marca, at.contenido_total, at.unidad
+            FROM documentos_texto d
+            JOIN anuncios a ON a.anuncio_id = d.anuncio_id
+            JOIN comercios c ON c.comercio_id = a.comercio_id
+            LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+            WHERE d.en_alcance = 1
+        """).fetchall()
+    finally:
+        conn.close()
+
+    conteos: Dict[str, Counter] = defaultdict(Counter)
+    for r in rows:
+        com = r["comercio"]
+        sin_m = not (r["marca"] and str(r["marca"]).strip())
+        sin_c = (r["contenido_total"] is None) or (not r["unidad"])
+        conteos[com]["total_en_alcance"] += 1
+        if sin_m and sin_c:
+            conteos[com]["sin_ambos"] += 1
+            conteos[com]["sin_emparejar_atributos"] += 1
+        elif sin_m:
+            conteos[com]["solo_sin_marca"] += 1
+            conteos[com]["sin_emparejar_atributos"] += 1
+        elif sin_c:
+            conteos[com]["solo_sin_contenido"] += 1
+            conteos[com]["sin_emparejar_atributos"] += 1
+        else:
+            conteos[com]["emparejables"] += 1
+
+    salida = []
+    for com in sorted(conteos):
+        c = conteos[com]
+        tot = c["total_en_alcance"]
+        salida.append({
+            "comercio": com,
+            "total_en_alcance": tot,
+            "emparejables": c["emparejables"],
+            "sin_emparejar_atributos": c["sin_emparejar_atributos"],
+            "pct_sin_emparejar": round(100.0 * c["sin_emparejar_atributos"] / max(1, tot), 1),
+            "solo_sin_marca": c["solo_sin_marca"],
+            "solo_sin_contenido": c["solo_sin_contenido"],
+            "sin_ambos": c["sin_ambos"],
+        })
+    return salida
+
+
+def generar_candidatos_emparejamiento(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    top_k_bloqueo: int = 30,
+) -> Dict[str, Any]:
+    """
+    Paso de bloqueo + reglas duras para el emparejamiento automático entre comercios.
+    - NUNCA usa EAN, SKU, product_id_comercio ni la tabla `productos`.
+    - Solo considera anuncios en alcance que tengan marca y contenido/unidad extraídos.
+    - Bloqueo: para cada anuncio elegible, busca el top-k por coseno sobre el TF-IDF
+      de caracteres (`char_wb` 3-5) de `texto_corto`, restringido a otros comercios.
+    - Aplica las reglas duras (`pasa_reglas_emparejamiento`) y conserva, para cada par
+      dirigido (anuncio -> otro comercio), el mejor candidato (máximo 1 equivalente por comercio).
+    """
+    art = cargar_artefactos_busqueda(modelos_dir=modelos_dir)
+    X_char = art["X_char"]
+    a2f = art["anuncio_a_fila"]
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        filas = conn.execute("""
+            SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original,
+                   at.marca, at.contenido, at.unidad, at.n_unidades,
+                   at.contenido_total, at.variante
+            FROM documentos_texto d
+            JOIN anuncios a ON a.anuncio_id = d.anuncio_id
+            JOIN comercios c ON c.comercio_id = a.comercio_id
+            JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+            WHERE d.en_alcance = 1
+            ORDER BY a.anuncio_id
+        """).fetchall()
+    finally:
+        conn.close()
+
+    atrs: Dict[int, Dict[str, Any]] = {}
+    elegibles_por_com: Dict[str, List[int]] = defaultdict(list)
+    for r in filas:
+        aid = int(r["anuncio_id"])
+        if aid not in a2f:
+            continue
+        d = dict(r)
+        atrs[aid] = d
+        if d["marca"] and str(d["marca"]).strip() and d["contenido_total"] is not None and d["unidad"]:
+            elegibles_por_com[d["comercio"]].append(aid)
+
+    comercios = sorted(elegibles_por_com.keys())
+    # Similitud coseno sparse por bloque de comercio (solo otros comercios)
+    mejor_por_anuncio_y_com: Dict[Tuple[int, str], Tuple[int, float]] = {}
+
+    for i_c, com_a in enumerate(comercios):
+        ids_a = elegibles_por_com[com_a]
+        rows_a = [a2f[aid] for aid in ids_a]
+        Xa = X_char[rows_a]
+
+        for j_c in range(i_c + 1, len(comercios)):
+            com_b = comercios[j_c]
+            ids_b = elegibles_por_com[com_b]
+            rows_b = [a2f[aid] for aid in ids_b]
+            Xb = X_char[rows_b]
+
+            # Producto sparse (|A| x |B|)
+            S = (Xa @ Xb.T).tocsr()
+
+            # Para cada anuncio en A, tomar top_k_bloqueo en B
+            for idx_a, aid_a in enumerate(ids_a):
+                ini, fin = S.indptr[idx_a], S.indptr[idx_a + 1]
+                if ini == fin:
+                    continue
+                cols = S.indices[ini:fin]
+                vals = S.data[ini:fin]
+                if vals.size > top_k_bloqueo:
+                    top_pos = np.argpartition(-vals, top_k_bloqueo)[:top_k_bloqueo]
+                    cols = cols[top_pos]
+                    vals = vals[top_pos]
+                orden = np.argsort(-vals)
+                atr_a = atrs[aid_a]
+                for p in orden:
+                    aid_b = ids_b[int(cols[p])]
+                    sim = float(vals[p])
+                    ok, _ = pasa_reglas_emparejamiento(atr_a, atrs[aid_b])
+                    if ok:
+                        prev_a = mejor_por_anuncio_y_com.get((aid_a, com_b))
+                        if prev_a is None or sim > prev_a[1]:
+                            mejor_por_anuncio_y_com[(aid_a, com_b)] = (aid_b, sim)
+                        break
+
+            # Simétrico: para cada anuncio en B, tomar top_k_bloqueo en A
+            St = S.T.tocsr()
+            for idx_b, aid_b in enumerate(ids_b):
+                ini, fin = St.indptr[idx_b], St.indptr[idx_b + 1]
+                if ini == fin:
+                    continue
+                cols = St.indices[ini:fin]
+                vals = St.data[ini:fin]
+                if vals.size > top_k_bloqueo:
+                    top_pos = np.argpartition(-vals, top_k_bloqueo)[:top_k_bloqueo]
+                    cols = cols[top_pos]
+                    vals = vals[top_pos]
+                orden = np.argsort(-vals)
+                atr_b = atrs[aid_b]
+                for p in orden:
+                    aid_a = ids_a[int(cols[p])]
+                    sim = float(vals[p])
+                    ok, _ = pasa_reglas_emparejamiento(atr_b, atrs[aid_a])
+                    if ok:
+                        prev_b = mejor_por_anuncio_y_com.get((aid_b, com_a))
+                        if prev_b is None or sim > prev_b[1]:
+                            mejor_por_anuncio_y_com[(aid_b, com_a)] = (aid_a, sim)
+                        break
+
+    # Selección 1-a-1 (máximo un equivalente por comercio) ordenando pares candidatos por puntaje descendente
+    # Conservamos pares donde ambos anuncios tienen el mismo mejor candidato o seleccionamos greedy 1-a-1 por par de comercios
+    pares_candidatos: Dict[Tuple[int, int], float] = {}
+    for (aid_src, _), (aid_dst, sim) in mejor_por_anuncio_y_com.items():
+        par = (min(aid_src, aid_dst), max(aid_src, aid_dst))
+        if par not in pares_candidatos or sim > pares_candidatos[par]:
+            pares_candidatos[par] = sim
+
+    # Garantizar estrictamente máximo 1 equivalente por (anuncio, comercio_destino)
+    ordenados = sorted(pares_candidatos.items(), key=lambda x: (-x[1], x[0]))
+    usado_en_com: Set[Tuple[int, str]] = set()
+    pares_1a1: List[Dict[str, Any]] = []
+    for (a, b), sim in ordenados:
+        com_a = atrs[a]["comercio"]
+        com_b = atrs[b]["comercio"]
+        if (a, com_b) in usado_en_com or (b, com_a) in usado_en_com:
+            continue
+        usado_en_com.add((a, com_b))
+        usado_en_com.add((b, com_a))
+        pares_1a1.append({
+            "anuncio_a": a,
+            "anuncio_b": b,
+            "comercio_a": com_a,
+            "comercio_b": com_b,
+            "puntaje": round(float(sim), 4),
+        })
+
+    return {
+        "pares_candidatos_1a1": pares_1a1,
+        "atributos_por_id": atrs,
+        "no_emparejables": obtener_estadisticas_no_emparejables(db_path=db_path),
+    }
+
+
+def construir_referencia_evaluacion_emparejamiento(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+) -> Dict[str, Any]:
+    """
+    Construye la referencia de evaluación (SOLO para medir P/R/F1, nunca como entrada):
+      - Todos los pares de los 8 comparables (`comparables_8`, 24 pares).
+      - Pares entre comercios distintos con mismo EAN en alcance, excluyendo EAN sospechosos:
+          1) EAN repetidos dentro de un mismo comercio (ambigüedad 1-a-N).
+          2) Pares con nombres muy distintos / incompatibles (`sim_char < 0.15` y marca distinta,
+             o diferencia de contenido >10 % cuando ambos se extrajeron).
+    """
+    art = cargar_artefactos_busqueda(modelos_dir=modelos_dir)
+    X_char = art["X_char"]
+    a2f = art["anuncio_a_fila"]
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original, a.ean, a.producto_id,
+                   at.marca, at.contenido_total, at.unidad
+            FROM documentos_texto d
+            JOIN anuncios a ON a.anuncio_id = d.anuncio_id
+            JOIN comercios c ON c.comercio_id = a.comercio_id
+            LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+            WHERE d.en_alcance = 1
+        """).fetchall()
+        c8_rows = conn.execute("""
+            SELECT c8.producto_id, a.anuncio_id
+            FROM comparables_8 c8
+            JOIN anuncios a ON a.producto_id = c8.producto_id
+            JOIN documentos_texto d ON d.anuncio_id = a.anuncio_id
+            WHERE d.en_alcance = 1
+        """).fetchall()
+    finally:
+        conn.close()
+
+    by_id = {int(r["anuncio_id"]): dict(r) for r in rows}
+
+    # Pares de los 8 comparables
+    c8_grupos: Dict[int, List[int]] = defaultdict(list)
+    for r in c8_rows:
+        c8_grupos[int(r["producto_id"])].append(int(r["anuncio_id"]))
+    pares_c8: Set[Tuple[int, int]] = set()
+    for aids in c8_grupos.values():
+        aids_s = sorted(aids)
+        for i in range(len(aids_s)):
+            for j in range(i + 1, len(aids_s)):
+                pares_c8.add((aids_s[i], aids_s[j]))
+
+    # Agrupar por EAN
+    ean_com: Dict[str, Dict[str, List[int]]] = defaultdict(lambda: defaultdict(list))
+    for aid, r in by_id.items():
+        ean = (r["ean"] or "").strip()
+        if ean and len(ean) >= 8 and ean.isdigit():
+            ean_com[ean][r["comercio"]].append(aid)
+
+    eans_repetidos_intra = [
+        ean for ean, cd in ean_com.items()
+        if len(cd) >= 2 and any(len(v) > 1 for v in cd.values())
+    ]
+
+    pares_ean_validos: Set[Tuple[int, int]] = set()
+    pares_ean_excluidos_sospechosos: List[Dict[str, Any]] = []
+
+    for ean, cd in ean_com.items():
+        if len(cd) < 2:
+            continue
+        if any(len(v) > 1 for v in cd.values()):
+            continue
+        coms = sorted(cd.keys())
+        for i in range(len(coms)):
+            for j in range(i + 1, len(coms)):
+                a, b = sorted((cd[coms[i]][0], cd[coms[j]][0]))
+                if (a, b) in pares_c8:
+                    pares_ean_validos.add((a, b))
+                    continue
+                ra, rb = by_id[a], by_id[b]
+                fa, fb = a2f[a], a2f[b]
+                sim = float((X_char[fa].multiply(X_char[fb])).sum())
+                # Verificar señales fuertes de EAN sospechoso/corrupto
+                ma, mb = (ra["marca"] or ""), (rb["marca"] or "")
+                ca, cb = ra["contenido_total"], rb["contenido_total"]
+                ua, ub = ra["unidad"], rb["unidad"]
+                motivo_sosp = None
+                if ma and mb and ma != mb and sim < 0.30:
+                    motivo_sosp = f"marca_distinta_y_baja_sim ({ma} vs {mb}, sim={sim:.2f})"
+                elif ca and cb and ua and ub and ua == ub and abs(ca - cb) > 0.15 * max(ca, cb) and sim < 0.35:
+                    motivo_sosp = f"contenido_incompatible_y_baja_sim ({ca}{ua} vs {cb}{ub}, sim={sim:.2f})"
+                elif ca and cb and ua and ub and ua != ub and sim < 0.25:
+                    motivo_sosp = f"unidad_distinta_y_baja_sim ({ua} vs {ub}, sim={sim:.2f})"
+
+                if motivo_sosp:
+                    pares_ean_excluidos_sospechosos.append({
+                        "ean": ean,
+                        "anuncio_a": a,
+                        "anuncio_b": b,
+                        "nombre_a": ra["nombre_original"],
+                        "nombre_b": rb["nombre_original"],
+                        "motivo": motivo_sosp,
+                    })
+                else:
+                    pares_ean_validos.add((a, b))
+
+    referencia_total = pares_c8 | pares_ean_validos
+    # También subconjunto evaluable (ambos anuncios tienen marca y contenido)
+    referencia_evaluable = {
+        (a, b) for (a, b) in referencia_total
+        if by_id[a]["marca"] and by_id[b]["marca"]
+        and by_id[a]["contenido_total"] is not None and by_id[b]["contenido_total"] is not None
+        and by_id[a]["unidad"] and by_id[b]["unidad"]
+    }
+
+    return {
+        "pares_c8": pares_c8,
+        "pares_referencia": referencia_total,
+        "pares_referencia_evaluable": referencia_evaluable,
+        "eans_repetidos_intra_comercio": sorted(eans_repetidos_intra),
+        "pares_ean_sospechosos_excluidos": pares_ean_excluidos_sospechosos,
+    }
+
+
+def evaluar_emparejamiento_umbrales(
+    pares_candidatos_1a1: List[Dict[str, Any]],
+    pares_referencia: Set[Tuple[int, int]],
+    umbrales: Optional[List[float]] = None,
+) -> List[Dict[str, Any]]:
+    """Calcula Precisión, Recall y F1 para cada umbral de similitud textual."""
+    if umbrales is None:
+        umbrales = [round(0.20 + 0.05 * i, 2) for i in range(15)]  # 0.20 .. 0.90
+
+    curva: List[Dict[str, Any]] = []
+    for u in umbrales:
+        prop = {
+            (p["anuncio_a"], p["anuncio_b"])
+            for p in pares_candidatos_1a1
+            if p["puntaje"] >= u
+        }
+        tp = len(prop & pares_referencia)
+        fp = len(prop - pares_referencia)
+        fn = len(pares_referencia - prop)
+        prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        f1 = (2 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+        curva.append({
+            "umbral": u,
+            "propuestos": len(prop),
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "precision": round(prec, 4),
+            "recall": round(rec, 4),
+            "f1": round(f1, 4),
+        })
+    return curva
+
+
+def contar_productos_agrupados_emparejamiento(
+    pares: List[Dict[str, Any]],
+    anuncio_a_comercio: Dict[int, str],
+    ids_comparables_8: Set[int],
+) -> Dict[str, Any]:
+    """
+    Agrupa pares propuestos en componentes conexos válidos (sin duplicar comercio
+    en un grupo) y cuenta cuántos productos quedan en 3 comercios y en ≥2 comercios
+    (total y nuevos fuera de los 8 comparables).
+    """
+    adj: Dict[int, List[int]] = defaultdict(list)
+    nodos: Set[int] = set()
+    for p in pares:
+        a, b = int(p["anuncio_a"]), int(p["anuncio_b"])
+        adj[a].append(b)
+        adj[b].append(a)
+        nodos.add(a)
+        nodos.add(b)
+
+    visitados: Set[int] = set()
+    grupos_3 = []
+    grupos_2 = []
+    grupos_3_nuevos = []
+    grupos_2_nuevos = []
+
+    for n in sorted(nodos):
+        if n in visitados:
+            continue
+        comp = []
+        cola = [n]
+        visitados.add(n)
+        while cola:
+            cur = cola.pop()
+            comp.append(cur)
+            for nxt in adj[cur]:
+                if nxt not in visitados:
+                    visitados.add(nxt)
+                    cola.append(nxt)
+        coms = {anuncio_a_comercio.get(x, "") for x in comp}
+        es_c8 = any(x in ids_comparables_8 for x in comp)
+        if len(coms) >= 3:
+            grupos_3.append(comp)
+            if not es_c8:
+                grupos_3_nuevos.append(comp)
+        elif len(coms) == 2:
+            grupos_2.append(comp)
+            if not es_c8:
+                grupos_2_nuevos.append(comp)
+
+    return {
+        "productos_en_3_comercios": len(grupos_3),
+        "productos_en_2_comercios": len(grupos_2),
+        "productos_en_al_menos_2": len(grupos_3) + len(grupos_2),
+        "nuevos_en_3_comercios": len(grupos_3_nuevos),
+        "nuevos_en_al_menos_2": len(grupos_3_nuevos) + len(grupos_2_nuevos),
+    }
+
+
+def crear_tabla_emparejamientos_auto(conn: sqlite3.Connection) -> None:
+    """Crea la tabla `emparejamientos_auto` si no existe."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS emparejamientos_auto (
+            anuncio_a INTEGER NOT NULL,
+            anuncio_b INTEGER NOT NULL,
+            puntaje REAL NOT NULL,
+            metodo TEXT NOT NULL,
+            estado TEXT NOT NULL CHECK (estado IN ('propuesta', 'validada', 'rechazada')),
+            fecha TEXT NOT NULL,
+            PRIMARY KEY (anuncio_a, anuncio_b),
+            FOREIGN KEY (anuncio_a) REFERENCES anuncios(anuncio_id),
+            FOREIGN KEY (anuncio_b) REFERENCES anuncios(anuncio_id)
+        );
+    """)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_emp_auto_estado ON emparejamientos_auto(estado);"
+    )
+
+
+def aplicar_revisiones_pares_csv(
+    db_path: Path = DB_PATH,
+    ruta_csv: Path = BASE_DIR / "pares_revisados.csv",
+) -> Dict[str, int]:
+    """
+    Lee `pares_revisados.csv` y actualiza en `emparejamientos_auto` el campo `estado`
+    a `'validada'` o `'rechazada'` únicamente para las filas donde el usuario haya
+    marcado la columna `correcto`.
+    """
+    ruta = Path(ruta_csv)
+    if not ruta.exists():
+        return {"validadas": 0, "rechazadas": 0, "pendientes": 0}
+
+    validadas = 0
+    rechazadas = 0
+    pendientes = 0
+
+    conn = sqlite3.connect(db_path)
+    try:
+        crear_tabla_emparejamientos_auto(conn)
+        with open(ruta, "r", encoding="utf-8", newline="") as f:
+            for row in csv.DictReader(f):
+                val = _norm_valor_ref(row.get("correcto"))
+                if val == "":
+                    pendientes += 1
+                    continue
+                a = int(row["anuncio_a"])
+                b = int(row["anuncio_b"])
+                a, b = min(a, b), max(a, b)
+                if val in {"1", "si", "true", "yes", "correcto", "ok", "validada"}:
+                    estado = "validada"
+                    validadas += 1
+                elif val in {"0", "no", "false", "incorrecto", "rechazada"}:
+                    estado = "rechazada"
+                    rechazadas += 1
+                else:
+                    pendientes += 1
+                    continue
+                conn.execute(
+                    "UPDATE emparejamientos_auto SET estado = ? WHERE anuncio_a = ? AND anuncio_b = ?",
+                    (estado, a, b),
+                )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"validadas": validadas, "rechazadas": rechazadas, "pendientes": pendientes}
+
+
+def construir_emparejamientos_auto(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    umbral: float = UMBRAL_EMPAREJAMIENTO_DEFAULT,
+    top_k_bloqueo: int = 30,
+    ruta_pares_csv: Path = BASE_DIR / "pares_revisados.csv",
+) -> Dict[str, Any]:
+    """
+    Ejecuta el emparejamiento automático, persiste los pares que superan `umbral` en
+    `emparejamientos_auto` y aplica las revisiones manuales de `pares_revisados.csv`
+    si existen.
+    """
+    from datetime import datetime, timezone
+
+    gen = generar_candidatos_emparejamiento(
+        db_path=db_path, modelos_dir=modelos_dir, top_k_bloqueo=top_k_bloqueo
+    )
+    pares_todos = gen["pares_candidatos_1a1"]
+    pares_sel = [p for p in pares_todos if p["puntaje"] >= umbral]
+
+    fecha_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    metodo = f"char_tfidf_3_5+reglas_duras@u={umbral:.2f}"
+
+    conn = sqlite3.connect(db_path)
+    try:
+        crear_tabla_emparejamientos_auto(conn)
+        conn.execute("DELETE FROM emparejamientos_auto;")
+        conn.executemany(
+            """
+            INSERT INTO emparejamientos_auto (anuncio_a, anuncio_b, puntaje, metodo, estado, fecha)
+            VALUES (?, ?, ?, ?, 'propuesta', ?)
+            """,
+            [(p["anuncio_a"], p["anuncio_b"], p["puntaje"], metodo, fecha_iso) for p in pares_sel],
+        )
+        conn.commit()
+        ids_c8 = {
+            int(r[0]) for r in conn.execute(
+                "SELECT a.anuncio_id FROM anuncios a JOIN comparables_8 c8 ON c8.producto_id = a.producto_id"
+            ).fetchall()
+        }
+    finally:
+        conn.close()
+
+    rev = aplicar_revisiones_pares_csv(db_path=db_path, ruta_csv=ruta_pares_csv)
+    anuncio_a_com = {aid: d["comercio"] for aid, d in gen["atributos_por_id"].items()}
+    agrup = contar_productos_agrupados_emparejamiento(pares_sel, anuncio_a_com, ids_c8)
+
+    return {
+        "umbral": umbral,
+        "metodo": metodo,
+        "total_candidatos_1a1": len(pares_todos),
+        "pares_propuestos": len(pares_sel),
+        "revisiones": rev,
+        "agrupacion": agrup,
+        "no_emparejables": gen["no_emparejables"],
+        "pares_candidatos_1a1": pares_todos,
+        "pares_seleccionados": pares_sel,
+    }
+
+
+def generar_pares_revisados_csv(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    ruta_csv: Path = BASE_DIR / "pares_revisados.csv",
+    umbral: float = UMBRAL_EMPAREJAMIENTO_DEFAULT,
+    seed: int = 42,
+) -> Path:
+    """
+    Genera `pares_revisados.csv` con 40 pares propuestos fuera de los 8 comparables:
+      - 15 de puntaje alto (más altos que coinciden con EAN o > 0.70)
+      - 15 cerca del umbral (`[umbral, umbral + 0.12]`)
+      - 10 donde el método y el EAN no coinciden (propuestos por el método con distinto EAN o sin EAN)
+    La columna `correcto` queda completamente VACÍA para que la llene el usuario.
+    """
+    import random
+
+    rng = random.Random(seed)
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows_emp = conn.execute("""
+            SELECT ea.anuncio_a, ea.anuncio_b, ea.puntaje
+            FROM emparejamientos_auto ea
+            ORDER BY ea.puntaje DESC, ea.anuncio_a, ea.anuncio_b
+        """).fetchall()
+        ids_c8 = {
+            int(r[0]) for r in conn.execute(
+                "SELECT a.anuncio_id FROM anuncios a JOIN comparables_8 c8 ON c8.producto_id = a.producto_id"
+            ).fetchall()
+        }
+        meta = {
+            int(r["anuncio_id"]): dict(r)
+            for r in conn.execute("""
+                SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original, a.ean, a.url,
+                       at.marca, at.contenido, at.unidad, at.n_unidades, at.contenido_total, at.variante,
+                       v.precio_actual, v.disponibilidad
+                FROM anuncios a
+                JOIN comercios c ON c.comercio_id = a.comercio_id
+                LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+                LEFT JOIN v_ultimo_precio v ON v.anuncio_id = a.anuncio_id
+            """).fetchall()
+        }
+    finally:
+        conn.close()
+
+    def _mismo_ean(a: int, b: int) -> bool:
+        ea = (meta[a].get("ean") or "").strip()
+        eb = (meta[b].get("ean") or "").strip()
+        return bool(ea and eb and ea == eb)
+
+    # Filtrar pares fuera de los 8 comparables
+    fuera_c8 = [
+        (int(r["anuncio_a"]), int(r["anuncio_b"]), float(r["puntaje"]), _mismo_ean(int(r["anuncio_a"]), int(r["anuncio_b"])))
+        for r in rows_emp
+        if int(r["anuncio_a"]) not in ids_c8 and int(r["anuncio_b"]) not in ids_c8
+    ]
+
+    usados: Set[Tuple[int, int]] = set()
+    seleccion: List[Tuple[str, int, int, float, bool]] = []
+
+    # 1. 10 pares donde método y EAN NO coinciden (propuestos por el método pero EAN distinto o ausente)
+    pool_dif = [x for x in fuera_c8 if not x[3]]
+    rng.shuffle(pool_dif)
+    for a, b, sc, me in pool_dif[:10]:
+        usados.add((a, b))
+        seleccion.append(("difiere_ean", a, b, sc, me))
+
+    # 2. 15 pares cerca del umbral (los más cercanos por arriba del umbral, no usados aún)
+    pool_cerca = [x for x in fuera_c8 if (x[0], x[1]) not in usados]
+    pool_cerca.sort(key=lambda x: (abs(x[2] - umbral), x[0], x[1]))
+    banda_cerca = pool_cerca[:40]
+    rng.shuffle(banda_cerca)
+    for a, b, sc, me in banda_cerca[:15]:
+        usados.add((a, b))
+        seleccion.append(("cerca_umbral", a, b, sc, me))
+
+    # 3. 15 pares de puntaje alto (top del catálogo restante, muestreados de los más altos)
+    pool_alto = [x for x in fuera_c8 if (x[0], x[1]) not in usados]
+    pool_alto.sort(key=lambda x: (-x[2], x[0], x[1]))
+    banda_alto = pool_alto[:50]
+    rng.shuffle(banda_alto)
+    for a, b, sc, me in banda_alto[:15]:
+        usados.add((a, b))
+        seleccion.append(("puntaje_alto", a, b, sc, me))
+
+    seleccion.sort(key=lambda x: ({"puntaje_alto": 0, "cerca_umbral": 1, "difiere_ean": 2}[x[0]], -x[3]))
+
+    def _fmt_pres(m: Dict[str, Any]) -> str:
+        ct, u, nu = m.get("contenido_total"), m.get("unidad"), m.get("n_unidades")
+        if ct is None or not u:
+            return ""
+        nu_s = f" (x{nu})" if nu and int(nu) > 1 else ""
+        return f"{ct:g} {u}{nu_s}"
+
+    def _fmt_precio(m: Dict[str, Any]) -> str:
+        if str(m.get("disponibilidad") or "").lower() == "agotado" or m.get("precio_actual") is None:
+            return "Agotado"
+        return str(int(round(float(m["precio_actual"]))))
+
+    columnas = [
+        "par_id", "grupo_muestra",
+        "anuncio_a", "comercio_a", "nombre_a", "marca_a", "presentacion_a", "variante_a", "precio_a", "url_a",
+        "anuncio_b", "comercio_b", "nombre_b", "marca_b", "presentacion_b", "variante_b", "precio_b", "url_b",
+        "puntaje", "coincide_ean", "correcto",
+    ]
+    ruta = Path(ruta_csv)
+    with open(ruta, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=columnas, delimiter=",")
+        writer.writeheader()
+        for idx, (grp, a, b, sc, me) in enumerate(seleccion, start=1):
+            ma_d, mb_d = meta[a], meta[b]
+            writer.writerow({
+                "par_id": idx,
+                "grupo_muestra": grp,
+                "anuncio_a": a,
+                "comercio_a": ma_d["comercio"],
+                "nombre_a": ma_d["nombre_original"],
+                "marca_a": ma_d.get("marca") or "",
+                "presentacion_a": _fmt_pres(ma_d),
+                "variante_a": ma_d.get("variante") or "",
+                "precio_a": _fmt_precio(ma_d),
+                "url_a": ma_d.get("url") or "",
+                "anuncio_b": b,
+                "comercio_b": mb_d["comercio"],
+                "nombre_b": mb_d["nombre_original"],
+                "marca_b": mb_d.get("marca") or "",
+                "presentacion_b": _fmt_pres(mb_d),
+                "variante_b": mb_d.get("variante") or "",
+                "precio_b": _fmt_precio(mb_d),
+                "url_b": mb_d.get("url") or "",
+                "puntaje": round(sc, 4),
+                "coincide_ean": "si" if me else "no",
+                "correcto": "",
+            })
+    return ruta
