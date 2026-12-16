@@ -1,0 +1,250 @@
+"""
+etiquetar.py
+============
+Herramienta Streamlit SOLO LOCAL para que el usuario diligencie manualmente
+los archivos de evaluación del Taller 4:
+  - Pestaña 1 ("Atributos"): `referencia_atributos.csv`
+  - (En Fases 5 y 7 se añadirán las pestañas "Pares" y "Consultas").
+
+NO se incluye en la navegación pública (`app.py`).
+Guarda únicamente lo que el usuario marque, en UTF-8 sin BOM y separado por comas.
+
+Uso desde PowerShell (dentro de `taller_4/`):
+    .\\.venv\\Scripts\\python.exe -m streamlit run etiquetar.py
+"""
+
+import csv
+import sqlite3
+from pathlib import Path
+from typing import Dict, List
+
+import pandas as pd
+import streamlit as st
+
+import texto
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "comparador_precios.sqlite"
+REF_ATRIBUTOS_CSV = BASE_DIR / "referencia_atributos.csv"
+
+ATRIBUTOS_SPEC = [
+    ("marca", "Marca", "marca_extraida", "marca_correcto"),
+    ("contenido", "Contenido", "contenido_extraido", "contenido_correcto"),
+    ("unidad", "Unidad", "unidad_extraida", "unidad_correcto"),
+    ("n_unidades", "N° unidades", "n_unidades_extraido", "n_unidades_correcto"),
+    ("variante", "Variante", "variante_extraida", "variante_correcto"),
+]
+
+st.set_page_config(
+    page_title="Etiquetado Local — Taller 4",
+    page_icon="📝",
+    layout="wide",
+)
+
+
+@st.cache_data(ttl=300)
+def cargar_urls_anuncios() -> Dict[int, str]:
+    """Lee enlaces de `anuncios` (solo lectura) para facilitar la verificación manual."""
+    if not DB_PATH.exists():
+        return {}
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        rows = conn.execute("SELECT anuncio_id, url FROM anuncios").fetchall()
+        return {int(r[0]): (r[1] or "") for r in rows}
+    finally:
+        conn.close()
+
+
+def leer_csv_utf8(ruta: Path) -> tuple[List[str], List[Dict[str, str]]]:
+    with open(ruta, "r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = list(reader.fieldnames or [])
+        rows = [dict(r) for r in reader]
+    return fieldnames, rows
+
+
+def guardar_csv_utf8(ruta: Path, fieldnames: List[str], rows: List[Dict[str, str]]) -> None:
+    """Guarda en UTF-8 sin BOM y con coma como delimitador."""
+    with open(ruta, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames, delimiter=",")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _fila_completa_atributos(row: Dict[str, str]) -> bool:
+    return all((row.get(col_cor) or "").strip() != "" for _, _, _, col_cor in ATRIBUTOS_SPEC)
+
+
+def _valor_confirmado(valor_ext: str) -> str:
+    """Si el valor extraído está vacío y el usuario confirma ✅, guarda 'NINGUNA' para distinguirlo de sin revisar."""
+    v = (valor_ext or "").strip()
+    return v if v != "" else "NINGUNA"
+
+
+def render_tab_atributos() -> None:
+    st.subheader("🏷️ Revisión de atributos extraídos (`referencia_atributos.csv`)")
+    if not REF_ATRIBUTOS_CSV.exists():
+        st.error("No se encontró `referencia_atributos.csv`. Genéralo primero con `texto.generar_referencia_atributos_csv()`.")
+        return
+
+    fieldnames, rows = leer_csv_utf8(REF_ATRIBUTOS_CSV)
+    if not rows:
+        st.warning("`referencia_atributos.csv` está vacío.")
+        return
+
+    urls = cargar_urls_anuncios()
+    total_filas = len(rows)
+    completas = sum(1 for r in rows if _fila_completa_atributos(r))
+    celdas_tot = total_filas * len(ATRIBUTOS_SPEC)
+    celdas_ok = sum(
+        1
+        for r in rows
+        for _, _, _, col_cor in ATRIBUTOS_SPEC
+        if (r.get(col_cor) or "").strip() != ""
+    )
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Filas revisadas completas", f"{completas} / {total_filas}")
+    c2.metric("Atributos etiquetados", f"{celdas_ok} / {celdas_tot}")
+    c3.metric("Avance total", f"{100.0 * celdas_ok / max(1, celdas_tot):.1f} %")
+    st.progress(celdas_ok / max(1, celdas_tot))
+
+    # Filtro de navegación
+    col_f1, col_f2 = st.columns([2, 3])
+    with col_f1:
+        filtro = st.radio(
+            "Mostrar filas:",
+            ["Solo pendientes", "Todas", "Solo completas"],
+            horizontal=True,
+            key="atr_filtro_vista",
+        )
+
+    indices_filtrados = [
+        i for i, r in enumerate(rows)
+        if filtro == "Todas"
+        or (filtro == "Solo pendientes" and not _fila_completa_atributos(r))
+        or (filtro == "Solo completas" and _fila_completa_atributos(r))
+    ]
+
+    if not indices_filtrados:
+        st.success("🎉 ¡Todas las filas de este filtro ya están etiquetadas!")
+    else:
+        if "atr_pos_lista" not in st.session_state:
+            st.session_state["atr_pos_lista"] = 0
+        if st.session_state["atr_pos_lista"] >= len(indices_filtrados):
+            st.session_state["atr_pos_lista"] = 0
+
+        with col_f2:
+            nav_c1, nav_c2, nav_c3 = st.columns([1, 2, 1])
+            with nav_c1:
+                if st.button("⬅️ Anterior", width="stretch", key="atr_prev"):
+                    st.session_state["atr_pos_lista"] = max(0, st.session_state["atr_pos_lista"] - 1)
+                    st.rerun()
+            with nav_c2:
+                pos_sel = st.selectbox(
+                    "Ir a fila:",
+                    options=list(range(len(indices_filtrados))),
+                    index=st.session_state["atr_pos_lista"],
+                    format_func=lambda k: (
+                        f"#{rows[indices_filtrados[k]]['anuncio_id']} — "
+                        f"[{rows[indices_filtrados[k]]['comercio']}] "
+                        f"{rows[indices_filtrados[k]]['nombre_original'][:45]}"
+                    ),
+                    key="atr_sel_fila",
+                    label_visibility="collapsed",
+                )
+                if pos_sel != st.session_state["atr_pos_lista"]:
+                    st.session_state["atr_pos_lista"] = pos_sel
+                    st.rerun()
+            with nav_c3:
+                if st.button("Siguiente ➡️", width="stretch", key="atr_next"):
+                    st.session_state["atr_pos_lista"] = min(
+                        len(indices_filtrados) - 1,
+                        st.session_state["atr_pos_lista"] + 1,
+                    )
+                    st.rerun()
+
+        idx = indices_filtrados[st.session_state["atr_pos_lista"]]
+        row = rows[idx]
+        aid = int(row["anuncio_id"])
+        url = urls.get(aid, "")
+        etiqueta_comp = "Comparable 8" if row.get("es_comparable_8") == "1" else "Muestra no comparable"
+
+        st.divider()
+        st.markdown(f"### Anuncio `#{aid}` · **{row['comercio']}** · `{etiqueta_comp}`")
+        st.markdown(f"**Nombre original:** {row['nombre_original']}")
+        info_cols = st.columns([2, 2, 2])
+        info_cols[0].caption(f"Marca original en catálogo: `{row.get('marca_original') or '(vacía)'}`")
+        info_cols[1].caption(f"Contenido total extraído: `{row.get('contenido_total_extraido') or '(vacío)'}`")
+        if url:
+            info_cols[2].markdown(f"[🔗 Abrir producto en {row['comercio']} ↗]({url})")
+        else:
+            info_cols[2].caption("Sin URL registrada")
+
+        # Acciones rápidas sobre toda la fila
+        col_all_ok, col_clr, _ = st.columns([1.8, 1.4, 3])
+        with col_all_ok:
+            if st.button("✅ Marcar los 5 atributos como correctos", type="primary", key=f"atr_all_ok_{aid}"):
+                for _, _, col_ext, col_cor in ATRIBUTOS_SPEC:
+                    row[col_cor] = _valor_confirmado(row.get(col_ext, ""))
+                guardar_csv_utf8(REF_ATRIBUTOS_CSV, fieldnames, rows)
+                if st.session_state["atr_pos_lista"] < len(indices_filtrados) - 1 and filtro == "Todas":
+                    st.session_state["atr_pos_lista"] += 1
+                st.rerun()
+        with col_clr:
+            if st.button("🔄 Limpiar esta fila", key=f"atr_clr_{aid}"):
+                for _, _, _, col_cor in ATRIBUTOS_SPEC:
+                    row[col_cor] = ""
+                guardar_csv_utf8(REF_ATRIBUTOS_CSV, fieldnames, rows)
+                st.rerun()
+
+        st.markdown("---")
+        # Controles por atributo (✅ / ❌ + valor corregido)
+        for clave, titulo, col_ext, col_cor in ATRIBUTOS_SPEC:
+            val_ext = (row.get(col_ext) or "").strip()
+            val_cor = (row.get(col_cor) or "").strip()
+            estado_badge = "⏳ Pendiente" if val_cor == "" else f"💾 Guardado: `{val_cor}`"
+
+            c_lbl, c_ext, c_ok, c_in, c_bad = st.columns([1.1, 1.6, 0.9, 1.8, 1.1])
+            with c_lbl:
+                st.markdown(f"**{titulo}**")
+                st.caption(estado_badge)
+            with c_ext:
+                st.code(val_ext if val_ext != "" else "(vacío)", language=None)
+            with c_ok:
+                if st.button("✅ Correcto", key=f"ok_{aid}_{clave}", width="stretch"):
+                    row[col_cor] = _valor_confirmado(val_ext)
+                    guardar_csv_utf8(REF_ATRIBUTOS_CSV, fieldnames, rows)
+                    st.rerun()
+            with c_in:
+                nuevo_val = st.text_input(
+                    f"Valor correcto ({titulo})",
+                    value=val_cor,
+                    placeholder="Escribe el valor real (o NINGUNA)",
+                    key=f"inp_{aid}_{clave}",
+                    label_visibility="collapsed",
+                )
+            with c_bad:
+                if st.button("❌ Guardar", key=f"bad_{aid}_{clave}", width="stretch"):
+                    if nuevo_val.strip() == "":
+                        st.warning(f"Escribe el valor correcto para {titulo} antes de pulsar ❌ Guardar.")
+                    else:
+                        row[col_cor] = nuevo_val.strip()
+                        guardar_csv_utf8(REF_ATRIBUTOS_CSV, fieldnames, rows)
+                        st.rerun()
+
+    # Vista previa de exactitud acumulada (solo sobre filas diligenciadas)
+    with st.expander("📊 Exactitud parcial acumulada (solo atributos ya marcados)", expanded=False):
+        metricas, errores = texto.evaluar_referencia_atributos(REF_ATRIBUTOS_CSV)
+        st.dataframe(pd.DataFrame(metricas), width="stretch", hide_index=True)
+        if errores:
+            st.markdown("**Errores frecuentes detectados hasta ahora:**")
+            st.dataframe(pd.DataFrame(errores), width="stretch", hide_index=True)
+
+
+st.title("📝 Herramienta Local de Etiquetado — Taller 4")
+st.caption("Aplicación exclusivamente local. Guarda únicamente tus marcas en los CSV de evaluación (UTF-8 sin BOM, coma).")
+
+tab_atr = st.tabs(["🏷️ Atributos"])[0]
+with tab_atr:
+    render_tab_atributos()

@@ -1319,7 +1319,10 @@ def generar_referencia_atributos_csv(
 def _norm_valor_ref(val: Any) -> str:
     if val is None:
         return ""
-    return a_minusculas(quitar_tildes_y_unicode(str(val))).strip()
+    s = a_minusculas(quitar_tildes_y_unicode(str(val))).strip()
+    if s in {"ninguna", "ninguno", "n/a", "na", "none", "vacio", "(vacio)"}:
+        return ""
+    return s
 
 
 def evaluar_referencia_atributos(
