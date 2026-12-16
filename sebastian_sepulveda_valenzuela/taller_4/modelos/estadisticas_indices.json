@@ -2,13 +2,37 @@
   "n_documentos": 6828,
   "min_df": 2,
   "max_df": 0.9,
-  "justificacion_parametros": "min_df=2 elimina erratas y hapax legomena de una sola aparición; max_df=0.90 descarta términos presentes en >90 % del catálogo sin perder categorías centrales (detergente/limpiador); sublinear_tf=True atenúa repeticiones.",
+  "ponderacion_campos": {
+    "peso_corto": 1.0,
+    "peso_desc_tfidf": 0.3,
+    "peso_desc_bm25": 0.3,
+    "bm25_k1": 1.5,
+    "bm25_b_corto": 0.4,
+    "bm25_b_desc": 0.5
+  },
+  "justificacion_parametros": "Ponderación por campos (1,0 texto_corto + 0,30 descripción/ficha) y b=0,40 en BM25 para corregir el sesgo de longitud entre Éxito (51,7 % sin descripción) y Jumbo/Olímpica (89–99,8 % con descripción). min_df=2 filtra erratas únicas y max_df=0,90 descarta términos ubicuos.",
   "matrices": {
     "tfidf_palabras": {
-      "nombre": "TF-IDF palabras (1-2 gramas, texto_largo)",
+      "nombre": "TF-IDF palabras global (1-2 gramas, texto_largo)",
       "filas": 6828,
       "columnas": 41872,
       "nnz": 382882,
+      "proporcion_no_nula": 0.001339,
+      "proporcion_no_nula_pct": 0.1339
+    },
+    "tfidf_corto": {
+      "nombre": "TF-IDF campo corto (1-2 gramas, peso 1,0)",
+      "filas": 6828,
+      "columnas": 7076,
+      "nnz": 61813,
+      "proporcion_no_nula": 0.001279,
+      "proporcion_no_nula_pct": 0.1279
+    },
+    "tfidf_desc": {
+      "nombre": "TF-IDF campo descripción (1-2 gramas, peso 0,30)",
+      "filas": 6828,
+      "columnas": 32429,
+      "nnz": 296596,
       "proporcion_no_nula": 0.001339,
       "proporcion_no_nula_pct": 0.1339
     },
@@ -20,20 +44,37 @@
       "proporcion_no_nula": 0.005449,
       "proporcion_no_nula_pct": 0.5449
     },
-    "bm25": {
-      "nombre": "BM25 manual (1-gramas, texto_largo)",
+    "bm25_corto": {
+      "nombre": "BM25 campo corto (k1=1,5, b=0,40, peso 1,0)",
       "filas": 6828,
-      "columnas": 8736,
-      "nnz": 192380,
-      "proporcion_no_nula": 0.003225,
-      "proporcion_no_nula_pct": 0.3225
+      "columnas": 2320,
+      "nnz": 38658,
+      "proporcion_no_nula": 0.00244,
+      "proporcion_no_nula_pct": 0.244
+    },
+    "bm25_desc": {
+      "nombre": "BM25 campo descripción (k1=1,5, b=0,50, peso 0,30)",
+      "filas": 6828,
+      "columnas": 7481,
+      "nnz": 152814,
+      "proporcion_no_nula": 0.002992,
+      "proporcion_no_nula_pct": 0.2992
     }
   },
   "bm25_meta": {
-    "k1": 1.5,
-    "b": 0.75,
-    "avgdl": 39.166080474853516,
-    "n_docs": 6828,
-    "n_terms": 8736
+    "corto": {
+      "k1": 1.5,
+      "b": 0.4,
+      "avgdl": 5.663,
+      "n_docs": 6828,
+      "n_terms": 2320
+    },
+    "desc": {
+      "k1": 1.5,
+      "b": 0.5,
+      "avgdl": 46.629,
+      "n_docs": 6828,
+      "n_terms": 7481
+    }
   }
 }

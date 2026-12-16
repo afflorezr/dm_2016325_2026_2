@@ -1587,11 +1587,33 @@ def procesar_consulta_usuario(
 
 _TOKEN_PATTERN_NLP = r"(?u)\b[a-z0-9]+(?:\.[0-9]+)?[a-z0-9]*\b"
 
+PESO_DESC_TFIDF: float = 0.30
+PESO_DESC_BM25: float = 0.30
+PESO_SINONIMO_CONSULTA: float = 0.40
+BM25_K1: float = 1.5
+BM25_B_CORTO: float = 0.40
+BM25_B_DESC: float = 0.50
+
 UMBRALES_MINIMOS_BUSQUEDA: Dict[str, float] = {
-    "tfidf": 0.06,
+    "tfidf": 0.08,
     "bm25": 0.80,
-    "hibrida": 0.12,
+    "hibrida": 0.15,
 }
+
+
+def _dedup_corto(texto_corto: str) -> str:
+    """Elimina tokens repetidos dentro de `texto_corto` (ej. marca o palabra duplicada en título)."""
+    return " ".join(dict.fromkeys(tokenizar(texto_corto or "")))
+
+
+def _extraer_texto_desc(texto_corto: str, texto_largo: str) -> str:
+    """
+    Obtiene únicamente los términos nuevos de ficha técnica + descripción que NO
+    aparecen ya en `texto_corto`, evitando que una ficha que repite el título/marca
+    otorgue doble puntaje a un comercio frente a otro.
+    """
+    set_c = set(tokenizar(texto_corto or ""))
+    return " ".join(t for t in tokenizar(texto_largo or "") if t not in set_c)
 
 
 def _construir_matriz_bm25(
@@ -1599,26 +1621,33 @@ def _construir_matriz_bm25(
     min_df: int = 2,
     k1: float = 1.5,
     b: float = 0.75,
-) -> Tuple[CountVectorizer, sparse.csr_matrix, Dict[str, Any]]:
+) -> Tuple[Optional[CountVectorizer], Optional[sparse.csr_matrix], Dict[str, Any]]:
     """
     Construye BM25 manualmente usando matrices dispersas (`scipy.sparse.csr_matrix`).
     Nunca llama a `.toarray()` sobre el corpus.
     """
+    if not any((t or "").strip() for t in textos):
+        return None, None, {"k1": float(k1), "b": float(b), "avgdl": 0.0, "n_docs": len(textos), "n_terms": 0}
+
     vec = CountVectorizer(
         ngram_range=(1, 1),
         min_df=min_df,
         token_pattern=_TOKEN_PATTERN_NLP,
         lowercase=False,
     )
-    X_tf = vec.fit_transform(textos).tocsr().astype(np.float32)
-    n_docs, n_terms = X_tf.shape
+    try:
+        X_tf = vec.fit_transform(textos).tocsr().astype(np.float32)
+    except ValueError:
+        return None, None, {"k1": float(k1), "b": float(b), "avgdl": 0.0, "n_docs": len(textos), "n_terms": 0}
 
+    n_docs, n_terms = X_tf.shape
     dl = np.asarray(X_tf.sum(axis=1), dtype=np.float32).ravel()
-    avgdl = float(dl.mean()) if n_docs > 0 and dl.mean() > 0 else 1.0
+    # Promedio sobre documentos no vacíos en este campo (evita que descripciones vacías distorsionen avgdl)
+    dl_pos = dl[dl > 0]
+    avgdl = float(dl_pos.mean()) if dl_pos.size > 0 else 1.0
     df = np.bincount(X_tf.indices, minlength=n_terms).astype(np.float32)
     idf = np.log((n_docs - df + 0.5) / (df + 0.5) + 1.0).astype(np.float32)
 
-    # Precalcular los pesos BM25 solo sobre las entradas no nulas (100% sparse)
     X_bm25 = X_tf.copy()
     indptr = X_bm25.indptr
     indices = X_bm25.indices
@@ -1635,7 +1664,7 @@ def _construir_matriz_bm25(
     meta = {
         "k1": float(k1),
         "b": float(b),
-        "avgdl": float(avgdl),
+        "avgdl": round(float(avgdl), 3),
         "n_docs": int(n_docs),
         "n_terms": int(n_terms),
     }
@@ -1655,9 +1684,11 @@ def construir_artefactos_en_memoria(
     max_df: float = 0.90,
 ) -> Dict[str, Any]:
     """
-    Construye en memoria los índices sparse de TF-IDF palabras (1-2 gramas),
-    TF-IDF de caracteres (`char_wb`, 3-5) y BM25 manual. Útil tanto para el corpus
-    real como para corpus de juguete en pruebas unitarias.
+    Construye en memoria los índices sparse ponderados por campos:
+      - TF-IDF palabras (1-2 gramas) sobre `texto_corto` (peso 1,0) + `texto_desc` (peso 0,30)
+      - TF-IDF palabras (1-2 gramas) sobre `texto_largo` (para análisis global / temas)
+      - TF-IDF caracteres (`char_wb`, 3-5) sobre `texto_corto`
+      - BM25 manual por campos: `texto_corto` (b=0,40, peso 1,0) + `texto_desc` (b=0,50, peso 0,30)
     """
     n_docs = len(textos_largo)
     if textos_corto is None:
@@ -1665,9 +1696,13 @@ def construir_artefactos_en_memoria(
     if anuncio_ids is None:
         anuncio_ids = list(range(1, n_docs + 1))
 
+    textos_corto_dedup = [_dedup_corto(tc) for tc in textos_corto]
+    textos_desc = [_extraer_texto_desc(tc, tl) for tc, tl in zip(textos_corto, textos_largo)]
+
     eff_min_df = min_df if min_df is not None else (2 if n_docs >= 20 else 1)
     eff_max_df = max_df if n_docs >= 20 else 1.0
 
+    # 1. TF-IDF palabras global sobre texto_largo (referencia y clustering)
     vec_pal = TfidfVectorizer(
         ngram_range=(1, 2),
         min_df=eff_min_df,
@@ -1680,6 +1715,38 @@ def construir_artefactos_en_memoria(
     )
     X_pal = vec_pal.fit_transform(textos_largo).tocsr()
 
+    # 2. TF-IDF palabras por campos: campo corto (nombre+marca+presentación deduplicado) y campo descripción/ficha
+    vec_pal_corto = TfidfVectorizer(
+        ngram_range=(1, 2),
+        min_df=eff_min_df,
+        max_df=eff_max_df,
+        sublinear_tf=True,
+        norm="l2",
+        token_pattern=_TOKEN_PATTERN_NLP,
+        lowercase=False,
+        dtype=np.float32,
+    )
+    X_pal_corto = vec_pal_corto.fit_transform(textos_corto_dedup).tocsr()
+
+    vec_pal_desc: Optional[TfidfVectorizer] = None
+    X_pal_desc: Optional[sparse.csr_matrix] = None
+    if any(t.strip() for t in textos_desc):
+        try:
+            vec_pal_desc = TfidfVectorizer(
+                ngram_range=(1, 2),
+                min_df=eff_min_df,
+                max_df=eff_max_df,
+                sublinear_tf=True,
+                norm="l2",
+                token_pattern=_TOKEN_PATTERN_NLP,
+                lowercase=False,
+                dtype=np.float32,
+            )
+            X_pal_desc = vec_pal_desc.fit_transform(textos_desc).tocsr()
+        except ValueError:
+            vec_pal_desc, X_pal_desc = None, None
+
+    # 3. TF-IDF caracteres (char_wb 3-5) sobre texto_corto
     vec_char = TfidfVectorizer(
         analyzer="char_wb",
         ngram_range=(3, 5),
@@ -1690,10 +1757,14 @@ def construir_artefactos_en_memoria(
         lowercase=False,
         dtype=np.float32,
     )
-    X_char = vec_char.fit_transform(textos_corto).tocsr()
+    X_char = vec_char.fit_transform(textos_corto_dedup).tocsr()
 
-    vec_bm25, X_bm25, meta_bm25 = _construir_matriz_bm25(
-        textos_largo, min_df=eff_min_df, k1=1.5, b=0.75
+    # 4. BM25 manual por campos (corto con b=0.40 + descripción con b=0.50 y peso 0.30)
+    vec_bm25_corto, X_bm25_corto, meta_bm25_corto = _construir_matriz_bm25(
+        textos_corto_dedup, min_df=eff_min_df, k1=BM25_K1, b=BM25_B_CORTO
+    )
+    vec_bm25_desc, X_bm25_desc, meta_bm25_desc = _construir_matriz_bm25(
+        textos_desc, min_df=eff_min_df, k1=BM25_K1, b=BM25_B_DESC
     )
 
     if vocabulario_freq is None:
@@ -1716,7 +1787,9 @@ def construir_artefactos_en_memoria(
     marcas_set = set(gazetteer["mapa_variante_a_canonica"].keys()) | set(gazetteer["canonicas"])
     anuncio_a_fila = {int(aid): idx for idx, aid in enumerate(anuncio_ids)}
 
-    def _stats_matriz(mat: sparse.csr_matrix, nombre: str) -> Dict[str, Any]:
+    def _stats_matriz(mat: Optional[sparse.csr_matrix], nombre: str) -> Dict[str, Any]:
+        if mat is None:
+            return {"nombre": nombre, "filas": n_docs, "columnas": 0, "nnz": 0, "proporcion_no_nula": 0.0, "proporcion_no_nula_pct": 0.0}
         filas_m, cols_m = mat.shape
         total_celdas = filas_m * cols_m
         nnz = int(mat.nnz)
@@ -1734,27 +1807,44 @@ def construir_artefactos_en_memoria(
         "n_documentos": int(n_docs),
         "min_df": int(eff_min_df),
         "max_df": float(eff_max_df),
+        "ponderacion_campos": {
+            "peso_corto": 1.0,
+            "peso_desc_tfidf": PESO_DESC_TFIDF,
+            "peso_desc_bm25": PESO_DESC_BM25,
+            "bm25_k1": BM25_K1,
+            "bm25_b_corto": BM25_B_CORTO,
+            "bm25_b_desc": BM25_B_DESC,
+        },
         "justificacion_parametros": (
-            "min_df=2 elimina erratas y hapax legomena de una sola aparición; "
-            "max_df=0.90 descarta términos presentes en >90 % del catálogo sin perder "
-            "categorías centrales (detergente/limpiador); sublinear_tf=True atenúa repeticiones."
+            "Ponderación por campos (1,0 texto_corto + 0,30 descripción/ficha) y b=0,40 en BM25 "
+            "para corregir el sesgo de longitud entre Éxito (51,7 % sin descripción) y Jumbo/Olímpica "
+            "(89–99,8 % con descripción). min_df=2 filtra erratas únicas y max_df=0,90 descarta términos ubicuos."
         ),
         "matrices": {
-            "tfidf_palabras": _stats_matriz(X_pal, "TF-IDF palabras (1-2 gramas, texto_largo)"),
+            "tfidf_palabras": _stats_matriz(X_pal, "TF-IDF palabras global (1-2 gramas, texto_largo)"),
+            "tfidf_corto": _stats_matriz(X_pal_corto, "TF-IDF campo corto (1-2 gramas, peso 1,0)"),
+            "tfidf_desc": _stats_matriz(X_pal_desc, "TF-IDF campo descripción (1-2 gramas, peso 0,30)"),
             "tfidf_caracteres": _stats_matriz(X_char, "TF-IDF caracteres (char_wb 3-5, texto_corto)"),
-            "bm25": _stats_matriz(X_bm25, "BM25 manual (1-gramas, texto_largo)"),
+            "bm25_corto": _stats_matriz(X_bm25_corto, "BM25 campo corto (k1=1,5, b=0,40, peso 1,0)"),
+            "bm25_desc": _stats_matriz(X_bm25_desc, "BM25 campo descripción (k1=1,5, b=0,50, peso 0,30)"),
         },
-        "bm25_meta": meta_bm25,
+        "bm25_meta": {"corto": meta_bm25_corto, "desc": meta_bm25_desc},
     }
 
     return {
         "vec_pal": vec_pal,
         "X_pal": X_pal,
+        "vec_pal_corto": vec_pal_corto,
+        "X_pal_corto": X_pal_corto,
+        "vec_pal_desc": vec_pal_desc,
+        "X_pal_desc": X_pal_desc,
         "vec_char": vec_char,
         "X_char": X_char,
-        "vec_bm25": vec_bm25,
-        "X_bm25": X_bm25,
-        "meta_bm25": meta_bm25,
+        "vec_bm25": vec_bm25_corto,
+        "X_bm25": X_bm25_corto,
+        "vec_bm25_desc": vec_bm25_desc,
+        "X_bm25_desc": X_bm25_desc,
+        "meta_bm25": {"corto": meta_bm25_corto, "desc": meta_bm25_desc},
         "anuncio_ids": np.asarray(anuncio_ids, dtype=np.int64),
         "anuncio_a_fila": anuncio_a_fila,
         "marcas": list(marcas) if marcas is not None else [None] * n_docs,
@@ -1818,14 +1908,31 @@ def construir_indices_busqueda(
     )
 
     sparse.save_npz(modelos_dir / "tfidf_palabras_matriz.npz", artefactos["X_pal"])
-    joblib.dump(artefactos["vec_pal"], modelos_dir / "tfidf_palabras_vec.joblib", compress=3)
+    sparse.save_npz(modelos_dir / "tfidf_corto_matriz.npz", artefactos["X_pal_corto"])
+    if artefactos["X_pal_desc"] is not None:
+        sparse.save_npz(modelos_dir / "tfidf_desc_matriz.npz", artefactos["X_pal_desc"])
+    joblib.dump(
+        {
+            "vec_pal": artefactos["vec_pal"],
+            "vec_pal_corto": artefactos["vec_pal_corto"],
+            "vec_pal_desc": artefactos["vec_pal_desc"],
+        },
+        modelos_dir / "tfidf_palabras_vec.joblib",
+        compress=3,
+    )
 
     sparse.save_npz(modelos_dir / "tfidf_chars_matriz.npz", artefactos["X_char"])
     joblib.dump(artefactos["vec_char"], modelos_dir / "tfidf_chars_vec.joblib", compress=3)
 
     sparse.save_npz(modelos_dir / "bm25_matriz.npz", artefactos["X_bm25"])
+    if artefactos["X_bm25_desc"] is not None:
+        sparse.save_npz(modelos_dir / "bm25_desc_matriz.npz", artefactos["X_bm25_desc"])
     joblib.dump(
-        {"vec_bm25": artefactos["vec_bm25"], "meta_bm25": artefactos["meta_bm25"]},
+        {
+            "vec_bm25": artefactos["vec_bm25"],
+            "vec_bm25_desc": artefactos["vec_bm25_desc"],
+            "meta_bm25": artefactos["meta_bm25"],
+        },
         modelos_dir / "bm25_vec.joblib",
         compress=3,
     )
@@ -1856,11 +1963,29 @@ def cargar_artefactos_busqueda(modelos_dir: Path = MODELOS_DIR) -> Dict[str, Any
     """Carga los índices precalculados desde `modelos/` sin reentrenar nada."""
     modelos_dir = Path(modelos_dir)
     X_pal = sparse.load_npz(modelos_dir / "tfidf_palabras_matriz.npz").tocsr()
-    vec_pal = joblib.load(modelos_dir / "tfidf_palabras_vec.joblib")
+    pal_pkg = joblib.load(modelos_dir / "tfidf_palabras_vec.joblib")
+    if isinstance(pal_pkg, dict):
+        vec_pal = pal_pkg["vec_pal"]
+        vec_pal_corto = pal_pkg["vec_pal_corto"]
+        vec_pal_desc = pal_pkg["vec_pal_desc"]
+    else:
+        vec_pal = pal_pkg
+        vec_pal_corto = pal_pkg
+        vec_pal_desc = None
+
+    p_corto = modelos_dir / "tfidf_corto_matriz.npz"
+    X_pal_corto = sparse.load_npz(p_corto).tocsr() if p_corto.exists() else X_pal
+    p_desc = modelos_dir / "tfidf_desc_matriz.npz"
+    X_pal_desc = sparse.load_npz(p_desc).tocsr() if p_desc.exists() else None
+
     X_char = sparse.load_npz(modelos_dir / "tfidf_chars_matriz.npz").tocsr()
     vec_char = joblib.load(modelos_dir / "tfidf_chars_vec.joblib")
+
     X_bm25 = sparse.load_npz(modelos_dir / "bm25_matriz.npz").tocsr()
+    p_bm25_desc = modelos_dir / "bm25_desc_matriz.npz"
+    X_bm25_desc = sparse.load_npz(p_bm25_desc).tocsr() if p_bm25_desc.exists() else None
     bm25_pkg = joblib.load(modelos_dir / "bm25_vec.joblib")
+
     idx_pkg = joblib.load(modelos_dir / "indice_anuncios.joblib")
     est_path = modelos_dir / "estadisticas_indices.json"
     estadisticas = json.loads(est_path.read_text(encoding="utf-8")) if est_path.exists() else {}
@@ -1868,10 +1993,16 @@ def cargar_artefactos_busqueda(modelos_dir: Path = MODELOS_DIR) -> Dict[str, Any
     return {
         "vec_pal": vec_pal,
         "X_pal": X_pal,
+        "vec_pal_corto": vec_pal_corto,
+        "X_pal_corto": X_pal_corto,
+        "vec_pal_desc": vec_pal_desc,
+        "X_pal_desc": X_pal_desc,
         "vec_char": vec_char,
         "X_char": X_char,
         "vec_bm25": bm25_pkg["vec_bm25"],
         "X_bm25": X_bm25,
+        "vec_bm25_desc": bm25_pkg.get("vec_bm25_desc"),
+        "X_bm25_desc": X_bm25_desc,
         "meta_bm25": bm25_pkg["meta_bm25"],
         "anuncio_ids": idx_pkg["anuncio_ids"],
         "anuncio_a_fila": idx_pkg["anuncio_a_fila"],
@@ -1885,33 +2016,83 @@ def cargar_artefactos_busqueda(modelos_dir: Path = MODELOS_DIR) -> Dict[str, Any
     }
 
 
-def _puntajes_tfidf(texto_consulta: str, artefactos: Dict[str, Any]) -> np.ndarray:
-    q_vec = artefactos["vec_pal"].transform([texto_consulta]).tocsr()
+def _coseno_sparse(vec: Optional[TfidfVectorizer], X: Optional[sparse.csr_matrix], texto_consulta: str, n_docs: int) -> np.ndarray:
+    if vec is None or X is None:
+        return np.zeros(n_docs, dtype=np.float32)
+    q_vec = vec.transform([texto_consulta]).tocsr()
     if q_vec.nnz == 0:
-        return np.zeros(artefactos["X_pal"].shape[0], dtype=np.float32)
-    scores = artefactos["X_pal"][:, q_vec.indices].dot(q_vec.data)
+        return np.zeros(n_docs, dtype=np.float32)
+    scores = X[:, q_vec.indices].dot(q_vec.data)
     return np.asarray(scores, dtype=np.float32).ravel()
+
+
+def _factor_coordinacion_corto(toks_base: List[str], artefactos: Dict[str, Any]) -> np.ndarray:
+    """Factor de coordinación (estilo Lucene): premia coincidir más términos distintos en `texto_corto`."""
+    n_docs = artefactos["X_pal_corto"].shape[0]
+    vec_bm = artefactos.get("vec_bm25")
+    X_bm = artefactos.get("X_bm25")
+    if vec_bm is None or X_bm is None or not toks_base:
+        return np.ones(n_docs, dtype=np.float32)
+    vocab = vec_bm.vocabulary_
+    cols = list(dict.fromkeys(vocab[t] for t in toks_base if t in vocab))
+    if not cols:
+        return np.ones(n_docs, dtype=np.float32)
+    hits = np.asarray((X_bm[:, cols] > 0).sum(axis=1), dtype=np.float32).ravel()
+    return (0.5 + 0.5 * (hits / max(1, len(cols)))).astype(np.float32)
+
+
+def _puntajes_tfidf(
+    texto_base: str,
+    artefactos: Dict[str, Any],
+    texto_sinonimos: str = "",
+) -> np.ndarray:
+    """TF-IDF por campos con factor de coordinación: 1,0 * corto (+ 0,40 sinónimos) + 0,30 * desc."""
+    n_docs = artefactos["X_pal_corto"].shape[0]
+    toks_base = tokenizar(texto_base)
+    coord = _factor_coordinacion_corto(toks_base, artefactos)
+    s_corto = _coseno_sparse(artefactos["vec_pal_corto"], artefactos["X_pal_corto"], texto_base, n_docs)
+    if texto_sinonimos:
+        s_corto = s_corto + PESO_SINONIMO_CONSULTA * _coseno_sparse(
+            artefactos["vec_pal_corto"], artefactos["X_pal_corto"], texto_sinonimos, n_docs
+        )
+    s_corto = s_corto * coord
+    s_desc = _coseno_sparse(artefactos.get("vec_pal_desc"), artefactos.get("X_pal_desc"), texto_base, n_docs)
+    return (s_corto + PESO_DESC_TFIDF * s_desc).astype(np.float32)
 
 
 def _puntajes_char(texto_consulta: str, artefactos: Dict[str, Any]) -> np.ndarray:
-    q_vec = artefactos["vec_char"].transform([texto_consulta]).tocsr()
-    if q_vec.nnz == 0:
-        return np.zeros(artefactos["X_char"].shape[0], dtype=np.float32)
-    scores = artefactos["X_char"][:, q_vec.indices].dot(q_vec.data)
-    return np.asarray(scores, dtype=np.float32).ravel()
+    n_docs = artefactos["X_char"].shape[0]
+    return _coseno_sparse(artefactos["vec_char"], artefactos["X_char"], texto_consulta, n_docs)
 
 
-def _puntajes_bm25(texto_consulta: str, artefactos: Dict[str, Any]) -> np.ndarray:
-    vec_bm25 = artefactos["vec_bm25"]
-    vocab = vec_bm25.vocabulary_
-    toks = tokenizar(texto_consulta)
+def _bm25_campo(vec: Optional[CountVectorizer], X: Optional[sparse.csr_matrix], toks: List[str], n_docs: int) -> np.ndarray:
+    if vec is None or X is None:
+        return np.zeros(n_docs, dtype=np.float32)
+    vocab = vec.vocabulary_
     cols = list(dict.fromkeys(vocab[t] for t in toks if t in vocab))
-    n_docs = artefactos["X_bm25"].shape[0]
     if not cols:
         return np.zeros(n_docs, dtype=np.float32)
     pesos = np.ones(len(cols), dtype=np.float32)
-    scores = artefactos["X_bm25"][:, cols].dot(pesos)
+    scores = X[:, cols].dot(pesos)
     return np.asarray(scores, dtype=np.float32).ravel()
+
+
+def _puntajes_bm25(
+    texto_base: str,
+    artefactos: Dict[str, Any],
+    texto_sinonimos: str = "",
+) -> np.ndarray:
+    """BM25 por campos: 1,0 * BM25(corto, b=0,40) (+ 0,40 sinónimos) + 0,30 * BM25(desc, b=0,50)."""
+    toks_base = tokenizar(texto_base)
+    toks_sin = tokenizar(texto_sinonimos) if texto_sinonimos else []
+    n_docs = artefactos["X_bm25"].shape[0]
+    s_corto = _bm25_campo(artefactos["vec_bm25"], artefactos["X_bm25"], toks_base, n_docs)
+    if toks_sin:
+        s_corto = s_corto + PESO_SINONIMO_CONSULTA * _bm25_campo(
+            artefactos["vec_bm25"], artefactos["X_bm25"], toks_sin, n_docs
+        )
+    s_desc = _bm25_campo(artefactos.get("vec_bm25_desc"), artefactos.get("X_bm25_desc"), toks_base, n_docs)
+    return (s_corto + PESO_DESC_BM25 * s_desc).astype(np.float32)
 
 
 def buscar_productos(
@@ -1951,9 +2132,15 @@ def buscar_productos(
         marcas_gazetteer=artefactos.get("marcas_set"),
     )
     base_txt = info["corregida"] if usar_correccion else info["normalizada"]
-    texto_busq = expandir_sinonimos_consulta(base_txt) if usar_sinonimos else base_txt
-    toks_sin_sw = filtrar_stopwords(tokenizar(texto_busq))
-    texto_modelo = " ".join(toks_sin_sw) if toks_sin_sw else texto_busq
+    toks_base = filtrar_stopwords(tokenizar(base_txt))
+    texto_base_modelo = " ".join(toks_base) if toks_base else base_txt
+
+    texto_sin_modelo = ""
+    if usar_sinonimos:
+        exp_txt = expandir_sinonimos_consulta(base_txt)
+        toks_exp = filtrar_stopwords(tokenizar(exp_txt))
+        toks_extra = [t for t in toks_exp if t not in set(toks_base)]
+        texto_sin_modelo = " ".join(toks_extra)
 
     est = estrategia.lower().strip()
     if est not in {"tfidf", "bm25", "hibrida"}:
@@ -1968,7 +2155,7 @@ def buscar_productos(
             marca_q = extraer_marca(base_txt, gaz)
         _, uni_q, _, cont_tot_q, _ = extraer_contenido_unidad(consulta)
 
-        s_bm25 = _puntajes_bm25(texto_modelo, artefactos)
+        s_bm25 = _puntajes_bm25(texto_base_modelo, artefactos, texto_sin_modelo)
         max_bm = float(s_bm25.max()) if s_bm25.size > 0 else 0.0
         s_bm_norm = (s_bm25 / max_bm) if max_bm > 0 else np.zeros_like(s_bm25)
         s_char = _puntajes_char(base_txt, artefactos)
@@ -1996,9 +2183,9 @@ def buscar_productos(
                     bono_u[idx_u] += 0.15
             scores = scores + bono_u
     elif est == "tfidf":
-        scores = _puntajes_tfidf(texto_modelo, artefactos)
+        scores = _puntajes_tfidf(texto_base_modelo, artefactos, texto_sin_modelo)
     else:
-        scores = _puntajes_bm25(texto_modelo, artefactos)
+        scores = _puntajes_bm25(texto_base_modelo, artefactos, texto_sin_modelo)
 
     umbral = UMBRALES_MINIMOS_BUSQUEDA[est] if umbral_min is None else float(umbral_min)
     anuncio_ids = artefactos["anuncio_ids"]
