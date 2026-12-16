@@ -15,66 +15,66 @@
     "tfidf_palabras": {
       "nombre": "TF-IDF palabras global (1-2 gramas, texto_largo)",
       "filas": 6828,
-      "columnas": 41872,
-      "nnz": 382882,
-      "proporcion_no_nula": 0.001339,
-      "proporcion_no_nula_pct": 0.1339
+      "columnas": 41833,
+      "nnz": 381882,
+      "proporcion_no_nula": 0.001337,
+      "proporcion_no_nula_pct": 0.1337
     },
     "tfidf_corto": {
       "nombre": "TF-IDF campo corto (1-2 gramas, peso 1,0)",
       "filas": 6828,
-      "columnas": 7076,
-      "nnz": 61813,
-      "proporcion_no_nula": 0.001279,
-      "proporcion_no_nula_pct": 0.1279
+      "columnas": 7053,
+      "nnz": 61287,
+      "proporcion_no_nula": 0.001273,
+      "proporcion_no_nula_pct": 0.1273
     },
     "tfidf_desc": {
       "nombre": "TF-IDF campo descripción (1-2 gramas, peso 0,30)",
       "filas": 6828,
-      "columnas": 32429,
-      "nnz": 296596,
-      "proporcion_no_nula": 0.001339,
-      "proporcion_no_nula_pct": 0.1339
+      "columnas": 32369,
+      "nnz": 296276,
+      "proporcion_no_nula": 0.001341,
+      "proporcion_no_nula_pct": 0.1341
     },
     "tfidf_caracteres": {
       "nombre": "TF-IDF caracteres (char_wb 3-5, texto_corto)",
       "filas": 6828,
       "columnas": 16582,
-      "nnz": 616965,
-      "proporcion_no_nula": 0.005449,
-      "proporcion_no_nula_pct": 0.5449
+      "nnz": 617867,
+      "proporcion_no_nula": 0.005457,
+      "proporcion_no_nula_pct": 0.5457
     },
     "bm25_corto": {
       "nombre": "BM25 campo corto (k1=1,5, b=0,40, peso 1,0)",
       "filas": 6828,
       "columnas": 2320,
-      "nnz": 38658,
-      "proporcion_no_nula": 0.00244,
-      "proporcion_no_nula_pct": 0.244
+      "nnz": 38387,
+      "proporcion_no_nula": 0.002423,
+      "proporcion_no_nula_pct": 0.2423
     },
     "bm25_desc": {
       "nombre": "BM25 campo descripción (k1=1,5, b=0,50, peso 0,30)",
       "filas": 6828,
-      "columnas": 7481,
-      "nnz": 152814,
-      "proporcion_no_nula": 0.002992,
-      "proporcion_no_nula_pct": 0.2992
+      "columnas": 7479,
+      "nnz": 152672,
+      "proporcion_no_nula": 0.00299,
+      "proporcion_no_nula_pct": 0.299
     }
   },
   "bm25_meta": {
     "corto": {
       "k1": 1.5,
       "b": 0.4,
-      "avgdl": 5.663,
+      "avgdl": 5.623,
       "n_docs": 6828,
       "n_terms": 2320
     },
     "desc": {
       "k1": 1.5,
       "b": 0.5,
-      "avgdl": 46.629,
+      "avgdl": 46.73,
       "n_docs": 6828,
-      "n_terms": 7481
+      "n_terms": 7479
     }
   }
 }

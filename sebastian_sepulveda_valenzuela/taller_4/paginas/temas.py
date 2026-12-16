@@ -47,8 +47,9 @@ def cargar_resumen_temas_json():
 
 st.title("🧩 Temas y Agrupación del Catálogo")
 st.caption(
-    "Agrupamiento no supervisado sobre TF-IDF temático (sin marcas ni medidas) con LSA "
-    "(`TruncatedSVD` 120 componentes + normalización L2) y K-means (`k = 12`)."
+    "Clustering jerárquico de 2 niveles sobre TF-IDF temático (sin marcas ni medidas) con LSA "
+    "(`TruncatedSVD` 120 componentes + normalización L2) y K-means: Nivel 1 (`k = 13`) y "
+    "Nivel 2 (`k_sub = 5`) sobre los grupos heterogéneos con más de 1.000 anuncios."
 )
 
 df_temas = obtener_temas_resumen_db()
@@ -57,10 +58,8 @@ if df_temas.empty:
     st.stop()
 
 res_json = cargar_resumen_temas_json()
-terminos_por_id = {
-    int(t["tema_id"]): t.get("terminos_top10", [])
-    for t in res_json.get("temas", [])
-}
+info_por_id = {int(t["tema_id"]): t for t in res_json.get("temas", [])}
+terminos_por_id = {tid: t.get("terminos_top10", []) for tid, t in info_por_id.items()}
 
 # 1. Gráficos globales: composición por comercio + PUM mediano por tema (separado por unidad)
 df_comp = obtener_composicion_temas_por_comercio()
@@ -74,8 +73,8 @@ fig_comp = px.bar(
     orientation="h",
     barmode="stack",
     color_discrete_map=COLORES_COMERCIO,
-    title="Distribución de anuncios por tema y comercio (en alcance)",
-    height=460,
+    title=f"Distribución de anuncios en los {len(df_temas)} temas (clustering jerárquico de 2 niveles)",
+    height=640,
 )
 fig_comp.update_layout(yaxis={"categoryorder": "total ascending"}, legend_title_text="Comercio")
 st.plotly_chart(fig_comp, width="stretch")
@@ -106,7 +105,7 @@ else:
         color_discrete_map=COLORES_COMERCIO,
         hover_data=["Productos con PUM"],
         title=f"Precio unitario mediano por tema y comercio (COP / {unidad_sel})",
-        height=440,
+        height=600,
     )
     fig_pum.update_layout(
         xaxis_title=f"COP / {unidad_sel}",
@@ -140,6 +139,12 @@ with col_t2:
     )
 
 top_terms = terminos_por_id.get(int(tema_sel_id), [])
+meta_tema = info_por_id.get(int(tema_sel_id), {})
+if meta_tema:
+    niv = meta_tema.get("nivel", 1)
+    padre = meta_tema.get("tema_padre")
+    etiqueta_jer = f"Nivel {niv}" + (f" (subgrupo de *{padre}*)" if padre else " (tema principal)")
+    st.caption(f"🌳 Jerarquía: **{etiqueta_jer}**")
 if top_terms:
     st.markdown("**10 términos más representativos:** " + " · ".join(f"`{t}`" for t in top_terms))
 

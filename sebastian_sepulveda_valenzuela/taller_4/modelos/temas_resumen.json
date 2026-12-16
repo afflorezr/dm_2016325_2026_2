@@ -1,67 +1,231 @@
 {
-  "k_elegido": 12,
+  "metodo": "Clustering jerárquico de 2 niveles (LSA 120 + K-means)",
+  "k_nivel1": 13,
+  "k_sub_nivel2": 5,
+  "k_elegido": 21,
+  "umbral_subclustering": 1000,
   "n_componentes_lsa": 120,
-  "varianza_explicada": 0.5323,
+  "varianza_explicada": 0.5332,
   "dimension_tfidf_tema": [
     6828,
-    3873
+    3872
   ],
   "curva_k": [
     {
       "k": 6,
-      "silueta_coseno": 0.1347,
-      "inercia": 5655.19
+      "silueta_coseno": 0.1453,
+      "inercia": 5580.79
     },
     {
       "k": 7,
-      "silueta_coseno": 0.1479,
-      "inercia": 5471.96
+      "silueta_coseno": 0.1585,
+      "inercia": 5477.05
     },
     {
       "k": 8,
-      "silueta_coseno": 0.1602,
-      "inercia": 5376.4
+      "silueta_coseno": 0.1657,
+      "inercia": 5385.92
     },
     {
       "k": 9,
-      "silueta_coseno": 0.1676,
-      "inercia": 5273.13
+      "silueta_coseno": 0.1807,
+      "inercia": 5313.89
     },
     {
       "k": 10,
-      "silueta_coseno": 0.1791,
-      "inercia": 5181.79
+      "silueta_coseno": 0.1775,
+      "inercia": 5167.56
     },
     {
       "k": 11,
-      "silueta_coseno": 0.195,
-      "inercia": 5083.0
+      "silueta_coseno": 0.1888,
+      "inercia": 5087.27
     },
     {
       "k": 12,
-      "silueta_coseno": 0.198,
-      "inercia": 4995.6
+      "silueta_coseno": 0.2067,
+      "inercia": 4986.12
     },
     {
       "k": 13,
-      "silueta_coseno": 0.2097,
-      "inercia": 4922.73
+      "silueta_coseno": 0.2179,
+      "inercia": 4904.07
     },
     {
       "k": 14,
-      "silueta_coseno": 0.2225,
-      "inercia": 4858.95
+      "silueta_coseno": 0.2227,
+      "inercia": 4807.67
     }
   ],
+  "curvas_nivel2": {
+    "L1-T9 (Líquidos varios, ambientadores y jabones (Nivel 1), n=1591)": [
+      {
+        "k_sub": 3,
+        "silueta_coseno": 0.1249,
+        "inercia": 1296.28
+      },
+      {
+        "k_sub": 4,
+        "silueta_coseno": 0.1659,
+        "inercia": 1223.22
+      },
+      {
+        "k_sub": 5,
+        "silueta_coseno": 0.187,
+        "inercia": 1180.1
+      },
+      {
+        "k_sub": 6,
+        "silueta_coseno": 0.2211,
+        "inercia": 1115.91
+      },
+      {
+        "k_sub": 7,
+        "silueta_coseno": 0.235,
+        "inercia": 1084.18
+      }
+    ],
+    "L1-T12 (Implementos, quitamanchas y accesorios (Nivel 1), n=1779)": [
+      {
+        "k_sub": 3,
+        "silueta_coseno": 0.1035,
+        "inercia": 1546.27
+      },
+      {
+        "k_sub": 4,
+        "silueta_coseno": 0.1222,
+        "inercia": 1496.2
+      },
+      {
+        "k_sub": 5,
+        "silueta_coseno": 0.1422,
+        "inercia": 1451.93
+      },
+      {
+        "k_sub": 6,
+        "silueta_coseno": 0.1722,
+        "inercia": 1390.2
+      },
+      {
+        "k_sub": 7,
+        "silueta_coseno": 0.1951,
+        "inercia": 1340.43
+      }
+    ]
+  },
   "temas": [
     {
       "tema_id": 0,
-      "nombre_tema": "Limpiadores multiusos y de superficies",
-      "n_anuncios": 494,
+      "nombre_tema": "Limpiapisos",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 288,
       "por_comercio": {
-        "Jumbo": 87,
+        "Jumbo": 35,
+        "Olímpica": 48,
+        "Éxito": 205
+      },
+      "terminos_top10": [
+        "limpiapisos",
+        "lavanda",
+        "limpiapisos lavanda",
+        "limpiapisos antibacterial",
+        "antibacterial",
+        "limpiapisos alternativa",
+        "alternativa",
+        "alternativa cloro",
+        "limpiapisos vainilla",
+        "naranja"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 9631,
+          "comercio": "Éxito",
+          "nombre_original": "Limpia pisos SANPIC tranquilidad (2000  ml)"
+        },
+        {
+          "anuncio_id": 9991,
+          "comercio": "Éxito",
+          "nombre_original": "LIMPIAPISOS SANPIC  (2000  ml)"
+        },
+        {
+          "anuncio_id": 10072,
+          "comercio": "Éxito",
+          "nombre_original": "Limpiapisos SANPIC  (3000  ml)"
+        },
+        {
+          "anuncio_id": 9898,
+          "comercio": "Éxito",
+          "nombre_original": "Limpiapisos SANPIC  (2000  ml)"
+        },
+        {
+          "anuncio_id": 10077,
+          "comercio": "Éxito",
+          "nombre_original": "LIMPIAPISOS SANPIC  (450  ml)"
+        }
+      ]
+    },
+    {
+      "tema_id": 1,
+      "nombre_tema": "Detergentes líquidos para ropa",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 443,
+      "por_comercio": {
+        "Jumbo": 77,
+        "Olímpica": 108,
+        "Éxito": 258
+      },
+      "terminos_top10": [
+        "detergente liquido",
+        "liquido",
+        "detergente",
+        "ropa",
+        "liquido ropa",
+        "ropa oscura",
+        "liquido ultra",
+        "oscura",
+        "floral",
+        "ultra"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 9819,
+          "comercio": "Éxito",
+          "nombre_original": "Detergente VEL ROSITA Líquido (3000  ml)"
+        },
+        {
+          "anuncio_id": 9767,
+          "comercio": "Éxito",
+          "nombre_original": "Detergente LAVOMATIC Líquido (900  ml)"
+        },
+        {
+          "anuncio_id": 2044,
+          "comercio": "Jumbo",
+          "nombre_original": "Detergente Maxima Liquido 5L"
+        },
+        {
+          "anuncio_id": 8844,
+          "comercio": "Éxito",
+          "nombre_original": "Detergente Líquido Woolite Todos Los Días 3.8L X 2"
+        },
+        {
+          "anuncio_id": 9320,
+          "comercio": "Éxito",
+          "nombre_original": "DETERGENTE ARIEL LIQUIDO (1600  ml)"
+        }
+      ]
+    },
+    {
+      "tema_id": 2,
+      "nombre_tema": "Limpiadores multiusos y de superficies",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 503,
+      "por_comercio": {
+        "Jumbo": 91,
         "Olímpica": 76,
-        "Éxito": 331
+        "Éxito": 336
       },
       "terminos_top10": [
         "limpiador",
@@ -73,13 +237,18 @@
         "vapor",
         "pisos",
         "lavanda",
-        "limpiador pisos"
+        "limpiador desinfectante"
       ],
       "ejemplos_top5": [
         {
           "anuncio_id": 10022,
           "comercio": "Éxito",
           "nombre_original": "LIMPIADOR CLOROX  (450  ml)"
+        },
+        {
+          "anuncio_id": 1977,
+          "comercio": "Jumbo",
+          "nombre_original": "Limpiador intensivo 1000ml Fin de Obra Binner"
         },
         {
           "anuncio_id": 9912,
@@ -95,120 +264,19 @@
           "anuncio_id": 9957,
           "comercio": "Éxito",
           "nombre_original": "LIMPIADOR EXITO MARCA PROPIA  (750  gr)"
-        },
-        {
-          "anuncio_id": 1977,
-          "comercio": "Jumbo",
-          "nombre_original": "Limpiador intensivo 1000ml Fin de Obra Binner"
-        }
-      ]
-    },
-    {
-      "tema_id": 1,
-      "nombre_tema": "Limpiapisos y desinfectantes",
-      "n_anuncios": 354,
-      "por_comercio": {
-        "Jumbo": 52,
-        "Olímpica": 67,
-        "Éxito": 235
-      },
-      "terminos_top10": [
-        "limpiapisos",
-        "desinfectante",
-        "lavanda",
-        "limpiapisos lavanda",
-        "inodoros",
-        "citronela",
-        "multiusos",
-        "sano",
-        "limpiapisos antibacterial",
-        "desinfectante pisos"
-      ],
-      "ejemplos_top5": [
-        {
-          "anuncio_id": 2595,
-          "comercio": "Éxito",
-          "nombre_original": "Limpiapisos PINOLINA desinfectante (960  ml)"
-        },
-        {
-          "anuncio_id": 2261,
-          "comercio": "Éxito",
-          "nombre_original": "Limpiapisos AJAX bicloro poder desinfectante (2000  ml)"
-        },
-        {
-          "anuncio_id": 2568,
-          "comercio": "Éxito",
-          "nombre_original": "Limpiapisos AJAX bicloro poder desinfectante (1000  ml)"
-        },
-        {
-          "anuncio_id": 2313,
-          "comercio": "Éxito",
-          "nombre_original": "Limpiapisos BINNER frutas y verduras (500  ml)"
-        },
-        {
-          "anuncio_id": 9588,
-          "comercio": "Éxito",
-          "nombre_original": "LIMPIAPISOS FABULOSO Pino y Eucalipto (1700  ml)"
-        }
-      ]
-    },
-    {
-      "tema_id": 2,
-      "nombre_tema": "Detergentes líquidos para ropa",
-      "n_anuncios": 445,
-      "por_comercio": {
-        "Jumbo": 77,
-        "Olímpica": 110,
-        "Éxito": 258
-      },
-      "terminos_top10": [
-        "detergente liquido",
-        "liquido",
-        "detergente",
-        "ropa",
-        "liquido ropa",
-        "ropa oscura",
-        "oscura",
-        "liquido ultra",
-        "floral",
-        "ultra"
-      ],
-      "ejemplos_top5": [
-        {
-          "anuncio_id": 9819,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente VEL ROSITA Líquido (3000  ml)"
-        },
-        {
-          "anuncio_id": 2337,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente líquido VEL ROSITA con suavizante (1800  ml)"
-        },
-        {
-          "anuncio_id": 9767,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente LAVOMATIC Líquido (900  ml)"
-        },
-        {
-          "anuncio_id": 9320,
-          "comercio": "Éxito",
-          "nombre_original": "DETERGENTE ARIEL LIQUIDO (1600  ml)"
-        },
-        {
-          "anuncio_id": 8844,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente Líquido Woolite Todos Los Días 3.8L X 2"
         }
       ]
     },
     {
       "tema_id": 3,
       "nombre_tema": "Bolsas de basura y reciclaje",
-      "n_anuncios": 344,
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 346,
       "por_comercio": {
         "Jumbo": 2,
         "Olímpica": 84,
-        "Éxito": 258
+        "Éxito": 260
       },
       "terminos_top10": [
         "bolsa",
@@ -224,14 +292,14 @@
       ],
       "ejemplos_top5": [
         {
-          "anuncio_id": 2718,
-          "comercio": "Éxito",
-          "nombre_original": "Bolsa para basura SERVIBOLSA durísima 65x80 cm"
-        },
-        {
           "anuncio_id": 736,
           "comercio": "Olímpica",
           "nombre_original": "Bolsa de Basura Olimpica Pequeña X20 Unds"
+        },
+        {
+          "anuncio_id": 2718,
+          "comercio": "Éxito",
+          "nombre_original": "Bolsa para basura SERVIBOLSA durísima 65x80 cm"
         },
         {
           "anuncio_id": 7822,
@@ -244,118 +312,22 @@
           "nombre_original": "Bolsa para basura SERVIBOLSA para reciclar 65x87 cm"
         },
         {
-          "anuncio_id": 567,
-          "comercio": "Olímpica",
-          "nombre_original": "Bolsa de Basura Olimpica Grande X6 Unds"
+          "anuncio_id": 2712,
+          "comercio": "Éxito",
+          "nombre_original": "Bolsa para basura TASK residuos  43x48 cm"
         }
       ]
     },
     {
       "tema_id": 4,
-      "nombre_tema": "Limpia pisos y limpiavidrios",
-      "n_anuncios": 205,
-      "por_comercio": {
-        "Jumbo": 49,
-        "Olímpica": 67,
-        "Éxito": 89
-      },
-      "terminos_top10": [
-        "limpia",
-        "pisos",
-        "limpia pisos",
-        "limpia vidrios",
-        "vidrios",
-        "lavanda",
-        "pisos antibacterial",
-        "pisos lavanda",
-        "antibacterial",
-        "naranja"
-      ],
-      "ejemplos_top5": [
-        {
-          "anuncio_id": 9631,
-          "comercio": "Éxito",
-          "nombre_original": "Limpia pisos SANPIC tranquilidad (2000  ml)"
-        },
-        {
-          "anuncio_id": 4872,
-          "comercio": "Olímpica",
-          "nombre_original": "L/PISO BUFALO PORCELANAT ACT CITRO 600ML"
-        },
-        {
-          "anuncio_id": 9127,
-          "comercio": "Éxito",
-          "nombre_original": "Limpia pisos FABULOSO sensaciones rosas y lychee (1700  ml)"
-        },
-        {
-          "anuncio_id": 9645,
-          "comercio": "Éxito",
-          "nombre_original": "Limpia pisos SANPIC alegría (2000  ml)"
-        },
-        {
-          "anuncio_id": 9647,
-          "comercio": "Éxito",
-          "nombre_original": "Limpia pisos SANPIC energía (1000  ml)"
-        }
-      ]
-    },
-    {
-      "tema_id": 5,
-      "nombre_tema": "Esponjas y fibras de cocina",
-      "n_anuncios": 285,
-      "por_comercio": {
-        "Jumbo": 16,
-        "Olímpica": 73,
-        "Éxito": 196
-      },
-      "terminos_top10": [
-        "esponja",
-        "esponja cocina",
-        "cocina",
-        "esponja multiusos",
-        "inoxidable",
-        "fibra",
-        "esponja fibra",
-        "multiusos",
-        "esponja inoxidable",
-        "limpieza"
-      ],
-      "ejemplos_top5": [
-        {
-          "anuncio_id": 8050,
-          "comercio": "Éxito",
-          "nombre_original": "Esponja SCOTCH BRITE colors (2  und)"
-        },
-        {
-          "anuncio_id": 501,
-          "comercio": "Olímpica",
-          "nombre_original": "Esponja Scotch Brite Cero Rayas 3X2 Unds Oferta"
-        },
-        {
-          "anuncio_id": 5484,
-          "comercio": "Olímpica",
-          "nombre_original": "Esponja Scotch Brite Cero Raya + Multiesponja Oferta"
-        },
-        {
-          "anuncio_id": 8228,
-          "comercio": "Éxito",
-          "nombre_original": "Esponja ETERNA celulosa (1  und)"
-        },
-        {
-          "anuncio_id": 2761,
-          "comercio": "Éxito",
-          "nombre_original": "Esponja SCOTCH BRITE extrema (1  und)"
-        }
-      ]
-    },
-    {
-      "tema_id": 6,
       "nombre_tema": "Lavalozas líquidos y en crema",
-      "n_anuncios": 357,
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 366,
       "por_comercio": {
-        "Jumbo": 37,
-        "Olímpica": 23,
-        "Éxito": 297
+        "Jumbo": 38,
+        "Olímpica": 29,
+        "Éxito": 299
       },
       "terminos_top10": [
         "lavaloza",
@@ -398,106 +370,10 @@
       ]
     },
     {
-      "tema_id": 7,
-      "nombre_tema": "Detergentes en polvo",
-      "n_anuncios": 432,
-      "por_comercio": {
-        "Jumbo": 48,
-        "Olímpica": 54,
-        "Éxito": 330
-      },
-      "terminos_top10": [
-        "detergente",
-        "polvo",
-        "detergente polvo",
-        "floral",
-        "polvo multiusos",
-        "multiusos",
-        "ropa",
-        "limon",
-        "ultra",
-        "polvo ultra"
-      ],
-      "ejemplos_top5": [
-        {
-          "anuncio_id": 1600,
-          "comercio": "Jumbo",
-          "nombre_original": "Detergente Eterna bioecologico x2l"
-        },
-        {
-          "anuncio_id": 9503,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente RINDEX  (800  gr)"
-        },
-        {
-          "anuncio_id": 9976,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente RINDEX  (4000  gr)"
-        },
-        {
-          "anuncio_id": 9782,
-          "comercio": "Éxito",
-          "nombre_original": "Detergente ARIEL Ariel (2000  gr)"
-        },
-        {
-          "anuncio_id": 9640,
-          "comercio": "Éxito",
-          "nombre_original": "DETERGENTE ARIEL  (800  gr)"
-        }
-      ]
-    },
-    {
-      "tema_id": 8,
-      "nombre_tema": "Jabones en barra y guantes de aseo",
-      "n_anuncios": 368,
-      "por_comercio": {
-        "Jumbo": 46,
-        "Olímpica": 90,
-        "Éxito": 232
-      },
-      "terminos_top10": [
-        "jabon",
-        "guantes",
-        "talla",
-        "jabon barra",
-        "barra",
-        "guante",
-        "jabon liquido",
-        "azul",
-        "liquido",
-        "coco"
-      ],
-      "ejemplos_top5": [
-        {
-          "anuncio_id": 510,
-          "comercio": "Olímpica",
-          "nombre_original": "Jabón Jirafa Maximo 450 G X2 Unds"
-        },
-        {
-          "anuncio_id": 9651,
-          "comercio": "Éxito",
-          "nombre_original": "Jabón TOP TERRA  (750  gr)"
-        },
-        {
-          "anuncio_id": 10125,
-          "comercio": "Éxito",
-          "nombre_original": "JABON TOP TERRA  (250  gr)"
-        },
-        {
-          "anuncio_id": 10124,
-          "comercio": "Éxito",
-          "nombre_original": "JABON  TERRA TRIO TOP TERRA 750 gr"
-        },
-        {
-          "anuncio_id": 9761,
-          "comercio": "Éxito",
-          "nombre_original": "JABON BLANCOX  (200  ml)"
-        }
-      ]
-    },
-    {
-      "tema_id": 9,
+      "tema_id": 5,
       "nombre_tema": "Blanqueadores y desinfectantes con cloro",
+      "nivel": 1,
+      "tema_padre": null,
       "n_anuncios": 267,
       "por_comercio": {
         "Jumbo": 46,
@@ -533,43 +409,718 @@
           "nombre_original": "Blanqueador CLOROX  (1000  ml)"
         },
         {
-          "anuncio_id": 1269,
-          "comercio": "Jumbo",
-          "nombre_original": "Blanqueador blancox desinfectantex3800ml"
+          "anuncio_id": 10091,
+          "comercio": "Éxito",
+          "nombre_original": "Blanqueador LIMPIDO  (1000  ml)"
         },
         {
-          "anuncio_id": 2153,
+          "anuncio_id": 10089,
+          "comercio": "Éxito",
+          "nombre_original": "Blanqueador LIMPIDO  (1000  ml)"
+        }
+      ]
+    },
+    {
+      "tema_id": 6,
+      "nombre_tema": "Ceras y brilladores para pisos",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 124,
+      "por_comercio": {
+        "Jumbo": 20,
+        "Olímpica": 35,
+        "Éxito": 69
+      },
+      "terminos_top10": [
+        "cera",
+        "cojin",
+        "pisos",
+        "cera pisos",
+        "autobrillante",
+        "envolturas",
+        "cera abejas",
+        "abejas",
+        "alimentos",
+        "reutilizables cera"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 9487,
+          "comercio": "Éxito",
+          "nombre_original": "Cera EXITO MARCA PROPIA  (1900  ml)"
+        },
+        {
+          "anuncio_id": 2023,
           "comercio": "Jumbo",
-          "nombre_original": "Blanqueador blancox desinfect.flo.vitalx2000ml"
+          "nombre_original": "Cera Líquida Emulsionada x3750ml"
+        },
+        {
+          "anuncio_id": 9933,
+          "comercio": "Éxito",
+          "nombre_original": "Cera MANSION  (2000  ml)"
+        },
+        {
+          "anuncio_id": 9808,
+          "comercio": "Éxito",
+          "nombre_original": "CERA BEISBOL  (634  ml)"
+        },
+        {
+          "anuncio_id": 9804,
+          "comercio": "Éxito",
+          "nombre_original": "Cera BUFALO  (2000  ml)"
+        }
+      ]
+    },
+    {
+      "tema_id": 7,
+      "nombre_tema": "Esponjas y fibras de cocina",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 285,
+      "por_comercio": {
+        "Jumbo": 16,
+        "Olímpica": 73,
+        "Éxito": 196
+      },
+      "terminos_top10": [
+        "esponja",
+        "esponja cocina",
+        "cocina",
+        "esponja multiusos",
+        "inoxidable",
+        "fibra",
+        "esponja fibra",
+        "multiusos",
+        "esponja inoxidable",
+        "malla"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 8050,
+          "comercio": "Éxito",
+          "nombre_original": "Esponja SCOTCH BRITE colors (2  und)"
+        },
+        {
+          "anuncio_id": 8228,
+          "comercio": "Éxito",
+          "nombre_original": "Esponja ETERNA celulosa (1  und)"
+        },
+        {
+          "anuncio_id": 7998,
+          "comercio": "Éxito",
+          "nombre_original": "Esponja SCOTCH BRITE  (1  und)"
+        },
+        {
+          "anuncio_id": 8226,
+          "comercio": "Éxito",
+          "nombre_original": "Esponja SCOTCH BRITE  (1  und)"
+        },
+        {
+          "anuncio_id": 2761,
+          "comercio": "Éxito",
+          "nombre_original": "Esponja SCOTCH BRITE extrema (1  und)"
+        }
+      ]
+    },
+    {
+      "tema_id": 8,
+      "nombre_tema": "Detergentes en polvo",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 427,
+      "por_comercio": {
+        "Jumbo": 44,
+        "Olímpica": 54,
+        "Éxito": 329
+      },
+      "terminos_top10": [
+        "detergente",
+        "polvo",
+        "detergente polvo",
+        "floral",
+        "polvo multiusos",
+        "multiusos",
+        "ropa",
+        "limon",
+        "polvo ultra",
+        "polvo floral"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 1600,
+          "comercio": "Jumbo",
+          "nombre_original": "Detergente Eterna bioecologico x2l"
+        },
+        {
+          "anuncio_id": 9503,
+          "comercio": "Éxito",
+          "nombre_original": "Detergente RINDEX  (800  gr)"
+        },
+        {
+          "anuncio_id": 9976,
+          "comercio": "Éxito",
+          "nombre_original": "Detergente RINDEX  (4000  gr)"
+        },
+        {
+          "anuncio_id": 9709,
+          "comercio": "Éxito",
+          "nombre_original": "DETERGENTE ARIEL  (1000  ml)"
+        },
+        {
+          "anuncio_id": 9708,
+          "comercio": "Éxito",
+          "nombre_original": "DETERGENTE ARIEL  (2000  ml)"
+        }
+      ]
+    },
+    {
+      "tema_id": 9,
+      "nombre_tema": "Limpiavidrios",
+      "nivel": 2,
+      "tema_padre": "Líquidos varios, ambientadores y jabones (Nivel 1)",
+      "n_anuncios": 87,
+      "por_comercio": {
+        "Jumbo": 12,
+        "Olímpica": 16,
+        "Éxito": 59
+      },
+      "terminos_top10": [
+        "limpiavidrios",
+        "limpiavidrios cristal",
+        "cristal regular",
+        "cristal",
+        "empanante",
+        "regular",
+        "mega concentrado",
+        "gatillo",
+        "mega",
+        "limpiavidrios magnetico"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 7677,
+          "comercio": "Éxito",
+          "nombre_original": "Limpia Vidrios 500 Ml Ecocleaner"
+        },
+        {
+          "anuncio_id": 7397,
+          "comercio": "Éxito",
+          "nombre_original": "Limpia Vidrios Cuñete"
+        },
+        {
+          "anuncio_id": 9479,
+          "comercio": "Éxito",
+          "nombre_original": "Limpiavidrios EXITO MARCA PROPIA  (500  ml)"
+        },
+        {
+          "anuncio_id": 9481,
+          "comercio": "Éxito",
+          "nombre_original": "Limpiavidrios EXITO MARCA PROPIA  (500  ml)"
+        },
+        {
+          "anuncio_id": 9478,
+          "comercio": "Éxito",
+          "nombre_original": "Limpiavidrios EXITO MARCA PROPIA  (500  ml)"
         }
       ]
     },
     {
       "tema_id": 10,
-      "nombre_tema": "Implementos varios, ambientadores y ceras",
-      "n_anuncios": 2960,
+      "nombre_tema": "Desinfectantes de baño y lavaplatos líquidos",
+      "nivel": 2,
+      "tema_padre": "Líquidos varios, ambientadores y jabones (Nivel 1)",
+      "n_anuncios": 247,
       "por_comercio": {
-        "Jumbo": 475,
-        "Olímpica": 846,
-        "Éxito": 1639
+        "Jumbo": 59,
+        "Olímpica": 89,
+        "Éxito": 99
       },
       "terminos_top10": [
-        "cepillo",
-        "escoba",
-        "quitamanchas",
-        "cera",
-        "ambientador",
-        "guante",
-        "limpieza",
-        "desmanchador",
-        "microfibra",
-        "lavaplatos"
+        "desinfectante",
+        "lavaplatos",
+        "lavaplatos liquido",
+        "limon",
+        "liquido",
+        "liquido limon",
+        "inodoros",
+        "multiusos",
+        "desinfectante pisos",
+        "desinfectante inodoros"
       ],
       "ejemplos_top5": [
         {
-          "anuncio_id": 7688,
+          "anuncio_id": 7676,
           "comercio": "Éxito",
-          "nombre_original": "Filtro anti-salpicaduras para urinales 2 unidades"
+          "nombre_original": "Desinfectante Galòn 4000 Ml Ecocleaner"
+        },
+        {
+          "anuncio_id": 2099,
+          "comercio": "Jumbo",
+          "nombre_original": "Pasta Task desinfectante sanitarios x1und x50g"
+        },
+        {
+          "anuncio_id": 9891,
+          "comercio": "Éxito",
+          "nombre_original": "Desinfectante CLOROX  (500  ml)"
+        },
+        {
+          "anuncio_id": 7674,
+          "comercio": "Éxito",
+          "nombre_original": "Desinfectante 500 Ml Ecocleaner"
+        },
+        {
+          "anuncio_id": 9890,
+          "comercio": "Éxito",
+          "nombre_original": "Desinfectante CLOROX  (500  ml)"
+        }
+      ]
+    },
+    {
+      "tema_id": 11,
+      "nombre_tema": "Ambientadores y aromatizantes",
+      "nivel": 2,
+      "tema_padre": "Líquidos varios, ambientadores y jabones (Nivel 1)",
+      "n_anuncios": 299,
+      "por_comercio": {
+        "Jumbo": 143,
+        "Olímpica": 101,
+        "Éxito": 55
+      },
+      "terminos_top10": [
+        "ambientador",
+        "velon",
+        "aromatizante",
+        "repuesto",
+        "aerosol",
+        "ambientador organico",
+        "organico",
+        "aceites",
+        "aceites naturales",
+        "naturales"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 261,
+          "comercio": "Olímpica",
+          "nombre_original": "Ambientador Automatico Glade 2 Repuestos 250g"
+        },
+        {
+          "anuncio_id": 1299,
+          "comercio": "Jumbo",
+          "nombre_original": "Ambientador Glade automatico 2 repuestos x350g"
+        },
+        {
+          "anuncio_id": 1682,
+          "comercio": "Jumbo",
+          "nombre_original": "Ambientador Bonaire + 3 repuestos sierran x25ml c-u"
+        },
+        {
+          "anuncio_id": 306,
+          "comercio": "Olímpica",
+          "nombre_original": "Ambientador Varitas Aromatizantes Glade Sandía refrescante Frasco con 100 ml y 6 Varitas"
+        },
+        {
+          "anuncio_id": 1379,
+          "comercio": "Jumbo",
+          "nombre_original": "Ambientador Glade Sandia Refrescante Edición Limitada x400ml"
+        }
+      ]
+    },
+    {
+      "tema_id": 12,
+      "nombre_tema": "Desengrasantes, quitagrasa y esponjillas",
+      "nivel": 2,
+      "tema_padre": "Líquidos varios, ambientadores y jabones (Nivel 1)",
+      "n_anuncios": 738,
+      "por_comercio": {
+        "Jumbo": 118,
+        "Olímpica": 322,
+        "Éxito": 298
+      },
+      "terminos_top10": [
+        "esponjilla",
+        "quitagrasa",
+        "ambtador",
+        "desengrasante",
+        "varsol",
+        "crema",
+        "limon",
+        "repuesto",
+        "gel",
+        "aerosol"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 279,
+          "comercio": "Olímpica",
+          "nombre_original": "Quitagrasa Easy Off Bang Limón Pistola 500ml"
+        },
+        {
+          "anuncio_id": 10628,
+          "comercio": "Éxito",
+          "nombre_original": "Quitagrasa BINNER cocinas perfectas pistola +repuesto (500  ml)"
+        },
+        {
+          "anuncio_id": 2891,
+          "comercio": "Éxito",
+          "nombre_original": "Quitagrasa EASY OFF limón pistola (500  ml)"
+        },
+        {
+          "anuncio_id": 2449,
+          "comercio": "Éxito",
+          "nombre_original": "Quitagrasa BINNER desengrasante antibacterial (500  ml)"
+        },
+        {
+          "anuncio_id": 2,
+          "comercio": "Olímpica",
+          "nombre_original": "Lavaplatos Axion Limón Desengrasante Crema 450 G X2 Unds"
+        }
+      ]
+    },
+    {
+      "tema_id": 13,
+      "nombre_tema": "Jabones en barra y líquidos",
+      "nivel": 2,
+      "tema_padre": "Líquidos varios, ambientadores y jabones (Nivel 1)",
+      "n_anuncios": 220,
+      "por_comercio": {
+        "Jumbo": 31,
+        "Olímpica": 52,
+        "Éxito": 137
+      },
+      "terminos_top10": [
+        "jabon",
+        "jabon barra",
+        "barra",
+        "jabon liquido",
+        "liquido",
+        "azul",
+        "coco",
+        "dispensador jabon",
+        "barra liquido",
+        "dispensador"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 9821,
+          "comercio": "Éxito",
+          "nombre_original": "Jabon EKONO  (750  gr)"
+        },
+        {
+          "anuncio_id": 10545,
+          "comercio": "Éxito",
+          "nombre_original": "Jabón LOZA CREM  (1570  ml)"
+        },
+        {
+          "anuncio_id": 25,
+          "comercio": "Olímpica",
+          "nombre_original": "Jabón Dersa Rey 300 G X3 Unds"
+        },
+        {
+          "anuncio_id": 10041,
+          "comercio": "Éxito",
+          "nombre_original": "Jabón DERSA  (200  gr)"
+        },
+        {
+          "anuncio_id": 10040,
+          "comercio": "Éxito",
+          "nombre_original": "Jabón DERSA  (600  gr)"
+        }
+      ]
+    },
+    {
+      "tema_id": 14,
+      "nombre_tema": "Guantes domésticos y de cocina",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 205,
+      "por_comercio": {
+        "Jumbo": 19,
+        "Olímpica": 52,
+        "Éxito": 134
+      },
+      "terminos_top10": [
+        "guante",
+        "guantes",
+        "talla",
+        "domesticos",
+        "cocina",
+        "guantes cocina",
+        "calibre",
+        "guante domesticos",
+        "latex",
+        "calibre talla"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 8202,
+          "comercio": "Éxito",
+          "nombre_original": "GUANTE RESPEL C25 TALLA 7.5 DELFIN 221117"
+        },
+        {
+          "anuncio_id": 7804,
+          "comercio": "Éxito",
+          "nombre_original": "Guante ETERNA Corrugado AzulAzul Talla L (1  und)"
+        },
+        {
+          "anuncio_id": 655,
+          "comercio": "Olímpica",
+          "nombre_original": "GUANTE TASK DOMESTICO DUO TALLA M"
+        },
+        {
+          "anuncio_id": 5517,
+          "comercio": "Olímpica",
+          "nombre_original": "Guante Olimpica Olimpica Talla 7"
+        },
+        {
+          "anuncio_id": 5478,
+          "comercio": "Olímpica",
+          "nombre_original": "Guante Scotch Brite Baño & Lavandería Talla M"
+        }
+      ]
+    },
+    {
+      "tema_id": 15,
+      "nombre_tema": "Traperos y repuestos de microfibra",
+      "nivel": 1,
+      "tema_padre": null,
+      "n_anuncios": 204,
+      "por_comercio": {
+        "Jumbo": 6,
+        "Olímpica": 35,
+        "Éxito": 163
+      },
+      "terminos_top10": [
+        "trapero",
+        "repuesto",
+        "microfibra",
+        "copa",
+        "trapero repuesto",
+        "algodon",
+        "giratorio",
+        "trapero microfibra",
+        "trapero giratorio",
+        "trapero copa"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 7308,
+          "comercio": "Éxito",
+          "nombre_original": "Trapero Twist Autoescurrible Vileda"
+        },
+        {
+          "anuncio_id": 7679,
+          "comercio": "Éxito",
+          "nombre_original": "Combo: Trapero 360 + Portaescobas + Sonda Energy Plus"
+        },
+        {
+          "anuncio_id": 6861,
+          "comercio": "Éxito",
+          "nombre_original": "Trapero Spin & Mop"
+        },
+        {
+          "anuncio_id": 7307,
+          "comercio": "Éxito",
+          "nombre_original": "Trapero Kleine Absorbe Omc 550"
+        },
+        {
+          "anuncio_id": 1764,
+          "comercio": "Jumbo",
+          "nombre_original": "Trapero Rozelbal Super Absorbente x250gr"
+        }
+      ]
+    },
+    {
+      "tema_id": 16,
+      "nombre_tema": "Escobas y desmanchadores de ropa",
+      "nivel": 2,
+      "tema_padre": "Implementos, quitamanchas y accesorios (Nivel 1)",
+      "n_anuncios": 183,
+      "por_comercio": {
+        "Jumbo": 17,
+        "Olímpica": 31,
+        "Éxito": 135
+      },
+      "terminos_top10": [
+        "escoba",
+        "desmanchador",
+        "suave",
+        "escoba repuesto",
+        "repuesto",
+        "escoba suave",
+        "desmanchador ropa",
+        "mango",
+        "blanco",
+        "desmanchador polvo"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 1860,
+          "comercio": "Jumbo",
+          "nombre_original": "Escoba Firenza curva ergonómica Rozenbal"
+        },
+        {
+          "anuncio_id": 6837,
+          "comercio": "Éxito",
+          "nombre_original": "Escoba Spin Broom Ma 019"
+        },
+        {
+          "anuncio_id": 8010,
+          "comercio": "Éxito",
+          "nombre_original": "Escoba LIMPIAYA Verona cerda dura  (1  und)"
+        },
+        {
+          "anuncio_id": 7051,
+          "comercio": "Éxito",
+          "nombre_original": "Escoba Giratoria G6"
+        },
+        {
+          "anuncio_id": 8090,
+          "comercio": "Éxito",
+          "nombre_original": "Escoba VANYPLAS  (1  und)"
+        }
+      ]
+    },
+    {
+      "tema_id": 17,
+      "nombre_tema": "Paños de microfibra y desechables de mesa",
+      "nivel": 2,
+      "tema_padre": "Implementos, quitamanchas y accesorios (Nivel 1)",
+      "n_anuncios": 304,
+      "por_comercio": {
+        "Jumbo": 15,
+        "Olímpica": 126,
+        "Éxito": 163
+      },
+      "terminos_top10": [
+        "microfibra",
+        "pano",
+        "plato",
+        "vaso",
+        "larga",
+        "microfibra escoba",
+        "cepillo microfibra",
+        "escoba larga",
+        "panos",
+        "escoba"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 2109,
+          "comercio": "Jumbo",
+          "nombre_original": "Paño Rozenbal Secavajillas Microfibra 50x50cm x2 und"
+        },
+        {
+          "anuncio_id": 651,
+          "comercio": "Olímpica",
+          "nombre_original": "Paño Scotch Brite Secatodo Microfibra X8 Unds"
+        },
+        {
+          "anuncio_id": 2925,
+          "comercio": "Éxito",
+          "nombre_original": "Paño Microfibra X 4 Unidades Vileda"
+        },
+        {
+          "anuncio_id": 775,
+          "comercio": "Olímpica",
+          "nombre_original": "Paño Ultralimp Microfibra 30x30 Cm Pack X2 Unds"
+        },
+        {
+          "anuncio_id": 2051,
+          "comercio": "Jumbo",
+          "nombre_original": "Paño Microfibra Bon Bril x3 un"
+        }
+      ]
+    },
+    {
+      "tema_id": 18,
+      "nombre_tema": "Quitamanchas de ropa (líquido y polvo)",
+      "nivel": 2,
+      "tema_padre": "Implementos, quitamanchas y accesorios (Nivel 1)",
+      "n_anuncios": 142,
+      "por_comercio": {
+        "Jumbo": 6,
+        "Olímpica": 45,
+        "Éxito": 91
+      },
+      "terminos_top10": [
+        "quitamanchas",
+        "quitamanchas liquido",
+        "quitamanchas polvo",
+        "liquido",
+        "blanco",
+        "ropa",
+        "polvo",
+        "rosa",
+        "quitamanchas ropa",
+        "liquido rosa"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 2946,
+          "comercio": "Éxito",
+          "nombre_original": "Quitamanchas Desodorante Y Sudor Dr. Beckmann Pack 2 Unidades 250 Ml"
+        },
+        {
+          "anuncio_id": 8836,
+          "comercio": "Éxito",
+          "nombre_original": "Quitamanchas De Tinta 4 Unds"
+        },
+        {
+          "anuncio_id": 8838,
+          "comercio": "Éxito",
+          "nombre_original": "Quitamanchas Bye Bye Manchas X2 Und"
+        },
+        {
+          "anuncio_id": 2936,
+          "comercio": "Éxito",
+          "nombre_original": "Quitamanchas Bye Bye Manchas 250 Ml"
+        },
+        {
+          "anuncio_id": 9014,
+          "comercio": "Éxito",
+          "nombre_original": "Kit Drops Quitamanchas Junta X3"
+        }
+      ]
+    },
+    {
+      "tema_id": 19,
+      "nombre_tema": "Trapeadores, baldes y accesorios de hogar",
+      "nivel": 2,
+      "tema_padre": "Implementos, quitamanchas y accesorios (Nivel 1)",
+      "n_anuncios": 1015,
+      "por_comercio": {
+        "Jumbo": 166,
+        "Olímpica": 145,
+        "Éxito": 704
+      },
+      "terminos_top10": [
+        "limpieza",
+        "blanco",
+        "litros",
+        "trapeador",
+        "recogedor",
+        "balde",
+        "mts",
+        "negro",
+        "aluminio",
+        "removedor"
+      ],
+      "ejemplos_top5": [
+        {
+          "anuncio_id": 6983,
+          "comercio": "Éxito",
+          "nombre_original": "Cajas Organizadoras X 3 Unidades"
+        },
+        {
+          "anuncio_id": 8835,
+          "comercio": "Éxito",
+          "nombre_original": "Perchero De Pared X5 Ganchos"
+        },
+        {
+          "anuncio_id": 2933,
+          "comercio": "Éxito",
+          "nombre_original": "Perchero De Pared X5 Ganchos"
         },
         {
           "anuncio_id": 9040,
@@ -577,68 +1128,60 @@
           "nombre_original": "400 Juegos De Botones A Presin Con Alicates"
         },
         {
-          "anuncio_id": 10312,
+          "anuncio_id": 7349,
           "comercio": "Éxito",
-          "nombre_original": "Cascade Platinum Plus 81 Und"
-        },
-        {
-          "anuncio_id": 2177,
-          "comercio": "Jumbo",
-          "nombre_original": "Alfombra Oregon 2,00X2,50 Luna"
-        },
-        {
-          "anuncio_id": 2933,
-          "comercio": "Éxito",
-          "nombre_original": "Perchero De Pared X5 Ganchos"
+          "nombre_original": "Cono Señalizador Parqueadero"
         }
       ]
     },
     {
-      "tema_id": 11,
-      "nombre_tema": "Traperos, escobas y repuestos de microfibra",
-      "n_anuncios": 317,
+      "tema_id": 20,
+      "nombre_tema": "Cepillos sanitarios y multiusos",
+      "nivel": 2,
+      "tema_padre": "Implementos, quitamanchas y accesorios (Nivel 1)",
+      "n_anuncios": 135,
       "por_comercio": {
-        "Jumbo": 37,
-        "Olímpica": 50,
-        "Éxito": 230
+        "Jumbo": 11,
+        "Olímpica": 19,
+        "Éxito": 105
       },
       "terminos_top10": [
-        "trapero",
-        "repuesto",
-        "microfibra",
-        "escoba",
-        "algodon",
-        "copa",
-        "trapero repuesto",
-        "giratorio",
-        "trapero microfibra",
-        "escoba repuesto"
+        "cepillo",
+        "cepillo sanitario",
+        "limpieza",
+        "base",
+        "sanitario",
+        "cepillo multiusos",
+        "cepillo limpieza",
+        "electrico",
+        "multiusos",
+        "sanitario base"
       ],
       "ejemplos_top5": [
         {
-          "anuncio_id": 7571,
+          "anuncio_id": 7114,
           "comercio": "Éxito",
-          "nombre_original": "Trapero Pinza + Repuesto"
+          "nombre_original": "Soporte Para Cepillo De Limpiar El Retrete Rubbermaid"
         },
         {
-          "anuncio_id": 7922,
+          "anuncio_id": 6834,
           "comercio": "Éxito",
-          "nombre_original": "Repuesto Trapero LORAL  (1  und)"
+          "nombre_original": "Cepillo Brazo Tama"
         },
         {
-          "anuncio_id": 7923,
-          "comercio": "Éxito",
-          "nombre_original": "Repuesto Trapero LORAL  (1  und)"
-        },
-        {
-          "anuncio_id": 1722,
+          "anuncio_id": 1960,
           "comercio": "Jumbo",
-          "nombre_original": "Repuesto Trapero Auto Escurrible"
+          "nombre_original": "Cepillo Lava Vajilla Task"
         },
         {
-          "anuncio_id": 7314,
+          "anuncio_id": 8000,
           "comercio": "Éxito",
-          "nombre_original": "Trapero Repuesto Twist Vileda Autoescurrible"
+          "nombre_original": "Cepillo BELLA LUZ  (1  und)"
+        },
+        {
+          "anuncio_id": 1845,
+          "comercio": "Jumbo",
+          "nombre_original": "Cepillo limpiavajillas ovalado colección Rozenbal"
         }
       ]
     }

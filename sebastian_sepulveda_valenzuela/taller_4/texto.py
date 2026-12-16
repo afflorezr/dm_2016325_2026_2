@@ -136,7 +136,7 @@ ABREVIATURAS_BARRA: Tuple[Tuple[str, str], ...] = (
     ("l/loza", "lavaloza"),
     ("l/plato", "lavaplatos"),
     ("l/vidrio", "limpiavidrios"),
-    ("l/piso", "limpia pisos"),
+    ("l/piso", "limpiapisos"),
     ("l/tapiceria", "limpia tapiceria"),
     ("q/grasa", "quitagrasa"),
     ("q/mcha", "quitamanchas"),
@@ -188,11 +188,53 @@ ABREVIATURAS_TOKEN: Dict[str, str] = {
 }
 
 ABREVIATURAS_MULTIPALABRA: Tuple[Tuple[str, str], ...] = (
-    ("l piso", "limpia pisos"),
+    ("l piso", "limpiapisos"),
     ("l loza", "lavaloza"),
     ("l plato", "lavaplatos"),
     ("l vidrio", "limpiavidrios"),
 )
+
+# Variantes compuestas detectadas empíricamente ("A B" <-> "AB" presentes en el corpus)
+COMPUESTOS_UNIFICADOS: Tuple[Tuple[str, str], ...] = (
+    ("limpia pisos", "limpiapisos"),
+    ("limpia piso", "limpiapisos"),
+    ("limpia vidrios", "limpiavidrios"),
+    ("limpia vidrio", "limpiavidrios"),
+    ("lava loza", "lavaloza"),
+    ("lava lozas", "lavalozas"),
+    ("lava platos", "lavaplatos"),
+    ("quita manchas", "quitamanchas"),
+    ("quita grasa", "quitagrasa"),
+    ("multi usos", "multiusos"),
+    ("multi uso", "multiuso"),
+    ("multi superficies", "multisuperficies"),
+    ("multi proposito", "multiproposito"),
+    ("micro fibra", "microfibra"),
+    ("micro fibras", "microfibras"),
+    ("doy pack", "doypack"),
+    ("pre lavado", "prelavado"),
+    ("pre planchado", "preplanchado"),
+    ("quita motas", "quitamotas"),
+    ("quita pelusas", "quitapelusas"),
+    ("quita pelusa", "quitapelusa"),
+    ("anti adherente", "antiadherente"),
+    ("anti grasa", "antigrasa"),
+    ("atrapa polvo", "atrapapolvo"),
+    ("auto brillante", "autobrillante"),
+    ("auto escurrible", "autoescurrible"),
+    ("auto limpiante", "autolimpiante"),
+    ("bio enzimas", "bioenzimas"),
+    ("limpia hornos", "limpiahornos"),
+    ("lava manos", "lavamanos"),
+    ("super absorbente", "superabsorbente"),
+    ("lustra muebles", "lustramuebles"),
+    ("arranca grasa", "arrancagrasa"),
+    ("cubre rasgunos", "cubrerasgunos"),
+)
+_RE_COMPUESTOS = re.compile(
+    r"\b(" + "|".join(re.escape(src) for src, _ in COMPUESTOS_UNIFICADOS) + r")\b"
+)
+_MAPA_COMPUESTOS: Dict[str, str] = dict(COMPUESTOS_UNIFICADOS)
 
 # =====================================================================
 # STOPWORDS REVISADAS DEL DOMINIO
@@ -387,11 +429,18 @@ def expandir_abreviaturas(texto: str) -> str:
     return " ".join(toks)
 
 
+def unificar_compuestos(texto: str) -> str:
+    """Unifica variantes compuestas empíricas del dominio (ej. 'limpia pisos' -> 'limpiapisos')."""
+    if not texto:
+        return ""
+    return _RE_COMPUESTOS.sub(lambda m: _MAPA_COMPUESTOS[m.group(1)], texto)
+
+
 def normalizar(texto: Optional[str], expandir_abrev: bool = True) -> str:
     """
     Ejecuta la normalización base completa (sin eliminar stopwords ni stemming):
     HTML -> códigos -> NFKD/tildes -> minúsculas -> abreviaturas con '/' ->
-    números y unidades -> puntuación -> plantillas de comercio -> abreviaturas.
+    números y unidades -> puntuación -> plantillas de comercio -> abreviaturas -> compuestos.
     """
     if not texto:
         return ""
@@ -405,6 +454,7 @@ def normalizar(texto: Optional[str], expandir_abrev: bool = True) -> str:
     s = limpiar_plantillas_comercio(s)
     if expandir_abrev:
         s = expandir_abreviaturas(s)
+        s = unificar_compuestos(s)
     return s
 
 
@@ -714,7 +764,7 @@ def analizar_vocabulario_paso_a_paso(
     etapa_4 = [t.split() for t in s4]
     s5 = [limpiar_puntuacion(t) for t in s4]
     etapa_5 = [tokenizar(t) for t in s5]
-    s6 = [expandir_abreviaturas(limpiar_plantillas_comercio(t)) for t in s5]
+    s6 = [unificar_compuestos(expandir_abreviaturas(limpiar_plantillas_comercio(t))) for t in s5]
     etapa_6 = [tokenizar(t) for t in s6]
     etapa_7 = [filtrar_stopwords(toks) for toks in etapa_6]
     etapa_8 = [aplicar_stemming(toks) for toks in etapa_7]
@@ -3284,24 +3334,40 @@ def generar_pares_revisados_csv(
 
 
 # =====================================================================
-# FASE 6: MODELADO DE TEMAS / CLUSTERING (LSA + K-MEANS)
+# FASE 6: MODELADO DE TEMAS / CLUSTERING JERÁRQUICO DE 2 NIVELES (LSA + K-MEANS)
 # =====================================================================
 
-K_TEMAS_DEFAULT: int = 12
+K_TEMAS_DEFAULT: int = 13
+UMBRAL_SUBCLUSTERING: int = 1000
+K_SUB_DEFAULT: int = 5
 
-NOMBRES_TEMAS_PROPUESTOS: Dict[int, str] = {
-    0: "Limpiadores multiusos y de superficies",
-    1: "Limpiapisos y desinfectantes",
-    2: "Detergentes líquidos para ropa",
+NOMBRES_TEMAS_NIVEL1: Dict[int, str] = {
+    0: "Limpiapisos",
+    1: "Detergentes líquidos para ropa",
+    2: "Limpiadores multiusos y de superficies",
     3: "Bolsas de basura y reciclaje",
-    4: "Limpia pisos y limpiavidrios",
-    5: "Esponjas y fibras de cocina",
-    6: "Lavalozas líquidos y en crema",
-    7: "Detergentes en polvo",
-    8: "Jabones en barra y guantes de aseo",
-    9: "Blanqueadores y desinfectantes con cloro",
-    10: "Implementos varios, ambientadores y ceras",
-    11: "Traperos, escobas y repuestos de microfibra",
+    4: "Lavalozas líquidos y en crema",
+    5: "Blanqueadores y desinfectantes con cloro",
+    6: "Ceras y brilladores para pisos",
+    7: "Esponjas y fibras de cocina",
+    8: "Detergentes en polvo",
+    9: "Líquidos varios, ambientadores y jabones (Nivel 1)",
+    10: "Guantes domésticos y de cocina",
+    11: "Traperos y repuestos de microfibra",
+    12: "Implementos, quitamanchas y accesorios (Nivel 1)",
+}
+
+NOMBRES_TEMAS_NIVEL2: Dict[Tuple[int, int], str] = {
+    (9, 0): "Limpiavidrios",
+    (9, 1): "Desinfectantes de baño y lavaplatos líquidos",
+    (9, 2): "Ambientadores y aromatizantes",
+    (9, 3): "Desengrasantes, quitagrasa y esponjillas",
+    (9, 4): "Jabones en barra y líquidos",
+    (12, 0): "Escobas y desmanchadores de ropa",
+    (12, 1): "Paños de microfibra y desechables de mesa",
+    (12, 2): "Quitamanchas de ropa (líquido y polvo)",
+    (12, 3): "Trapeadores, baldes y accesorios de hogar",
+    (12, 4): "Cepillos sanitarios y multiusos",
 }
 
 _CONSERVAR_TEMAS: Set[str] = {
@@ -3311,7 +3377,9 @@ _CONSERVAR_TEMAS: Set[str] = {
     "super", "total", "max", "bio", "eco", "natural", "original", "multiusos",
     "multiuso", "bolsa", "bolsas", "esponja", "trapero", "escoba", "guante",
     "cera", "piso", "pisos", "ropa", "cocina", "bano", "vidrios", "plato",
-    "vaso", "cubierto", "papel",
+    "vaso", "cubierto", "papel", "limpiapisos", "limpiavidrios", "lavaloza",
+    "lavalozas", "lavaplatos", "quitamanchas", "quitagrasa", "microfibra",
+    "ambientador", "ambientadores", "insecticida", "blanqueador",
 }
 
 _STOP_TEMAS_EXTRA: Set[str] = {
@@ -3339,15 +3407,20 @@ def construir_temas_anuncio(
     db_path: Path = DB_PATH,
     modelos_dir: Path = MODELOS_DIR,
     k: int = K_TEMAS_DEFAULT,
+    k_sub: int = K_SUB_DEFAULT,
+    umbral_subclustering: int = UMBRAL_SUBCLUSTERING,
     n_componentes_lsa: int = 120,
     evaluar_rango_k: bool = True,
-    nombres_temas: Optional[Dict[int, str]] = None,
 ) -> Dict[str, Any]:
     """
-    Agrupa los anuncios en alcance (`en_alcance = 1`) mediante LSA
-    (`TruncatedSVD` + `Normalizer`) y K-means sobre TF-IDF temático (sin marcas ni
-    medidas numéricas, ponderando campo corto 1,0 + descripción 0,35), guarda
-    `temas_resumen.json` en `modelos/` y puebla la tabla `temas_anuncio`.
+    Clustering jerárquico de 2 niveles sobre TF-IDF temático + LSA (`TruncatedSVD`
+    120 componentes + normalización L2) + K-means:
+      - Nivel 1: K-means (`k = 13`) sobre todos los anuncios en alcance.
+      - Nivel 2: para cada grupo heterogéneo con más de `umbral_subclustering`
+        anuncios (>1.000), se vuelve a aplicar K-means (`k_sub = 5`) sobre la misma
+        representación LSA para separar subfamilias propias (ambientadores,
+        quitamanchas, limpiavidrios, cepillos, etc.).
+    Guarda `temas_resumen.json` en `modelos/` y puebla `temas_anuncio`.
     """
     from sklearn.cluster import KMeans
     from sklearn.decomposition import TruncatedSVD
@@ -3406,10 +3479,10 @@ def construir_temas_anuncio(
     X_lsa = Normalizer(copy=False).fit_transform(svd.fit_transform(X_tema))
     var_exp = round(float(svd.explained_variance_ratio_.sum()), 4)
 
+    # Nivel 1: barrido de k + ajuste elegido
     curva_k: List[Dict[str, Any]] = []
-    km_elegido = None
-    labels_elegidos = None
-
+    km1_elegido = None
+    lab1 = None
     rango_k = range(6, 15) if evaluar_rango_k else [k]
     for k_i in rango_k:
         km = KMeans(n_clusters=k_i, random_state=42, n_init=10)
@@ -3421,66 +3494,104 @@ def construir_temas_anuncio(
             "inercia": round(float(km.inertia_), 2),
         })
         if k_i == k:
-            km_elegido = km
-            labels_elegidos = lab
+            km1_elegido = km
+            lab1 = lab
 
-    if km_elegido is None:
-        km_elegido = KMeans(n_clusters=k, random_state=42, n_init=10)
-        labels_elegidos = km_elegido.fit_predict(X_lsa)
+    if km1_elegido is None:
+        km1_elegido = KMeans(n_clusters=k, random_state=42, n_init=10)
+        lab1 = km1_elegido.fit_predict(X_lsa)
 
-    mapa_nombres = dict(NOMBRES_TEMAS_PROPUESTOS)
-    if nombres_temas:
-        mapa_nombres.update(nombres_temas)
-
+    # Nivel 2: subdividir clusters heterogéneos > umbral_subclustering usando la misma representación X_lsa
+    final_tema_id = np.full(len(rows), -1, dtype=np.int32)
+    final_tema_nom: List[str] = [""] * len(rows)
     detalle_temas: List[Dict[str, Any]] = []
-    for cid in range(k):
-        idx = np.flatnonzero(labels_elegidos == cid)
-        mean_v = np.asarray(Xc[idx].mean(axis=0)).ravel()
-        top_terms = [str(feat_c[j]) for j in np.argsort(-mean_v)[:10]]
+    curvas_nivel2: Dict[str, List[Dict[str, Any]]] = {}
 
-        centro = km_elegido.cluster_centers_[cid]
-        centro = centro / (np.linalg.norm(centro) + 1e-12)
-        sims = X_lsa[idx] @ centro
+    next_id = 0
+
+    def _registrar_grupo(idx_arr: np.ndarray, centro_vec: np.ndarray, nombre: str, nivel: int, padre: Optional[str]) -> None:
+        nonlocal next_id
+        tid = next_id
+        next_id += 1
+        final_tema_id[idx_arr] = tid
+        for pos_i in idx_arr:
+            final_tema_nom[int(pos_i)] = nombre
+
+        mean_v = np.asarray(Xc[idx_arr].mean(axis=0)).ravel()
+        top_terms = [str(feat_c[j]) for j in np.argsort(-mean_v)[:10]]
+        c_norm = centro_vec / (np.linalg.norm(centro_vec) + 1e-12)
+        sims = X_lsa[idx_arr] @ c_norm
         top_ej = [
             {
-                "anuncio_id": anuncio_ids[i],
-                "comercio": rows[i]["comercio"],
-                "nombre_original": rows[i]["nombre_original"],
+                "anuncio_id": anuncio_ids[int(i)],
+                "comercio": rows[int(i)]["comercio"],
+                "nombre_original": rows[int(i)]["nombre_original"],
             }
-            for i in idx[np.argsort(-sims)[:5]]
+            for i in idx_arr[np.argsort(-sims)[:5]]
         ]
-        coms_cnt = Counter(rows[i]["comercio"] for i in idx)
+        coms_cnt = Counter(rows[int(i)]["comercio"] for i in idx_arr)
         detalle_temas.append({
-            "tema_id": int(cid),
-            "nombre_tema": mapa_nombres.get(cid, f"Tema {cid}"),
-            "n_anuncios": int(len(idx)),
+            "tema_id": int(tid),
+            "nombre_tema": nombre,
+            "nivel": int(nivel),
+            "tema_padre": padre,
+            "n_anuncios": int(len(idx_arr)),
             "por_comercio": dict(sorted(coms_cnt.items())),
             "terminos_top10": top_terms,
             "ejemplos_top5": top_ej,
         })
 
-    # Guardar en SQLite (`temas_anuncio`)
+    for cid in range(k):
+        idx = np.flatnonzero(lab1 == cid)
+        nom_l1 = NOMBRES_TEMAS_NIVEL1.get(cid, f"Tema {cid}")
+        if len(idx) <= umbral_subclustering:
+            _registrar_grupo(idx, km1_elegido.cluster_centers_[cid], nom_l1, nivel=1, padre=None)
+        else:
+            X_sub = X_lsa[idx]
+            curva_s = []
+            km2_sel = None
+            lab2_sel = None
+            rango_s = range(3, 8) if evaluar_rango_k else [k_sub]
+            for ks in rango_s:
+                km2 = KMeans(n_clusters=ks, random_state=42, n_init=10)
+                l2 = km2.fit_predict(X_sub)
+                sil2 = float(silhouette_score(X_sub, l2, metric="cosine", sample_size=min(2000, len(idx)), random_state=42))
+                curva_s.append({"k_sub": int(ks), "silueta_coseno": round(sil2, 4), "inercia": round(float(km2.inertia_), 2)})
+                if ks == k_sub:
+                    km2_sel = km2
+                    lab2_sel = l2
+            if km2_sel is None:
+                km2_sel = KMeans(n_clusters=k_sub, random_state=42, n_init=10)
+                lab2_sel = km2_sel.fit_predict(X_sub)
+            curvas_nivel2[f"L1-T{cid} ({nom_l1}, n={len(idx)})"] = curva_s
+            for scid in range(k_sub):
+                sub_global = idx[np.flatnonzero(lab2_sel == scid)]
+                nom_l2 = NOMBRES_TEMAS_NIVEL2.get((cid, scid), f"{nom_l1} — Subgrupo {scid}")
+                _registrar_grupo(sub_global, km2_sel.cluster_centers_[scid], nom_l2, nivel=2, padre=nom_l1)
+
     conn = sqlite3.connect(db_path)
     try:
         crear_tabla_temas_anuncio(conn)
         conn.execute("DELETE FROM temas_anuncio;")
         conn.executemany(
             "INSERT INTO temas_anuncio (anuncio_id, tema_id, nombre_tema) VALUES (?, ?, ?)",
-            [
-                (anuncio_ids[i], int(labels_elegidos[i]), mapa_nombres.get(int(labels_elegidos[i]), f"Tema {int(labels_elegidos[i])}"))
-                for i in range(len(anuncio_ids))
-            ],
+            [(anuncio_ids[i], int(final_tema_id[i]), final_tema_nom[i]) for i in range(len(anuncio_ids))],
         )
         conn.commit()
     finally:
         conn.close()
 
     resumen = {
-        "k_elegido": int(k),
+        "metodo": "Clustering jerárquico de 2 niveles (LSA 120 + K-means)",
+        "k_nivel1": int(k),
+        "k_sub_nivel2": int(k_sub),
+        "k_elegido": int(len(detalle_temas)),
+        "umbral_subclustering": int(umbral_subclustering),
         "n_componentes_lsa": int(n_comp),
         "varianza_explicada": var_exp,
         "dimension_tfidf_tema": [int(X_tema.shape[0]), int(X_tema.shape[1])],
         "curva_k": curva_k,
+        "curvas_nivel2": curvas_nivel2,
         "temas": detalle_temas,
     }
     (modelos_dir / "temas_resumen.json").write_text(
@@ -3498,11 +3609,12 @@ CONSULTAS_EVALUACION_FASE7: Tuple[Tuple[str, str], ...] = (
     ("1. Literal", "lavaplatos axion limon"),
     ("2. Sinónimo / abreviatura", "jabon en polvo"),
     ("3. Con errores de digitación", "detrgente liquido arial"),
-    ("4. Con presentación", "suavizante 1 litro"),
+    ("4. Con presentación (en alcance)", "limpiapisos 2 litros"),
     ("5. General", "ambientadores"),
     ("6. Específica", "fabuloso lavanda 1000 ml"),
     ("7. Fuera de la categoría", "arroz diana 500 g"),
     ("8. Fallo esperado en alguna estrategia", "limpiador de pisos sin cloro"),
+    ("9. Adicional fuera de categoría (antes #4)", "suavizante 1 litro"),
 )
 
 
