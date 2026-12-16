@@ -3488,3 +3488,143 @@ def construir_temas_anuncio(
         encoding="utf-8",
     )
     return resumen
+
+
+# =====================================================================
+# FASE 7: EVALUACIÓN DEL BUSCADOR (8 CONSULTAS Y MÉTRICAS @5)
+# =====================================================================
+
+CONSULTAS_EVALUACION_FASE7: Tuple[Tuple[str, str], ...] = (
+    ("1. Literal", "lavaplatos axion limon"),
+    ("2. Sinónimo / abreviatura", "jabon en polvo"),
+    ("3. Con errores de digitación", "detrgente liquido arial"),
+    ("4. Con presentación", "suavizante 1 litro"),
+    ("5. General", "ambientadores"),
+    ("6. Específica", "fabuloso lavanda 1000 ml"),
+    ("7. Fuera de la categoría", "arroz diana 500 g"),
+    ("8. Fallo esperado en alguna estrategia", "limpiador de pisos sin cloro"),
+)
+
+
+def generar_evaluacion_consultas_csv(
+    modelos_dir: Path = MODELOS_DIR,
+    ruta_csv: Path = BASE_DIR / "evaluacion_consultas.csv",
+    estrategias: Tuple[str, ...] = ("tfidf", "bm25", "hibrida"),
+    top_k: int = 5,
+) -> Path:
+    """
+    Ejecuta las 8 consultas fijadas a priori en cada estrategia y escribe
+    `evaluacion_consultas.csv` con columnas `(consulta, estrategia, posicion, anuncio_id, relevante)`
+    y `relevante` VACÍO para que lo diligencie el usuario.
+    """
+    art = cargar_artefactos_busqueda(modelos_dir=modelos_dir)
+    filas = []
+    for _, consulta in CONSULTAS_EVALUACION_FASE7:
+        for est in estrategias:
+            res = buscar_productos(
+                consulta=consulta,
+                artefactos=art,
+                estrategia=est,
+                top_k=top_k,
+                usar_correccion=True,
+                usar_sinonimos=True,
+            )
+            for item in res["resultados"]:
+                filas.append({
+                    "consulta": consulta,
+                    "estrategia": est,
+                    "posicion": int(item["posicion"]),
+                    "anuncio_id": int(item["anuncio_id"]),
+                    "relevante": "",
+                })
+
+    ruta = Path(ruta_csv)
+    with open(ruta, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(
+            f,
+            fieldnames=["consulta", "estrategia", "posicion", "anuncio_id", "relevante"],
+            delimiter=",",
+        )
+        writer.writeheader()
+        writer.writerows(filas)
+    return ruta
+
+
+def evaluar_consultas_metricas(
+    ruta_csv: Path = BASE_DIR / "evaluacion_consultas.csv",
+    k: int = 5,
+) -> Dict[str, Any]:
+    """
+    Calcula Precision@5, MRR@5 y nDCG@5 por consulta y por estrategia a partir
+    de las etiquetas manuales en `evaluacion_consultas.csv`. Ignora filas sin etiquetar.
+    """
+    import math
+
+    ruta = Path(ruta_csv)
+    if not ruta.exists():
+        return {"resumen_estrategia": [], "detalle_consulta": [], "filas_etiquetadas": 0, "filas_totales": 0}
+
+    grupos: Dict[Tuple[str, str], List[Tuple[int, int]]] = defaultdict(list)
+    totales = 0
+    etiquetadas = 0
+
+    with open(ruta, "r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            totales += 1
+            val = _norm_valor_ref(row.get("relevante"))
+            if val in {"1", "si", "true"}:
+                rel = 1
+            elif val in {"0", "no", "false"}:
+                rel = 0
+            else:
+                continue
+            etiquetadas += 1
+            grupos[(row["consulta"], row["estrategia"])].append((int(row["posicion"]), rel))
+
+    detalle: List[Dict[str, Any]] = []
+    por_est: Dict[str, List[Dict[str, float]]] = defaultdict(list)
+
+    for (consulta, est), pares in sorted(grupos.items()):
+        pares.sort(key=lambda x: x[0])
+        rels = [rel for _, rel in pares[:k]]
+        if not rels:
+            continue
+        p_at_k = sum(rels) / float(k)
+        mrr = 0.0
+        for pos_idx, rel in enumerate(rels, start=1):
+            if rel == 1:
+                mrr = 1.0 / pos_idx
+                break
+        dcg = sum(rel / math.log2(pos_idx + 1) for pos_idx, rel in enumerate(rels, start=1))
+        ideal_rels = sorted(rels, reverse=True)
+        idcg = sum(rel / math.log2(pos_idx + 1) for pos_idx, rel in enumerate(ideal_rels, start=1))
+        ndcg = (dcg / idcg) if idcg > 0 else 0.0
+
+        rec = {
+            "consulta": consulta,
+            "estrategia": est,
+            "n_etiquetados": len(rels),
+            "relevantes": sum(rels),
+            "precision_at_5": round(p_at_k, 4),
+            "mrr_at_5": round(mrr, 4),
+            "ndcg_at_5": round(ndcg, 4),
+        }
+        detalle.append(rec)
+        por_est[est].append(rec)
+
+    resumen: List[Dict[str, Any]] = []
+    for est, items in sorted(por_est.items()):
+        resumen.append({
+            "estrategia": est,
+            "consultas_evaluadas": len(items),
+            "precision_at_5_media": round(float(np.mean([x["precision_at_5"] for x in items])), 4),
+            "mrr_at_5_media": round(float(np.mean([x["mrr_at_5"] for x in items])), 4),
+            "ndcg_at_5_media": round(float(np.mean([x["ndcg_at_5"] for x in items])), 4),
+        })
+
+    return {
+        "resumen_estrategia": resumen,
+        "detalle_consulta": detalle,
+        "filas_etiquetadas": etiquetadas,
+        "filas_totales": totales,
+    }

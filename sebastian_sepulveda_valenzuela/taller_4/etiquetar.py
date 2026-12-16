@@ -27,6 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "comparador_precios.sqlite"
 REF_ATRIBUTOS_CSV = BASE_DIR / "referencia_atributos.csv"
 PARES_REVISADOS_CSV = BASE_DIR / "pares_revisados.csv"
+EVAL_CONSULTAS_CSV = BASE_DIR / "evaluacion_consultas.csv"
 
 ATRIBUTOS_SPEC = [
     ("marca", "Marca", "marca_extraida", "marca_correcto"),
@@ -52,6 +53,28 @@ def cargar_urls_anuncios() -> Dict[int, str]:
     try:
         rows = conn.execute("SELECT anuncio_id, url FROM anuncios").fetchall()
         return {int(r[0]): (r[1] or "") for r in rows}
+    finally:
+        conn.close()
+
+
+@st.cache_data(ttl=300)
+def cargar_meta_anuncios() -> Dict[int, Dict[str, str]]:
+    """Lee metadatos de visualización (solo lectura) para la pestaña de Consultas."""
+    if not DB_PATH.exists():
+        return {}
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original, a.url,
+                   at.marca, at.contenido_total, at.unidad, at.n_unidades, at.variante,
+                   v.precio_actual, COALESCE(v.disponibilidad, 'disponible') AS disponibilidad
+            FROM anuncios a
+            JOIN comercios c ON c.comercio_id = a.comercio_id
+            LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+            LEFT JOIN v_ultimo_precio v ON v.anuncio_id = a.anuncio_id
+        """).fetchall()
+        return {int(r["anuncio_id"]): dict(r) for r in rows}
     finally:
         conn.close()
 
@@ -383,11 +406,162 @@ def render_tab_pares() -> None:
         )
 
 
+def render_tab_consultas() -> None:
+    st.subheader("🔍 Evaluación manual de consultas (`evaluacion_consultas.csv`)")
+    if not EVAL_CONSULTAS_CSV.exists():
+        st.info("Todavía no se ha generado `evaluacion_consultas.csv`.")
+        return
+
+    fieldnames, rows = leer_csv_utf8(EVAL_CONSULTAS_CSV)
+    if not rows:
+        st.warning("`evaluacion_consultas.csv` está vacío.")
+        return
+
+    meta = cargar_meta_anuncios()
+
+    # Agrupar pares únicos (consulta, anuncio_id) para juzgar cada producto por consulta una sola vez
+    pares_unicos = []
+    mapa_filas: Dict[tuple, List[int]] = {}
+    for i, r in enumerate(rows):
+        clave = (r["consulta"], int(r["anuncio_id"]))
+        if clave not in mapa_filas:
+            mapa_filas[clave] = []
+            pares_unicos.append(clave)
+        mapa_filas[clave].append(i)
+
+    def _marca_par(clave: tuple) -> str:
+        vals = {(rows[i].get("relevante") or "").strip() for i in mapa_filas[clave]}
+        vals.discard("")
+        return next(iter(vals)) if len(vals) == 1 else ""
+
+    total_unicos = len(pares_unicos)
+    revisados_unicos = sum(1 for c in pares_unicos if _marca_par(c) != "")
+    filas_marcadas = sum(1 for r in rows if (r.get("relevante") or "").strip() != "")
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Pares únicos (consulta, anuncio)", f"{revisados_unicos} / {total_unicos}")
+    c2.metric("Filas etiquetadas en CSV", f"{filas_marcadas} / {len(rows)}")
+    c3.metric("Avance", f"{100.0 * revisados_unicos / max(1, total_unicos):.1f} %")
+    st.progress(revisados_unicos / max(1, total_unicos))
+
+    col_f1, col_f2 = st.columns([2, 3])
+    with col_f1:
+        filtro = st.radio(
+            "Mostrar pares:",
+            ["Solo pendientes", "Todos", "Ya revisados"],
+            horizontal=True,
+            key="cons_filtro_vista",
+        )
+
+    pares_filtrados = [
+        c for c in pares_unicos
+        if filtro == "Todos"
+        or (filtro == "Solo pendientes" and _marca_par(c) == "")
+        or (filtro == "Ya revisados" and _marca_par(c) != "")
+    ]
+
+    if not pares_filtrados:
+        st.success("🎉 ¡Todos los resultados de este filtro ya están etiquetados!")
+    else:
+        if "cons_pos_lista" not in st.session_state:
+            st.session_state["cons_pos_lista"] = 0
+        if st.session_state["cons_pos_lista"] >= len(pares_filtrados):
+            st.session_state["cons_pos_lista"] = 0
+
+        with col_f2:
+            n1, n2, n3 = st.columns([1, 2, 1])
+            with n1:
+                if st.button("⬅️ Anterior", width="stretch", key="cons_prev"):
+                    st.session_state["cons_pos_lista"] = max(0, st.session_state["cons_pos_lista"] - 1)
+                    st.rerun()
+            with n2:
+                pos_sel = st.selectbox(
+                    "Ir a resultado:",
+                    options=list(range(len(pares_filtrados))),
+                    index=st.session_state["cons_pos_lista"],
+                    format_func=lambda k: (
+                        f"«{pares_filtrados[k][0]}» — #{pares_filtrados[k][1]} "
+                        f"({meta.get(pares_filtrados[k][1], {}).get('comercio', '')})"
+                    ),
+                    key="cons_sel",
+                    label_visibility="collapsed",
+                )
+                if pos_sel != st.session_state["cons_pos_lista"]:
+                    st.session_state["cons_pos_lista"] = pos_sel
+                    st.rerun()
+            with n3:
+                if st.button("Siguiente ➡️", width="stretch", key="cons_next"):
+                    st.session_state["cons_pos_lista"] = min(len(pares_filtrados) - 1, st.session_state["cons_pos_lista"] + 1)
+                    st.rerun()
+
+        clave_act = pares_filtrados[st.session_state["cons_pos_lista"]]
+        consulta_act, aid_act = clave_act
+        m = meta.get(aid_act, {})
+        estado_act = _marca_par(clave_act)
+        apariciones = [
+            f"{rows[i]['estrategia']} (#{rows[i]['posicion']})"
+            for i in mapa_filas[clave_act]
+        ]
+
+        st.divider()
+        st.markdown(f"### Consulta: **`{consulta_act}`**")
+        st.caption(f"Aparece en: {', '.join(apariciones)} · Marca actual: `{estado_act or 'pendiente'}`")
+
+        with st.container(border=True):
+            st.markdown(f"#### [{m.get('comercio', 'N/D')}] {m.get('nombre_original', f'Anuncio #{aid_act}')}")
+            ct, uni, nu = m.get("contenido_total"), m.get("unidad"), m.get("n_unidades")
+            pres = f"{float(ct):g} {uni}" if ct is not None and uni else "N/D"
+            es_ag = str(m.get("disponibilidad") or "").lower() == "agotado" or m.get("precio_actual") is None
+            precio_s = "Agotado" if es_ag else f"$ {int(round(float(m['precio_actual']))):,}".replace(",", ".")
+            st.write(
+                f"- **Marca extraída:** `{m.get('marca') or 'N/D'}` · "
+                f"**Presentación:** `{pres}` (x{nu or 1}) · "
+                f"**Variante:** `{m.get('variante') or 'N/D'}` · "
+                f"**Precio:** **{precio_s}**"
+            )
+            if m.get("url"):
+                st.markdown(f"[🔗 Abrir producto en {m.get('comercio', 'tienda')} ↗]({m['url']})")
+
+        b1, b2, b3 = st.columns([1.5, 1.5, 1.2])
+        with b1:
+            if st.button("✅ Relevante (1)", type="primary", width="stretch", key=f"cons_ok_{aid_act}_{consulta_act}"):
+                for i in mapa_filas[clave_act]:
+                    rows[i]["relevante"] = "1"
+                guardar_csv_utf8(EVAL_CONSULTAS_CSV, fieldnames, rows)
+                if filtro == "Todos" and st.session_state["cons_pos_lista"] < len(pares_filtrados) - 1:
+                    st.session_state["cons_pos_lista"] += 1
+                st.rerun()
+        with b2:
+            if st.button("❌ Irrelevante (0)", width="stretch", key=f"cons_no_{aid_act}_{consulta_act}"):
+                for i in mapa_filas[clave_act]:
+                    rows[i]["relevante"] = "0"
+                guardar_csv_utf8(EVAL_CONSULTAS_CSV, fieldnames, rows)
+                if filtro == "Todos" and st.session_state["cons_pos_lista"] < len(pares_filtrados) - 1:
+                    st.session_state["cons_pos_lista"] += 1
+                st.rerun()
+        with b3:
+            if st.button("🔄 Limpiar marca", width="stretch", key=f"cons_clr_{aid_act}_{consulta_act}"):
+                for i in mapa_filas[clave_act]:
+                    rows[i]["relevante"] = ""
+                guardar_csv_utf8(EVAL_CONSULTAS_CSV, fieldnames, rows)
+                st.rerun()
+
+    with st.expander("📊 Métricas parciales acumuladas (Precision@5, MRR@5, nDCG@5)", expanded=False):
+        met = texto.evaluar_consultas_metricas(EVAL_CONSULTAS_CSV)
+        if met["resumen_estrategia"]:
+            st.dataframe(pd.DataFrame(met["resumen_estrategia"]), width="stretch", hide_index=True)
+            st.dataframe(pd.DataFrame(met["detalle_consulta"]), width="stretch", hide_index=True)
+        else:
+            st.info("Aún no hay etiquetas diligenciadas en `evaluacion_consultas.csv`.")
+
+
 st.title("📝 Herramienta Local de Etiquetado — Taller 4")
 st.caption("Aplicación exclusivamente local. Guarda únicamente tus marcas en los CSV de evaluación (UTF-8 sin BOM, coma).")
 
-tab_atr, tab_par = st.tabs(["🏷️ Atributos", "🔗 Pares"])
+tab_atr, tab_par, tab_con = st.tabs(["🏷️ Atributos", "🔗 Pares", "🔍 Consultas"])
 with tab_atr:
     render_tab_atributos()
 with tab_par:
     render_tab_pares()
+with tab_con:
+    render_tab_consultas()
