@@ -977,7 +977,7 @@ _RE_PACK_SOLO_COUNT = re.compile(
     flags=re.IGNORECASE,
 )
 _RE_PACK_SIN_UNIDAD = re.compile(
-    r"\b(?:pack\s*x\s*|x)(\d+)\b",
+    rf"\b(?:pack\s*x\s*|x)(\d+)(?!\.\d|\s*(?:{_U_MASS_VOL})\b)\b",
     flags=re.IGNORECASE,
 )
 
@@ -1044,8 +1044,9 @@ def extraer_contenido_unidad(
             val = float(m.group(1))
             if val > 0:
                 cont, u_base = _convertir_a_base(val, m.group(2))
-                # Revisar si además hay multiplicador explícito como 'pack x3' en otra parte
-                m_pk = _RE_PACK_SIN_UNIDAD.search(s_sin_dims)
+                # Revisar si además hay multiplicador explícito como 'pack x3' fuera del span de contenido
+                s_resto = s_sin_dims[:m.start()] + " " + s_sin_dims[m.end():]
+                m_pk = _RE_PACK_SIN_UNIDAD.search(s_resto)
                 if m_pk:
                     n_u = int(m_pk.group(1))
                     if 2 <= n_u <= 50:
@@ -1243,27 +1244,29 @@ def generar_referencia_atributos_csv(
     try:
         comp_rows = conn.execute("""
             SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original,
-                   a.marca_original, a.comparable,
+                   a.marca_original, 1 AS es_comparable_8,
                    at.marca, at.contenido, at.unidad, at.n_unidades,
                    at.contenido_total, at.variante
             FROM anuncios a
+            JOIN comparables_8 c8 ON c8.producto_id = a.producto_id
             JOIN comercios c ON c.comercio_id = a.comercio_id
             JOIN documentos_texto d ON d.anuncio_id = a.anuncio_id
             JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
-            WHERE a.comparable = 1 AND d.en_alcance = 1
+            WHERE d.en_alcance = 1
             ORDER BY a.anuncio_id
         """).fetchall()
 
-        no_comp_rows = conn.execute(f"""
+        no_comp_rows = conn.execute("""
             SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original,
-                   a.marca_original, a.comparable,
+                   a.marca_original, 0 AS es_comparable_8,
                    at.marca, at.contenido, at.unidad, at.n_unidades,
                    at.contenido_total, at.variante
             FROM anuncios a
             JOIN comercios c ON c.comercio_id = a.comercio_id
             JOIN documentos_texto d ON d.anuncio_id = a.anuncio_id
             JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
-            WHERE (a.comparable = 0 OR a.comparable IS NULL) AND d.en_alcance = 1
+            LEFT JOIN comparables_8 c8 ON c8.producto_id = a.producto_id
+            WHERE c8.producto_id IS NULL AND d.en_alcance = 1
             ORDER BY a.anuncio_id
         """).fetchall()
     finally:
@@ -1291,7 +1294,7 @@ def generar_referencia_atributos_csv(
                 "comercio": r["comercio"],
                 "nombre_original": r["nombre_original"],
                 "marca_original": r["marca_original"] or "",
-                "es_comparable_8": int(r["comparable"] or 0),
+                "es_comparable_8": int(r["es_comparable_8"]),
                 "marca_extraida": r["marca"] or "",
                 "contenido_extraido": r["contenido"] if r["contenido"] is not None else "",
                 "unidad_extraida": r["unidad"] or "",
@@ -1307,18 +1310,115 @@ def generar_referencia_atributos_csv(
     return ruta_csv
 
 
+def _norm_valor_ref(val: Any) -> str:
+    if val is None:
+        return ""
+    return a_minusculas(quitar_tildes_y_unicode(str(val))).strip()
+
+
+def evaluar_referencia_atributos(
+    ruta_csv: Path = BASE_DIR / "referencia_atributos.csv",
+    tolerancia_rel: float = 0.02,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """
+    Calcula la exactitud por atributo y la tabla de errores frecuentes sobre
+    `referencia_atributos.csv`, usando únicamente las filas donde la columna
+    `*_correcto` haya sido diligenciada por el usuario.
+    """
+    ruta = Path(ruta_csv)
+    if not ruta.exists():
+        return [], []
+
+    especs = [
+        ("marca", "marca_extraida", "marca_correcto", "texto"),
+        ("contenido", "contenido_extraido", "contenido_correcto", "float"),
+        ("unidad", "unidad_extraida", "unidad_correcto", "texto"),
+        ("n_unidades", "n_unidades_extraido", "n_unidades_correcto", "int"),
+        ("variante", "variante_extraida", "variante_correcto", "texto"),
+    ]
+    aciertos = {a: 0 for a, _, _, _ in especs}
+    evaluados = {a: 0 for a, _, _, _ in especs}
+    errores_cnt: Counter = Counter()
+    errores_ej: Dict[Tuple[str, str, str], List[str]] = defaultdict(list)
+
+    with open(ruta, "r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            for atr, col_ext, col_cor, tipo in especs:
+                val_cor_raw = (row.get(col_cor) or "").strip()
+                if val_cor_raw == "":
+                    continue
+                val_ext_raw = (row.get(col_ext) or "").strip()
+                evaluados[atr] += 1
+
+                ok = False
+                if tipo == "float":
+                    try:
+                        v_cor = float(val_cor_raw.replace(",", "."))
+                        v_ext = float(val_ext_raw.replace(",", "."))
+                        ok = abs(v_ext - v_cor) <= max(1e-6, tolerancia_rel * abs(v_cor))
+                    except ValueError:
+                        ok = _norm_valor_ref(val_ext_raw) == _norm_valor_ref(val_cor_raw)
+                elif tipo == "int":
+                    try:
+                        ok = int(float(val_ext_raw)) == int(float(val_cor_raw))
+                    except ValueError:
+                        ok = _norm_valor_ref(val_ext_raw) == _norm_valor_ref(val_cor_raw)
+                else:
+                    ok = _norm_valor_ref(val_ext_raw) == _norm_valor_ref(val_cor_raw)
+
+                if ok:
+                    aciertos[atr] += 1
+                else:
+                    clave = (atr, val_ext_raw or "(vacío)", val_cor_raw)
+                    errores_cnt[clave] += 1
+                    if len(errores_ej[clave]) < 3:
+                        errores_ej[clave].append(f"#{row.get('anuncio_id')} {row.get('nombre_original', '')[:50]}")
+
+    metricas: List[Dict[str, Any]] = []
+    for atr, _, _, _ in especs:
+        n_ev = evaluados[atr]
+        n_ok = aciertos[atr]
+        metricas.append({
+            "atributo": atr,
+            "evaluados": n_ev,
+            "aciertos": n_ok,
+            "exactitud_pct": round(100.0 * n_ok / n_ev, 2) if n_ev > 0 else None,
+        })
+
+    tabla_errores: List[Dict[str, Any]] = []
+    for (atr, ext, cor), freq in errores_cnt.most_common():
+        tabla_errores.append({
+            "atributo": atr,
+            "extraido": ext,
+            "correcto": cor,
+            "frecuencia": freq,
+            "ejemplos": "; ".join(errores_ej[(atr, ext, cor)]),
+        })
+    return metricas, tabla_errores
+
+
+def errores_frecuentes_atributos(
+    ruta_csv: Path = BASE_DIR / "referencia_atributos.csv",
+) -> List[Dict[str, Any]]:
+    """Atajo para obtener solo la tabla de errores frecuentes de `referencia_atributos.csv`."""
+    _, tabla_errores = evaluar_referencia_atributos(ruta_csv=ruta_csv)
+    return tabla_errores
+
+
 # =====================================================================
 # FASE 3: CORRECCIÓN ORTOGRÁFICA DE LA CONSULTA Y SINÓNIMOS DEL DOMINIO
 # =====================================================================
 
 DICCIONARIO_SINONIMOS_CONSULTA: Dict[str, str] = {
     "champu": "shampoo",
+    "shampoo": "champu",
     "lavaloza": "lavaplatos",
     "lavaplatos": "lavaloza",
     "clorox": "blanqueador",
     "limpido": "blanqueador",
     "und": "unidades",
     "unds": "unidades",
+    "unidades": "und",
     "aromatizante": "ambientador",
     "trapero": "mopa",
     "mopa": "trapero",
@@ -1385,13 +1485,32 @@ def corregir(
     corregidos: List[str] = []
 
     for tok in toks:
-        if (
-            tok in vocabulario_freq
-            or _es_numero_o_unidad(tok)
-            or tok in marcas_gazetteer
-            or len(tok) <= 2
-        ):
+        if _es_numero_o_unidad(tok) or tok in marcas_gazetteer or len(tok) <= 2:
             corregidos.append(tok)
+            continue
+
+        freq_tok = vocabulario_freq.get(tok, 0)
+        # Si es un término bien atestiguado en el corpus (>=10 apariciones), no se toca
+        if freq_tok >= 10:
+            corregidos.append(tok)
+            continue
+
+        # Si aparece pocas veces (<10), puede ser una errata presente en algún título crudo
+        # (ej. 'detrgente' freq=6 vs 'detergente' freq=2631): solo se corrige a distancia 1
+        # hacia un candidato al menos 20x más frecuente; si no existe en vocabulario, distancia <=1/<=2.
+        if freq_tok > 0:
+            mejor_w = tok
+            mejor_freq = freq_tok
+            for cand in vocab_palabras:
+                if abs(len(cand) - len(tok)) > 1:
+                    continue
+                cand_f = vocabulario_freq[cand]
+                if cand_f < max(20, 20 * freq_tok):
+                    continue
+                if Levenshtein.distance(tok, cand, score_cutoff=1) == 1 and cand_f > mejor_freq:
+                    mejor_freq = cand_f
+                    mejor_w = cand
+            corregidos.append(mejor_w)
             continue
 
         max_dist = 1 if len(tok) <= 5 else 2
