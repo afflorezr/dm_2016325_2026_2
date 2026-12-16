@@ -22,13 +22,18 @@ import html
 import json
 import re
 import sqlite3
+import time
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
+import joblib
+import numpy as np
 from rapidfuzz import fuzz
 from rapidfuzz.distance import Levenshtein
+from scipy import sparse
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 
 try:
     import snowballstemmer
@@ -40,6 +45,7 @@ from scraper import CATEGORIAS_EQUIVALENTES, check_product_scope
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "comparador_precios.sqlite"
+MODELOS_DIR = BASE_DIR / "modelos"
 
 # =====================================================================
 # LISTA BLANCA DE FICHA TÉCNICA (CONTROL ANTI-FUGA Y ANTI-RELLENO)
@@ -1569,4 +1575,468 @@ def procesar_consulta_usuario(
         "corregida": corregida,
         "expandida": expandida,
         "fue_corregida": bool(corregida and corregida != norm),
+    }
+
+
+# =====================================================================
+# FASE 4: REPRESENTACIÓN SPARSE (TF-IDF PALABRAS, CHARS, BM25) Y BUSCADOR
+# =====================================================================
+
+_TOKEN_PATTERN_NLP = r"(?u)\b[a-z0-9]+(?:\.[0-9]+)?[a-z0-9]*\b"
+
+UMBRALES_MINIMOS_BUSQUEDA: Dict[str, float] = {
+    "tfidf": 0.06,
+    "bm25": 0.80,
+    "hibrida": 0.12,
+}
+
+
+def _construir_matriz_bm25(
+    textos: List[str],
+    min_df: int = 2,
+    k1: float = 1.5,
+    b: float = 0.75,
+) -> Tuple[CountVectorizer, sparse.csr_matrix, Dict[str, Any]]:
+    """
+    Construye BM25 manualmente usando matrices dispersas (`scipy.sparse.csr_matrix`).
+    Nunca llama a `.toarray()` sobre el corpus.
+    """
+    vec = CountVectorizer(
+        ngram_range=(1, 1),
+        min_df=min_df,
+        token_pattern=_TOKEN_PATTERN_NLP,
+        lowercase=False,
+    )
+    X_tf = vec.fit_transform(textos).tocsr().astype(np.float32)
+    n_docs, n_terms = X_tf.shape
+
+    dl = np.asarray(X_tf.sum(axis=1), dtype=np.float32).ravel()
+    avgdl = float(dl.mean()) if n_docs > 0 and dl.mean() > 0 else 1.0
+    df = np.bincount(X_tf.indices, minlength=n_terms).astype(np.float32)
+    idf = np.log((n_docs - df + 0.5) / (df + 0.5) + 1.0).astype(np.float32)
+
+    # Precalcular los pesos BM25 solo sobre las entradas no nulas (100% sparse)
+    X_bm25 = X_tf.copy()
+    indptr = X_bm25.indptr
+    indices = X_bm25.indices
+    data = X_bm25.data
+    norm_dl = k1 * (1.0 - b + b * (dl / avgdl))
+    for i in range(n_docs):
+        ini, fin = indptr[i], indptr[i + 1]
+        if ini == fin:
+            continue
+        tf_row = data[ini:fin]
+        cols_row = indices[ini:fin]
+        data[ini:fin] = idf[cols_row] * (tf_row * (k1 + 1.0)) / (tf_row + norm_dl[i])
+
+    meta = {
+        "k1": float(k1),
+        "b": float(b),
+        "avgdl": float(avgdl),
+        "n_docs": int(n_docs),
+        "n_terms": int(n_terms),
+    }
+    return vec, X_bm25.tocsr(), meta
+
+
+def construir_artefactos_en_memoria(
+    textos_largo: List[str],
+    textos_corto: Optional[List[str]] = None,
+    anuncio_ids: Optional[List[int]] = None,
+    marcas: Optional[List[Optional[str]]] = None,
+    contenidos: Optional[List[Optional[float]]] = None,
+    unidades: Optional[List[Optional[str]]] = None,
+    vocabulario_freq: Optional[Counter] = None,
+    gazetteer: Optional[Dict[str, Any]] = None,
+    min_df: Optional[int] = None,
+    max_df: float = 0.90,
+) -> Dict[str, Any]:
+    """
+    Construye en memoria los índices sparse de TF-IDF palabras (1-2 gramas),
+    TF-IDF de caracteres (`char_wb`, 3-5) y BM25 manual. Útil tanto para el corpus
+    real como para corpus de juguete en pruebas unitarias.
+    """
+    n_docs = len(textos_largo)
+    if textos_corto is None:
+        textos_corto = list(textos_largo)
+    if anuncio_ids is None:
+        anuncio_ids = list(range(1, n_docs + 1))
+
+    eff_min_df = min_df if min_df is not None else (2 if n_docs >= 20 else 1)
+    eff_max_df = max_df if n_docs >= 20 else 1.0
+
+    vec_pal = TfidfVectorizer(
+        ngram_range=(1, 2),
+        min_df=eff_min_df,
+        max_df=eff_max_df,
+        sublinear_tf=True,
+        norm="l2",
+        token_pattern=_TOKEN_PATTERN_NLP,
+        lowercase=False,
+        dtype=np.float32,
+    )
+    X_pal = vec_pal.fit_transform(textos_largo).tocsr()
+
+    vec_char = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(3, 5),
+        min_df=eff_min_df,
+        max_df=min(0.95, eff_max_df) if n_docs >= 20 else 1.0,
+        sublinear_tf=True,
+        norm="l2",
+        lowercase=False,
+        dtype=np.float32,
+    )
+    X_char = vec_char.fit_transform(textos_corto).tocsr()
+
+    vec_bm25, X_bm25, meta_bm25 = _construir_matriz_bm25(
+        textos_largo, min_df=eff_min_df, k1=1.5, b=0.75
+    )
+
+    if vocabulario_freq is None:
+        vocabulario_freq = Counter()
+        for tl, tc in zip(textos_largo, textos_corto):
+            vocabulario_freq.update(tokenizar(tl))
+            vocabulario_freq.update(tokenizar(tc))
+
+    if gazetteer is None:
+        marcas_unicas = sorted({m for m in (marcas or []) if m})
+        gazetteer = {
+            "umbral": 90.0,
+            "mapa_variante_a_canonica": {m: m for m in marcas_unicas},
+            "canonicas": sorted(marcas_unicas, key=lambda x: (-len(x), x)),
+            "frecuencias": {m: 1 for m in marcas_unicas},
+            "fusiones": [],
+            "candidatas_rechazadas": [],
+        }
+
+    marcas_set = set(gazetteer["mapa_variante_a_canonica"].keys()) | set(gazetteer["canonicas"])
+    anuncio_a_fila = {int(aid): idx for idx, aid in enumerate(anuncio_ids)}
+
+    def _stats_matriz(mat: sparse.csr_matrix, nombre: str) -> Dict[str, Any]:
+        filas_m, cols_m = mat.shape
+        total_celdas = filas_m * cols_m
+        nnz = int(mat.nnz)
+        dens = (nnz / total_celdas) if total_celdas > 0 else 0.0
+        return {
+            "nombre": nombre,
+            "filas": int(filas_m),
+            "columnas": int(cols_m),
+            "nnz": nnz,
+            "proporcion_no_nula": round(dens, 6),
+            "proporcion_no_nula_pct": round(dens * 100.0, 4),
+        }
+
+    estadisticas = {
+        "n_documentos": int(n_docs),
+        "min_df": int(eff_min_df),
+        "max_df": float(eff_max_df),
+        "justificacion_parametros": (
+            "min_df=2 elimina erratas y hapax legomena de una sola aparición; "
+            "max_df=0.90 descarta términos presentes en >90 % del catálogo sin perder "
+            "categorías centrales (detergente/limpiador); sublinear_tf=True atenúa repeticiones."
+        ),
+        "matrices": {
+            "tfidf_palabras": _stats_matriz(X_pal, "TF-IDF palabras (1-2 gramas, texto_largo)"),
+            "tfidf_caracteres": _stats_matriz(X_char, "TF-IDF caracteres (char_wb 3-5, texto_corto)"),
+            "bm25": _stats_matriz(X_bm25, "BM25 manual (1-gramas, texto_largo)"),
+        },
+        "bm25_meta": meta_bm25,
+    }
+
+    return {
+        "vec_pal": vec_pal,
+        "X_pal": X_pal,
+        "vec_char": vec_char,
+        "X_char": X_char,
+        "vec_bm25": vec_bm25,
+        "X_bm25": X_bm25,
+        "meta_bm25": meta_bm25,
+        "anuncio_ids": np.asarray(anuncio_ids, dtype=np.int64),
+        "anuncio_a_fila": anuncio_a_fila,
+        "marcas": list(marcas) if marcas is not None else [None] * n_docs,
+        "contenidos": list(contenidos) if contenidos is not None else [None] * n_docs,
+        "unidades": list(unidades) if unidades is not None else [None] * n_docs,
+        "vocabulario_freq": vocabulario_freq,
+        "gazetteer": gazetteer,
+        "marcas_set": marcas_set,
+        "estadisticas": estadisticas,
+    }
+
+
+def construir_indices_busqueda(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    min_df: int = 2,
+    max_df: float = 0.90,
+) -> Dict[str, Any]:
+    """
+    Construye y persiste en `modelos/` los índices dispersos (`.npz` + `.joblib`)
+    sobre los anuncios en alcance (`en_alcance = 1`). Nunca usa `.toarray()`.
+    """
+    modelos_dir = Path(modelos_dir)
+    modelos_dir.mkdir(parents=True, exist_ok=True)
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        filas = conn.execute("""
+            SELECT d.anuncio_id, d.texto_corto, d.texto_largo,
+                   at.marca, at.contenido_total, at.unidad
+            FROM documentos_texto d
+            LEFT JOIN atributos_texto at ON at.anuncio_id = d.anuncio_id
+            WHERE d.en_alcance = 1
+            ORDER BY d.anuncio_id
+        """).fetchall()
+    finally:
+        conn.close()
+
+    anuncio_ids = [int(r["anuncio_id"]) for r in filas]
+    textos_corto = [r["texto_corto"] or "" for r in filas]
+    textos_largo = [r["texto_largo"] or "" for r in filas]
+    marcas = [r["marca"] for r in filas]
+    contenidos = [r["contenido_total"] for r in filas]
+    unidades = [r["unidad"] for r in filas]
+
+    gazetteer = construir_gazetteer_marcas(db_path=db_path, umbral=90.0)
+    vocab_freq = construir_vocabulario_corpus(db_path=db_path)
+
+    artefactos = construir_artefactos_en_memoria(
+        textos_largo=textos_largo,
+        textos_corto=textos_corto,
+        anuncio_ids=anuncio_ids,
+        marcas=marcas,
+        contenidos=contenidos,
+        unidades=unidades,
+        vocabulario_freq=vocab_freq,
+        gazetteer=gazetteer,
+        min_df=min_df,
+        max_df=max_df,
+    )
+
+    sparse.save_npz(modelos_dir / "tfidf_palabras_matriz.npz", artefactos["X_pal"])
+    joblib.dump(artefactos["vec_pal"], modelos_dir / "tfidf_palabras_vec.joblib", compress=3)
+
+    sparse.save_npz(modelos_dir / "tfidf_chars_matriz.npz", artefactos["X_char"])
+    joblib.dump(artefactos["vec_char"], modelos_dir / "tfidf_chars_vec.joblib", compress=3)
+
+    sparse.save_npz(modelos_dir / "bm25_matriz.npz", artefactos["X_bm25"])
+    joblib.dump(
+        {"vec_bm25": artefactos["vec_bm25"], "meta_bm25": artefactos["meta_bm25"]},
+        modelos_dir / "bm25_vec.joblib",
+        compress=3,
+    )
+
+    joblib.dump(
+        {
+            "anuncio_ids": artefactos["anuncio_ids"],
+            "anuncio_a_fila": artefactos["anuncio_a_fila"],
+            "marcas": artefactos["marcas"],
+            "contenidos": artefactos["contenidos"],
+            "unidades": artefactos["unidades"],
+            "vocabulario_freq": artefactos["vocabulario_freq"],
+            "gazetteer": artefactos["gazetteer"],
+            "marcas_set": artefactos["marcas_set"],
+        },
+        modelos_dir / "indice_anuncios.joblib",
+        compress=3,
+    )
+
+    (modelos_dir / "estadisticas_indices.json").write_text(
+        json.dumps(artefactos["estadisticas"], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return artefactos
+
+
+def cargar_artefactos_busqueda(modelos_dir: Path = MODELOS_DIR) -> Dict[str, Any]:
+    """Carga los índices precalculados desde `modelos/` sin reentrenar nada."""
+    modelos_dir = Path(modelos_dir)
+    X_pal = sparse.load_npz(modelos_dir / "tfidf_palabras_matriz.npz").tocsr()
+    vec_pal = joblib.load(modelos_dir / "tfidf_palabras_vec.joblib")
+    X_char = sparse.load_npz(modelos_dir / "tfidf_chars_matriz.npz").tocsr()
+    vec_char = joblib.load(modelos_dir / "tfidf_chars_vec.joblib")
+    X_bm25 = sparse.load_npz(modelos_dir / "bm25_matriz.npz").tocsr()
+    bm25_pkg = joblib.load(modelos_dir / "bm25_vec.joblib")
+    idx_pkg = joblib.load(modelos_dir / "indice_anuncios.joblib")
+    est_path = modelos_dir / "estadisticas_indices.json"
+    estadisticas = json.loads(est_path.read_text(encoding="utf-8")) if est_path.exists() else {}
+
+    return {
+        "vec_pal": vec_pal,
+        "X_pal": X_pal,
+        "vec_char": vec_char,
+        "X_char": X_char,
+        "vec_bm25": bm25_pkg["vec_bm25"],
+        "X_bm25": X_bm25,
+        "meta_bm25": bm25_pkg["meta_bm25"],
+        "anuncio_ids": idx_pkg["anuncio_ids"],
+        "anuncio_a_fila": idx_pkg["anuncio_a_fila"],
+        "marcas": idx_pkg["marcas"],
+        "contenidos": idx_pkg["contenidos"],
+        "unidades": idx_pkg["unidades"],
+        "vocabulario_freq": idx_pkg["vocabulario_freq"],
+        "gazetteer": idx_pkg["gazetteer"],
+        "marcas_set": idx_pkg["marcas_set"],
+        "estadisticas": estadisticas,
+    }
+
+
+def _puntajes_tfidf(texto_consulta: str, artefactos: Dict[str, Any]) -> np.ndarray:
+    q_vec = artefactos["vec_pal"].transform([texto_consulta]).tocsr()
+    if q_vec.nnz == 0:
+        return np.zeros(artefactos["X_pal"].shape[0], dtype=np.float32)
+    scores = artefactos["X_pal"][:, q_vec.indices].dot(q_vec.data)
+    return np.asarray(scores, dtype=np.float32).ravel()
+
+
+def _puntajes_char(texto_consulta: str, artefactos: Dict[str, Any]) -> np.ndarray:
+    q_vec = artefactos["vec_char"].transform([texto_consulta]).tocsr()
+    if q_vec.nnz == 0:
+        return np.zeros(artefactos["X_char"].shape[0], dtype=np.float32)
+    scores = artefactos["X_char"][:, q_vec.indices].dot(q_vec.data)
+    return np.asarray(scores, dtype=np.float32).ravel()
+
+
+def _puntajes_bm25(texto_consulta: str, artefactos: Dict[str, Any]) -> np.ndarray:
+    vec_bm25 = artefactos["vec_bm25"]
+    vocab = vec_bm25.vocabulary_
+    toks = tokenizar(texto_consulta)
+    cols = list(dict.fromkeys(vocab[t] for t in toks if t in vocab))
+    n_docs = artefactos["X_bm25"].shape[0]
+    if not cols:
+        return np.zeros(n_docs, dtype=np.float32)
+    pesos = np.ones(len(cols), dtype=np.float32)
+    scores = artefactos["X_bm25"][:, cols].dot(pesos)
+    return np.asarray(scores, dtype=np.float32).ravel()
+
+
+def buscar_productos(
+    consulta: str,
+    artefactos: Dict[str, Any],
+    estrategia: str = "bm25",
+    top_k: int = 10,
+    usar_correccion: bool = True,
+    usar_sinonimos: bool = True,
+    anuncio_ids_permitidos: Optional[Set[int]] = None,
+    umbral_min: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    Ejecuta una búsqueda sobre los índices precalculados (`tfidf`, `bm25` o `hibrida`).
+    Retorna lista ordenada de `{"posicion", "anuncio_id", "puntaje"}` y el tiempo en ms.
+    """
+    t0 = time.perf_counter()
+    if not consulta or not consulta.strip():
+        return {
+            "consulta_info": {
+                "original": "",
+                "normalizada": "",
+                "corregida": "",
+                "expandida": "",
+                "fue_corregida": False,
+            },
+            "estrategia": estrategia,
+            "resultados": [],
+            "tiempo_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            "atributos_consulta": {"marca": None, "contenido_total": None, "unidad": None},
+            "mensaje": "Ingrese un término de búsqueda para consultar el catálogo.",
+        }
+
+    info = procesar_consulta_usuario(
+        consulta_original=consulta,
+        vocabulario_freq=artefactos.get("vocabulario_freq"),
+        marcas_gazetteer=artefactos.get("marcas_set"),
+    )
+    base_txt = info["corregida"] if usar_correccion else info["normalizada"]
+    texto_busq = expandir_sinonimos_consulta(base_txt) if usar_sinonimos else base_txt
+    toks_sin_sw = filtrar_stopwords(tokenizar(texto_busq))
+    texto_modelo = " ".join(toks_sin_sw) if toks_sin_sw else texto_busq
+
+    est = estrategia.lower().strip()
+    if est not in {"tfidf", "bm25", "hibrida"}:
+        raise ValueError(f"Estrategia no soportada: {estrategia}")
+
+    marca_q = None
+    cont_tot_q = None
+    uni_q = None
+    if est == "hibrida":
+        gaz = artefactos.get("gazetteer")
+        if gaz and gaz.get("mapa_variante_a_canonica"):
+            marca_q = extraer_marca(base_txt, gaz)
+        _, uni_q, _, cont_tot_q, _ = extraer_contenido_unidad(consulta)
+
+        s_bm25 = _puntajes_bm25(texto_modelo, artefactos)
+        max_bm = float(s_bm25.max()) if s_bm25.size > 0 else 0.0
+        s_bm_norm = (s_bm25 / max_bm) if max_bm > 0 else np.zeros_like(s_bm25)
+        s_char = _puntajes_char(base_txt, artefactos)
+        scores = 0.75 * s_bm_norm + 0.25 * s_char
+
+        # Solo bonificar documentos que tengan señal textual mínima real
+        tiene_senal = (s_bm25 > 0.0) | (s_char >= 0.20)
+        if marca_q:
+            marcas_arr = artefactos["marcas"]
+            bono_m = np.fromiter(
+                (0.20 if (m == marca_q and sig) else 0.0 for m, sig in zip(marcas_arr, tiene_senal)),
+                dtype=np.float32,
+                count=len(marcas_arr),
+            )
+            scores = scores + bono_m
+        if uni_q:
+            unis_arr = artefactos["unidades"]
+            conts_arr = artefactos["contenidos"]
+            bono_u = np.zeros(len(unis_arr), dtype=np.float32)
+            for idx_u, (u_doc, c_doc, sig) in enumerate(zip(unis_arr, conts_arr, tiene_senal)):
+                if not sig or u_doc != uni_q:
+                    continue
+                bono_u[idx_u] += 0.08
+                if cont_tot_q and c_doc and abs(c_doc - cont_tot_q) <= 0.05 * cont_tot_q:
+                    bono_u[idx_u] += 0.15
+            scores = scores + bono_u
+    elif est == "tfidf":
+        scores = _puntajes_tfidf(texto_modelo, artefactos)
+    else:
+        scores = _puntajes_bm25(texto_modelo, artefactos)
+
+    umbral = UMBRALES_MINIMOS_BUSQUEDA[est] if umbral_min is None else float(umbral_min)
+    anuncio_ids = artefactos["anuncio_ids"]
+
+    if anuncio_ids_permitidos is not None:
+        mask_ids = np.fromiter(
+            (int(aid) in anuncio_ids_permitidos for aid in anuncio_ids),
+            dtype=bool,
+            count=len(anuncio_ids),
+        )
+        scores = np.where(mask_ids, scores, -1.0)
+
+    candidatos_idx = np.flatnonzero(scores >= umbral)
+    if candidatos_idx.size == 0:
+        return {
+            "consulta_info": info,
+            "estrategia": est,
+            "resultados": [],
+            "tiempo_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            "atributos_consulta": {"marca": marca_q, "contenido_total": cont_tot_q, "unidad": uni_q},
+            "mensaje": (
+                f"Ningún producto del catálogo de aseo del hogar superó el umbral mínimo "
+                f"de relevancia ({umbral:.2f}) para «{consulta.strip()}»."
+            ),
+        }
+
+    orden = candidatos_idx[np.argsort(-scores[candidatos_idx])][:top_k]
+    resultados = [
+        {
+            "posicion": pos,
+            "anuncio_id": int(anuncio_ids[idx]),
+            "puntaje": round(float(scores[idx]), 4),
+        }
+        for pos, idx in enumerate(orden, start=1)
+    ]
+
+    return {
+        "consulta_info": info,
+        "estrategia": est,
+        "resultados": resultados,
+        "tiempo_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        "atributos_consulta": {"marca": marca_q, "contenido_total": cont_tot_q, "unidad": uni_q},
+        "mensaje": None,
     }

@@ -769,3 +769,109 @@ def calcular_canasta_optima(
         "ahorro_cop": ahorro_cop,
         "ahorro_pct": ahorro_pct
     }
+
+
+# =====================================================================
+# TALLER 4: CONSULTAS PARA EL BUSCADOR INTELIGENTE
+# =====================================================================
+
+@st.cache_data(ttl=600)
+def obtener_catalogo_buscador(
+    comercios: Optional[List[str]] = None,
+    subcategoria: Optional[str] = None,
+    marca: Optional[str] = None,
+    precio_min: Optional[float] = None,
+    precio_max: Optional[float] = None,
+    solo_promociones: bool = False,
+    solo_comparables: bool = False,
+    incluir_agotados_en_rango: bool = True,
+) -> pd.DataFrame:
+    """
+    Obtiene metadatos de visualización y último precio (`v_ultimo_precio`) para los
+    anuncios en alcance (`documentos_texto.en_alcance = 1`), combinados con los
+    atributos extraídos por texto (`atributos_texto`).
+
+    Nota anti-fuga: los atributos mostrados (marca, contenido, unidad, n_unidades,
+    contenido_total, variante) provienen exclusivamente de `atributos_texto`
+    y el nombre mostrado es `anuncios.nombre_original`.
+    """
+    condiciones = ["d.en_alcance = 1"]
+    params: List[Any] = []
+
+    if comercios is not None:
+        if len(comercios) == 0:
+            return pd.DataFrame()
+        placeholders = ",".join("?" * len(comercios))
+        condiciones.append(f"c.nombre IN ({placeholders})")
+        params.extend(comercios)
+
+    if subcategoria:
+        condiciones.append("v.subcategoria = ?")
+        params.append(subcategoria)
+
+    if marca:
+        condiciones.append("(v.marca = ? OR LOWER(COALESCE(at.marca, '')) = LOWER(?))")
+        params.extend([marca, marca])
+
+    if precio_min is not None and precio_max is not None:
+        if incluir_agotados_en_rango:
+            condiciones.append(
+                "((v.precio_actual BETWEEN ? AND ?) OR v.precio_actual IS NULL OR v.disponibilidad = 'agotado')"
+            )
+        else:
+            condiciones.append("(v.precio_actual BETWEEN ? AND ?)")
+        params.extend([float(precio_min), float(precio_max)])
+
+    if solo_promociones:
+        condiciones.append("v.es_promocion = 1")
+
+    if solo_comparables:
+        condiciones.append("v.es_canasta_8 = 1")
+
+    where_sql = " AND ".join(condiciones)
+
+    sql = f"""
+    SELECT
+        a.anuncio_id,
+        c.nombre AS comercio,
+        a.nombre_original,
+        a.url,
+        v.subcategoria,
+        v.precio_actual,
+        v.precio_antes,
+        v.es_promocion,
+        COALESCE(v.disponibilidad, 'disponible') AS disponibilidad,
+        v.fecha_hora_consulta,
+        at.marca AS marca_texto,
+        at.contenido AS contenido_texto,
+        at.unidad AS unidad_texto,
+        at.n_unidades AS n_unidades_texto,
+        at.contenido_total AS contenido_total_texto,
+        at.variante AS variante_texto
+    FROM documentos_texto d
+    JOIN anuncios a ON a.anuncio_id = d.anuncio_id
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+    LEFT JOIN v_ultimo_precio v ON v.anuncio_id = a.anuncio_id
+    WHERE {where_sql}
+    ORDER BY a.anuncio_id;
+    """
+    with conexion() as con:
+        df = pd.read_sql_query(sql, con, params=params)
+
+    if df.empty:
+        return df
+
+    # Calcular precio unitario únicamente a partir de atributos extraídos por texto y ofertas activas
+    def _calc_pum(row):
+        disp = str(row["disponibilidad"] or "").lower()
+        p = row["precio_actual"]
+        ct = row["contenido_total_texto"]
+        if disp == "agotado" or pd.isna(p) or float(p) <= 0:
+            return None
+        if pd.isna(ct) or float(ct) <= 0:
+            return None
+        return round(float(p) / float(ct), 4)
+
+    df["precio_unitario_texto"] = df.apply(_calc_pum, axis=1)
+    return df

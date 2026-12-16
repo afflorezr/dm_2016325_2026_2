@@ -21,6 +21,7 @@ from scraper import (
     verificar_conectividad_red,
     DB_PATH
 )
+import construir_objetos
 from ui_comun import aplicar_estilos_comercio, mostrar_alerta_info
 
 st.header("🔄 Actualización de Precios")
@@ -110,10 +111,21 @@ if st.button("🚀 Iniciar Actualización de Precios", type="primary", width="st
         st.write(f"✨ Homologación finalizada: {n_comp} productos comparables vigentes.")
         
         conn.close()
-        status_box.update(label="¡Actualización de precios finalizada!", state="complete", expanded=False)
+
+        # Reconstruir tablas de NLP y modelos sparse si hubo al menos una actualización exitosa
+        if any(r.get("estado") in ("completa", "parcial") for r in resumen_total):
+            st.write("🧠 **Reconstruyendo índices de texto y buscador (`construir_objetos.reconstruir`)...**")
+            res_nlp = construir_objetos.reconstruir(DB_PATH)
+            st.write(
+                f"✅ Índices NLP actualizados: {res_nlp['documentos_texto']['en_alcance']} "
+                "anuncios en alcance indexados en `modelos/`."
+            )
+
+        status_box.update(label="¡Actualización de precios e índices finalizada!", state="complete", expanded=False)
     
-    # Invalida la caché de Streamlit para reflejar los nuevos datos
+    # Invalida la caché de datos y de recursos (modelos precalculados) para reflejar los nuevos datos
     st.cache_data.clear()
+    st.cache_resource.clear()
     
     # 3. Mostrar resumen final estructurado
     st.subheader("3. Resumen de la Ejecución por Comercio")
