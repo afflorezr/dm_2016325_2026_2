@@ -1467,6 +1467,67 @@ def errores_frecuentes_atributos(
     return tabla_errores
 
 
+def refrescar_extraidos_referencia_atributos(
+    anuncio_ids: Iterable[int],
+    db_path: Path = DB_PATH,
+    ruta_csv: Path = BASE_DIR / "referencia_atributos.csv",
+) -> List[Dict[str, Any]]:
+    """
+    Actualiza únicamente las columnas `*_extraido`/`*_extraida` en `referencia_atributos.csv`
+    para los `anuncio_ids` indicados desde `atributos_texto`, SIN tocar nunca las columnas
+    `*_correcto` diligenciadas por el usuario. Guarda en UTF-8 sin BOM y coma.
+    """
+    ids_obj = {int(x) for x in anuncio_ids}
+    ruta = Path(ruta_csv)
+    if not ruta.exists() or not ids_obj:
+        return []
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        ph = ",".join("?" * len(ids_obj))
+        atr_map = {
+            int(r["anuncio_id"]): dict(r)
+            for r in conn.execute(
+                f"SELECT * FROM atributos_texto WHERE anuncio_id IN ({ph})",
+                sorted(ids_obj),
+            ).fetchall()
+        }
+    finally:
+        conn.close()
+
+    with open(ruta, "r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = list(reader.fieldnames or [])
+        rows = [dict(r) for r in reader]
+
+    cambios: List[Dict[str, Any]] = []
+    for row in rows:
+        aid = int(row["anuncio_id"])
+        if aid not in atr_map:
+            continue
+        bd = atr_map[aid]
+        antes_marca = row.get("marca_extraida", "")
+        row["marca_extraida"] = bd["marca"] or ""
+        row["contenido_extraido"] = "" if bd["contenido"] is None else str(bd["contenido"])
+        row["unidad_extraida"] = bd["unidad"] or ""
+        row["n_unidades_extraido"] = str(bd["n_unidades"])
+        row["contenido_total_extraido"] = "" if bd["contenido_total"] is None else str(bd["contenido_total"])
+        row["variante_extraida"] = bd["variante"] or ""
+        cambios.append({
+            "anuncio_id": aid,
+            "marca_antes": antes_marca,
+            "marca_despues": row["marca_extraida"],
+            "marca_correcto_actual": row.get("marca_correcto", ""),
+        })
+
+    with open(ruta, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames, delimiter=",")
+        writer.writeheader()
+        writer.writerows(rows)
+    return cambios
+
+
 # =====================================================================
 # FASE 3: CORRECCIÓN ORTOGRÁFICA DE LA CONSULTA Y SINÓNIMOS DEL DOMINIO
 # =====================================================================
