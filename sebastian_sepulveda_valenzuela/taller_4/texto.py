@@ -3281,3 +3281,210 @@ def generar_pares_revisados_csv(
                 "correcto": "",
             })
     return ruta
+
+
+# =====================================================================
+# FASE 6: MODELADO DE TEMAS / CLUSTERING (LSA + K-MEANS)
+# =====================================================================
+
+K_TEMAS_DEFAULT: int = 12
+
+NOMBRES_TEMAS_PROPUESTOS: Dict[int, str] = {
+    0: "Limpiadores multiusos y de superficies",
+    1: "Limpiapisos y desinfectantes",
+    2: "Detergentes líquidos para ropa",
+    3: "Bolsas de basura y reciclaje",
+    4: "Limpia pisos y limpiavidrios",
+    5: "Esponjas y fibras de cocina",
+    6: "Lavalozas líquidos y en crema",
+    7: "Detergentes en polvo",
+    8: "Jabones en barra y guantes de aseo",
+    9: "Blanqueadores y desinfectantes con cloro",
+    10: "Implementos varios, ambientadores y ceras",
+    11: "Traperos, escobas y repuestos de microfibra",
+}
+
+_CONSERVAR_TEMAS: Set[str] = {
+    "limpia", "limpio", "blanco", "negro", "verde", "azul", "hogar", "casa",
+    "agua", "aire", "pino", "limon", "coco", "floral", "lavanda", "aroma",
+    "cloro", "jabon", "crema", "polvo", "gel", "spray", "extra", "ultra",
+    "super", "total", "max", "bio", "eco", "natural", "original", "multiusos",
+    "multiuso", "bolsa", "bolsas", "esponja", "trapero", "escoba", "guante",
+    "cera", "piso", "pisos", "ropa", "cocina", "bano", "vidrios", "plato",
+    "vaso", "cubierto", "papel",
+}
+
+_STOP_TEMAS_EXTRA: Set[str] = {
+    "con", "para", "sin", "no", "mas", "libre", "extra", "doble", "triple",
+    "anti", "producto", "uso", "ideal", "dias", "todos", "lote", "unidad",
+    "unidades", "und", "unds", "pack", "combo", "oferta", "precio", "especial",
+    "marca", "propia", "nueva", "nuevo", "grande", "pequeno", "mediano",
+}
+
+
+def crear_tabla_temas_anuncio(conn: sqlite3.Connection) -> None:
+    """Crea la tabla `temas_anuncio` si no existe."""
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS temas_anuncio (
+            anuncio_id INTEGER PRIMARY KEY,
+            tema_id INTEGER NOT NULL,
+            nombre_tema TEXT NOT NULL,
+            FOREIGN KEY (anuncio_id) REFERENCES anuncios(anuncio_id)
+        );
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_temas_tema_id ON temas_anuncio(tema_id);")
+
+
+def construir_temas_anuncio(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    k: int = K_TEMAS_DEFAULT,
+    n_componentes_lsa: int = 120,
+    evaluar_rango_k: bool = True,
+    nombres_temas: Optional[Dict[int, str]] = None,
+) -> Dict[str, Any]:
+    """
+    Agrupa los anuncios en alcance (`en_alcance = 1`) mediante LSA
+    (`TruncatedSVD` + `Normalizer`) y K-means sobre TF-IDF temático (sin marcas ni
+    medidas numéricas, ponderando campo corto 1,0 + descripción 0,35), guarda
+    `temas_resumen.json` en `modelos/` y puebla la tabla `temas_anuncio`.
+    """
+    from sklearn.cluster import KMeans
+    from sklearn.decomposition import TruncatedSVD
+    from sklearn.metrics import silhouette_score
+    from sklearn.preprocessing import Normalizer
+
+    modelos_dir = Path(modelos_dir)
+    modelos_dir.mkdir(parents=True, exist_ok=True)
+
+    art = cargar_artefactos_busqueda(modelos_dir=modelos_dir)
+    marcas_toks: Set[str] = set()
+    for m in art["marcas_set"]:
+        for t in m.split():
+            if len(t) >= 3 and t not in _CONSERVAR_TEMAS:
+                marcas_toks.add(t)
+    stop_tema = _STOP_TEMAS_EXTRA | marcas_toks
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT d.anuncio_id, c.nombre AS comercio, a.nombre_original,
+                   a.categoria_original, d.texto_corto, d.texto_largo
+            FROM documentos_texto d
+            JOIN anuncios a ON a.anuncio_id = d.anuncio_id
+            JOIN comercios c ON c.comercio_id = a.comercio_id
+            WHERE d.en_alcance = 1
+            ORDER BY d.anuncio_id
+        """).fetchall()
+    finally:
+        conn.close()
+
+    def _limpiar_toks_tema(txt: str) -> str:
+        return " ".join(
+            t for t in tokenizar(txt)
+            if t.isalpha() and len(t) >= 3 and t not in stop_tema
+        )
+
+    anuncio_ids = [int(r["anuncio_id"]) for r in rows]
+    tc = [_limpiar_toks_tema(_dedup_corto(r["texto_corto"])) for r in rows]
+    td = [_limpiar_toks_tema(_extraer_texto_desc(r["texto_corto"], r["texto_largo"])) for r in rows]
+
+    vec_c = TfidfVectorizer(
+        ngram_range=(1, 2), min_df=5, max_df=0.60, sublinear_tf=True, norm="l2", dtype=np.float32
+    )
+    Xc = vec_c.fit_transform(tc).tocsr()
+    vec_d = TfidfVectorizer(
+        ngram_range=(1, 1), min_df=8, max_df=0.50, sublinear_tf=True, norm="l2", dtype=np.float32
+    )
+    Xd = vec_d.fit_transform(td).tocsr()
+    X_tema = sparse.hstack([Xc, Xd * 0.35], format="csr")
+    feat_c = np.asarray(vec_c.get_feature_names_out())
+
+    n_comp = min(n_componentes_lsa, X_tema.shape[1] - 1, X_tema.shape[0] - 1)
+    svd = TruncatedSVD(n_components=n_comp, random_state=42)
+    X_lsa = Normalizer(copy=False).fit_transform(svd.fit_transform(X_tema))
+    var_exp = round(float(svd.explained_variance_ratio_.sum()), 4)
+
+    curva_k: List[Dict[str, Any]] = []
+    km_elegido = None
+    labels_elegidos = None
+
+    rango_k = range(6, 15) if evaluar_rango_k else [k]
+    for k_i in rango_k:
+        km = KMeans(n_clusters=k_i, random_state=42, n_init=10)
+        lab = km.fit_predict(X_lsa)
+        sil = float(silhouette_score(X_lsa, lab, metric="cosine", sample_size=min(3000, len(rows)), random_state=42))
+        curva_k.append({
+            "k": int(k_i),
+            "silueta_coseno": round(sil, 4),
+            "inercia": round(float(km.inertia_), 2),
+        })
+        if k_i == k:
+            km_elegido = km
+            labels_elegidos = lab
+
+    if km_elegido is None:
+        km_elegido = KMeans(n_clusters=k, random_state=42, n_init=10)
+        labels_elegidos = km_elegido.fit_predict(X_lsa)
+
+    mapa_nombres = dict(NOMBRES_TEMAS_PROPUESTOS)
+    if nombres_temas:
+        mapa_nombres.update(nombres_temas)
+
+    detalle_temas: List[Dict[str, Any]] = []
+    for cid in range(k):
+        idx = np.flatnonzero(labels_elegidos == cid)
+        mean_v = np.asarray(Xc[idx].mean(axis=0)).ravel()
+        top_terms = [str(feat_c[j]) for j in np.argsort(-mean_v)[:10]]
+
+        centro = km_elegido.cluster_centers_[cid]
+        centro = centro / (np.linalg.norm(centro) + 1e-12)
+        sims = X_lsa[idx] @ centro
+        top_ej = [
+            {
+                "anuncio_id": anuncio_ids[i],
+                "comercio": rows[i]["comercio"],
+                "nombre_original": rows[i]["nombre_original"],
+            }
+            for i in idx[np.argsort(-sims)[:5]]
+        ]
+        coms_cnt = Counter(rows[i]["comercio"] for i in idx)
+        detalle_temas.append({
+            "tema_id": int(cid),
+            "nombre_tema": mapa_nombres.get(cid, f"Tema {cid}"),
+            "n_anuncios": int(len(idx)),
+            "por_comercio": dict(sorted(coms_cnt.items())),
+            "terminos_top10": top_terms,
+            "ejemplos_top5": top_ej,
+        })
+
+    # Guardar en SQLite (`temas_anuncio`)
+    conn = sqlite3.connect(db_path)
+    try:
+        crear_tabla_temas_anuncio(conn)
+        conn.execute("DELETE FROM temas_anuncio;")
+        conn.executemany(
+            "INSERT INTO temas_anuncio (anuncio_id, tema_id, nombre_tema) VALUES (?, ?, ?)",
+            [
+                (anuncio_ids[i], int(labels_elegidos[i]), mapa_nombres.get(int(labels_elegidos[i]), f"Tema {int(labels_elegidos[i])}"))
+                for i in range(len(anuncio_ids))
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    resumen = {
+        "k_elegido": int(k),
+        "n_componentes_lsa": int(n_comp),
+        "varianza_explicada": var_exp,
+        "dimension_tfidf_tema": [int(X_tema.shape[0]), int(X_tema.shape[1])],
+        "curva_k": curva_k,
+        "temas": detalle_temas,
+    }
+    (modelos_dir / "temas_resumen.json").write_text(
+        json.dumps(resumen, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return resumen

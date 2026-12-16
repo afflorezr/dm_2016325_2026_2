@@ -1270,3 +1270,165 @@ def obtener_productos_validados_3_comercios(
                     })
 
     return pd.DataFrame(cat_rows, columns=cols_cat), pd.DataFrame(pre_rows, columns=cols_pre)
+
+
+# =====================================================================
+# TALLER 4: CONSULTAS DE TEMAS / CLUSTERING (FASE 6)
+# =====================================================================
+
+@st.cache_data(ttl=600)
+def obtener_temas_resumen_db() -> pd.DataFrame:
+    """Retorna los temas existentes en `temas_anuncio` con conteo total de anuncios."""
+    with conexion() as con:
+        existe = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='temas_anuncio'"
+        ).fetchone()
+        if not existe:
+            return pd.DataFrame(columns=["tema_id", "nombre_tema", "n_anuncios"])
+        return pd.read_sql_query("""
+            SELECT tema_id, nombre_tema, COUNT(*) AS n_anuncios
+            FROM temas_anuncio
+            GROUP BY tema_id, nombre_tema
+            ORDER BY tema_id;
+        """, con)
+
+
+@st.cache_data(ttl=600)
+def obtener_composicion_temas_por_comercio() -> pd.DataFrame:
+    """Conteo de anuncios por tema y comercio."""
+    q = """
+    SELECT
+        t.tema_id,
+        t.nombre_tema AS "Tema",
+        c.nombre AS "Comercio",
+        COUNT(*) AS "Anuncios"
+    FROM temas_anuncio t
+    JOIN anuncios a ON a.anuncio_id = t.anuncio_id
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    GROUP BY t.tema_id, t.nombre_tema, c.nombre
+    ORDER BY t.tema_id, c.nombre;
+    """
+    with conexion() as con:
+        return pd.read_sql_query(q, con)
+
+
+@st.cache_data(ttl=600)
+def obtener_precio_unitario_mediano_por_tema(unidad: str) -> pd.DataFrame:
+    """
+    Calcula el precio unitario mediano por tema y comercio SEPARADO estrictamente
+    por unidad (`mL`, `g` o `unidad`), excluyendo anuncios agotados o sin precio.
+    """
+    q = """
+    WITH pum_base AS (
+        SELECT
+            t.tema_id,
+            t.nombre_tema,
+            c.nombre AS comercio,
+            ROUND(v.precio_actual / at.contenido_total, 4) AS pum
+        FROM temas_anuncio t
+        JOIN anuncios a ON a.anuncio_id = t.anuncio_id
+        JOIN comercios c ON c.comercio_id = a.comercio_id
+        JOIN atributos_texto at ON at.anuncio_id = t.anuncio_id
+        JOIN v_ultimo_precio v ON v.anuncio_id = t.anuncio_id
+        WHERE at.unidad = ?
+          AND at.contenido_total > 0
+          AND v.precio_actual > 0
+          AND COALESCE(v.disponibilidad, 'disponible') != 'agotado'
+    ),
+    ranked AS (
+        SELECT
+            tema_id,
+            nombre_tema,
+            comercio,
+            pum,
+            ROW_NUMBER() OVER (PARTITION BY tema_id, comercio ORDER BY pum) AS rn,
+            COUNT(*) OVER (PARTITION BY tema_id, comercio) AS cnt
+        FROM pum_base
+    )
+    SELECT
+        tema_id,
+        nombre_tema AS "Tema",
+        comercio AS "Comercio",
+        ROUND(AVG(pum), 2) AS "PUM Mediano",
+        MAX(cnt) AS "Productos con PUM"
+    FROM ranked
+    WHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)
+    GROUP BY tema_id, nombre_tema, comercio
+    HAVING MAX(cnt) >= 3
+    ORDER BY tema_id, comercio;
+    """
+    with conexion() as con:
+        return pd.read_sql_query(q, con, params=[unidad])
+
+
+@st.cache_data(ttl=600)
+def obtener_productos_de_tema(
+    tema_id: int,
+    comercios: Optional[List[str]] = None,
+    limite: int = 300,
+) -> pd.DataFrame:
+    """Retorna anuncios pertenecientes a un tema específico con sus atributos y último precio."""
+    conds = ["t.tema_id = ?"]
+    params: List[Any] = [int(tema_id)]
+    if comercios is not None:
+        if len(comercios) == 0:
+            return pd.DataFrame()
+        ph = ",".join("?" * len(comercios))
+        conds.append(f"c.nombre IN ({ph})")
+        params.extend(comercios)
+    params.append(int(limite))
+
+    q = f"""
+    SELECT
+        a.anuncio_id,
+        c.nombre AS "Comercio",
+        a.nombre_original AS "Nombre original",
+        COALESCE(at.marca, 'N/D') AS "Marca",
+        at.contenido_total AS "Contenido",
+        at.unidad AS "Unidad",
+        a.categoria_original AS "Categoría original",
+        v.precio_actual AS "Precio (COP)",
+        COALESCE(v.disponibilidad, 'disponible') AS "Disponibilidad",
+        CASE
+            WHEN COALESCE(v.disponibilidad, 'disponible') != 'agotado'
+                 AND v.precio_actual > 0 AND at.contenido_total > 0
+            THEN ROUND(v.precio_actual / at.contenido_total, 2)
+            ELSE NULL
+        END AS "Precio Unitario",
+        a.url AS "Enlace"
+    FROM temas_anuncio t
+    JOIN anuncios a ON a.anuncio_id = t.anuncio_id
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    LEFT JOIN atributos_texto at ON at.anuncio_id = t.anuncio_id
+    LEFT JOIN v_ultimo_precio v ON v.anuncio_id = t.anuncio_id
+    WHERE {" AND ".join(conds)}
+    ORDER BY c.nombre, a.nombre_original
+    LIMIT ?;
+    """
+    with conexion() as con:
+        return pd.read_sql_query(q, con, params=params)
+
+
+@st.cache_data(ttl=600)
+def obtener_cruzada_tema_categoria(comercio: str) -> pd.DataFrame:
+    """Tabla cruzada Tema × subcategoría original (último segmento de `categoria_original`) para un comercio."""
+    q = """
+    SELECT
+        t.nombre_tema AS tema,
+        COALESCE(a.categoria_original, '(Sin categoría)') AS categoria_original
+    FROM temas_anuncio t
+    JOIN anuncios a ON a.anuncio_id = t.anuncio_id
+    JOIN comercios c ON c.comercio_id = a.comercio_id
+    WHERE c.nombre = ?;
+    """
+    with conexion() as con:
+        df = pd.read_sql_query(q, con, params=[comercio])
+    if df.empty:
+        return df
+
+    def _subcat(cat: str) -> str:
+        segs = [s.strip() for s in str(cat).strip("/").split("/") if s.strip()]
+        return segs[-1] if segs else "(Sin categoría)"
+
+    df["Subcategoría"] = df["categoria_original"].apply(_subcat)
+    return pd.crosstab(df["tema"], df["Subcategoría"])

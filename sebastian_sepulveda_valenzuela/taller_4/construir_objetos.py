@@ -67,6 +67,13 @@ def reconstruir(
             umbral=umbral_emparejamiento,
         )
 
+    res_temas = texto.construir_temas_anuncio(
+        db_path=db_path,
+        modelos_dir=modelos_dir,
+        k=texto.K_TEMAS_DEFAULT,
+        evaluar_rango_k=False,
+    )
+
     return {
         "documentos_texto": res_docs,
         "atributos_texto": {"total_procesados": res_atr["total_procesados"]},
@@ -76,6 +83,10 @@ def reconstruir(
             "pares_propuestos": res_emp["pares_propuestos"],
             "revisiones": res_emp["revisiones"],
             "agrupacion": res_emp["agrupacion"],
+        },
+        "temas_anuncio": {
+            "k": res_temas["k_elegido"],
+            "varianza_explicada": res_temas["varianza_explicada"],
         },
         "modelos_dir": str(modelos_dir),
     }
