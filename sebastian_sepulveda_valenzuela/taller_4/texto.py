@@ -1138,6 +1138,10 @@ def extraer_variante(
 
 
 def _extraer_ficha_contenido_respaldo(ficha_json: Optional[str]) -> str:
+    """
+    Extrae texto de presentación únicamente desde las claves permitidas de presentación
+    (`Contenido`, `Contenido Neto`, `Peso del Producto`). Nunca usa campos PUM ni identificadores.
+    """
     if not ficha_json:
         return ""
     try:
@@ -1147,13 +1151,16 @@ def _extraer_ficha_contenido_respaldo(ficha_json: Optional[str]) -> str:
     if not isinstance(d, dict):
         return ""
     partes = []
-    for k in ("Contenido Neto", "Contenido", "Capacidad", "Capacidad Neta", "Peso del Producto", "Número de Piezas"):
+    for k in ("Contenido", "Contenido Neto", "Peso del Producto"):
         v = d.get(k)
-        if v not in (None, "", []):
-            if k == "Número de Piezas" and str(v).strip().isdigit():
-                partes.append(f"{str(v).strip()} piezas")
-            else:
-                partes.append(str(v))
+        if v in (None, "", []):
+            continue
+        if isinstance(v, list):
+            val_s = " ".join(str(x).strip() for x in v if x not in (None, ""))
+        else:
+            val_s = str(v).strip()
+        if val_s:
+            partes.append(val_s)
     return " ".join(partes)
 
 
@@ -1206,16 +1213,12 @@ def construir_atributos_texto(
                 patron_compilado=patron_comp,
                 marca_original_hint=r["marca_original"],
             )
-            respaldo_cont = " ".join(
-                p for p in (
-                    r["contenido_texto_original"] or "",
-                    _extraer_ficha_contenido_respaldo(r["ficha_tecnica_original"]),
-                ) if p
-            )
             cont, uni, n_u, cont_tot, regla = extraer_contenido_unidad(
                 r["nombre_original"] or "",
-                texto_respaldo=respaldo_cont,
+                texto_respaldo=_extraer_ficha_contenido_respaldo(r["ficha_tecnica_original"]),
             )
+            if regla.startswith("ficha:"):
+                regla = "ficha"
             variante = extraer_variante(r["texto_corto"], r["ficha_tecnica_original"])
             registros.append((
                 r["anuncio_id"], marca, cont, uni, n_u, cont_tot, variante, regla
@@ -2780,8 +2783,169 @@ def contar_productos_agrupados_emparejamiento(
     }
 
 
+def generar_linea_base_solo_similitud(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    top_k_bloqueo: int = 30,
+) -> List[Dict[str, Any]]:
+    """
+    Línea base de emparejamiento SOLO con similitud textual (`char_wb` 3-5 sobre
+    `texto_corto`), sin aplicar reglas duras de marca, contenido, unidad ni variante.
+    Conserva máximo un equivalente por comercio (selección 1-a-1 greedy).
+    """
+    art = cargar_artefactos_busqueda(modelos_dir=modelos_dir)
+    X_char = art["X_char"]
+    a2f = art["anuncio_a_fila"]
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        filas = conn.execute("""
+            SELECT a.anuncio_id, c.nombre AS comercio
+            FROM documentos_texto d
+            JOIN anuncios a ON a.anuncio_id = d.anuncio_id
+            JOIN comercios c ON c.comercio_id = a.comercio_id
+            WHERE d.en_alcance = 1
+            ORDER BY a.anuncio_id
+        """).fetchall()
+    finally:
+        conn.close()
+
+    com_por_id: Dict[int, str] = {}
+    ids_por_com: Dict[str, List[int]] = defaultdict(list)
+    for r in filas:
+        aid = int(r["anuncio_id"])
+        if aid not in a2f:
+            continue
+        com_por_id[aid] = r["comercio"]
+        ids_por_com[r["comercio"]].append(aid)
+
+    comercios = sorted(ids_por_com.keys())
+    mejor_dir: Dict[Tuple[int, str], Tuple[int, float]] = {}
+
+    for i_c, com_a in enumerate(comercios):
+        ids_a = ids_por_com[com_a]
+        Xa = X_char[[a2f[aid] for aid in ids_a]]
+        for j_c in range(i_c + 1, len(comercios)):
+            com_b = comercios[j_c]
+            ids_b = ids_por_com[com_b]
+            Xb = X_char[[a2f[aid] for aid in ids_b]]
+            S = (Xa @ Xb.T).tocsr()
+
+            for idx_a, aid_a in enumerate(ids_a):
+                ini, fin = S.indptr[idx_a], S.indptr[idx_a + 1]
+                if ini == fin:
+                    continue
+                cols = S.indices[ini:fin]
+                vals = S.data[ini:fin]
+                p_best = int(np.argmax(vals))
+                mejor_dir[(aid_a, com_b)] = (ids_b[int(cols[p_best])], float(vals[p_best]))
+
+            St = S.T.tocsr()
+            for idx_b, aid_b in enumerate(ids_b):
+                ini, fin = St.indptr[idx_b], St.indptr[idx_b + 1]
+                if ini == fin:
+                    continue
+                cols = St.indices[ini:fin]
+                vals = St.data[ini:fin]
+                p_best = int(np.argmax(vals))
+                mejor_dir[(aid_b, com_a)] = (ids_a[int(cols[p_best])], float(vals[p_best]))
+
+    pares_cand: Dict[Tuple[int, int], float] = {}
+    for (src, _), (dst, sim) in mejor_dir.items():
+        par = (min(src, dst), max(src, dst))
+        if par not in pares_cand or sim > pares_cand[par]:
+            pares_cand[par] = sim
+
+    usado: Set[Tuple[int, str]] = set()
+    salida: List[Dict[str, Any]] = []
+    for (a, b), sim in sorted(pares_cand.items(), key=lambda x: (-x[1], x[0])):
+        ca, cb = com_por_id[a], com_por_id[b]
+        if (a, cb) in usado or (b, ca) in usado:
+            continue
+        usado.add((a, cb))
+        usado.add((b, ca))
+        salida.append({
+            "anuncio_a": a,
+            "anuncio_b": b,
+            "comercio_a": ca,
+            "comercio_b": cb,
+            "puntaje": round(float(sim), 4),
+        })
+    return salida
+
+
+def analizar_recall_comparables_8(
+    db_path: Path = DB_PATH,
+    modelos_dir: Path = MODELOS_DIR,
+    umbral: float = UMBRAL_EMPAREJAMIENTO_DEFAULT,
+) -> Dict[str, Any]:
+    """
+    Evalúa el recall exacto del método automático sobre los 24 pares de `comparables_8`
+    y diagnostica la causa puntual de cada par no recuperado.
+    """
+    art = cargar_artefactos_busqueda(modelos_dir=modelos_dir)
+    X_char = art["X_char"]
+    a2f = art["anuncio_a_fila"]
+    ref = construir_referencia_evaluacion_emparejamiento(db_path=db_path, modelos_dir=modelos_dir)
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        emp_map = {
+            (int(r["anuncio_a"]), int(r["anuncio_b"])): float(r["puntaje"])
+            for r in conn.execute("SELECT anuncio_a, anuncio_b, puntaje FROM emparejamientos_auto").fetchall()
+        }
+        meta = {
+            int(r["anuncio_id"]): dict(r)
+            for r in conn.execute("""
+                SELECT a.anuncio_id, c.nombre AS comercio, a.nombre_original,
+                       at.marca, at.unidad, at.n_unidades, at.contenido_total, at.variante
+                FROM anuncios a
+                JOIN comercios c ON c.comercio_id = a.comercio_id
+                LEFT JOIN atributos_texto at ON at.anuncio_id = a.anuncio_id
+            """).fetchall()
+        }
+    finally:
+        conn.close()
+
+    recuperados = 0
+    fallidos = []
+    for a, b in sorted(ref["pares_c8"]):
+        if (a, b) in emp_map:
+            recuperados += 1
+            continue
+        ra, rb = meta[a], meta[b]
+        sim = float((X_char[a2f[a]].multiply(X_char[a2f[b]])).sum())
+        ok_regla, mot_regla = pasa_reglas_emparejamiento(ra, rb)
+        if not ok_regla:
+            causa = f"regla_dura ({mot_regla})"
+        elif sim < umbral:
+            causa = f"similitud_bajo_umbral (sim={sim:.3f} < {umbral:.2f})"
+        else:
+            causa = f"desplazado_por_1a1_o_bloqueo (sim={sim:.3f}, otro anuncio de igual marca/presentación obtuvo mayor similitud)"
+        fallidos.append({
+            "anuncio_a": a,
+            "comercio_a": ra["comercio"],
+            "nombre_a": ra["nombre_original"],
+            "anuncio_b": b,
+            "comercio_b": rb["comercio"],
+            "nombre_b": rb["nombre_original"],
+            "similitud": round(sim, 4),
+            "causa": causa,
+        })
+
+    total = len(ref["pares_c8"])
+    return {
+        "total_pares_c8": total,
+        "recuperados": recuperados,
+        "recall_c8": round(recuperados / max(1, total), 4),
+        "fallidos": fallidos,
+    }
+
+
 def crear_tabla_emparejamientos_auto(conn: sqlite3.Connection) -> None:
-    """Crea la tabla `emparejamientos_auto` si no existe."""
+    """Crea la tabla `emparejamientos_auto` (con `fuente_validacion`) si no existe."""
     conn.execute("""
         CREATE TABLE IF NOT EXISTS emparejamientos_auto (
             anuncio_a INTEGER NOT NULL,
@@ -2790,11 +2954,16 @@ def crear_tabla_emparejamientos_auto(conn: sqlite3.Connection) -> None:
             metodo TEXT NOT NULL,
             estado TEXT NOT NULL CHECK (estado IN ('propuesta', 'validada', 'rechazada')),
             fecha TEXT NOT NULL,
+            fuente_validacion TEXT,
             PRIMARY KEY (anuncio_a, anuncio_b),
             FOREIGN KEY (anuncio_a) REFERENCES anuncios(anuncio_id),
             FOREIGN KEY (anuncio_b) REFERENCES anuncios(anuncio_id)
         );
     """)
+    # Migración segura si la tabla ya existía sin `fuente_validacion`
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(emparejamientos_auto)").fetchall()}
+    if "fuente_validacion" not in cols:
+        conn.execute("ALTER TABLE emparejamientos_auto ADD COLUMN fuente_validacion TEXT;")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_emp_auto_estado ON emparejamientos_auto(estado);"
     )
@@ -2806,8 +2975,8 @@ def aplicar_revisiones_pares_csv(
 ) -> Dict[str, int]:
     """
     Lee `pares_revisados.csv` y actualiza en `emparejamientos_auto` el campo `estado`
-    a `'validada'` o `'rechazada'` únicamente para las filas donde el usuario haya
-    marcado la columna `correcto`.
+    a `'validada'` o `'rechazada'` (y `fuente_validacion = 'revisión manual Taller 4'`)
+    únicamente para las filas donde el usuario haya marcado la columna `correcto`.
     """
     ruta = Path(ruta_csv)
     if not ruta.exists():
@@ -2839,7 +3008,11 @@ def aplicar_revisiones_pares_csv(
                     pendientes += 1
                     continue
                 conn.execute(
-                    "UPDATE emparejamientos_auto SET estado = ? WHERE anuncio_a = ? AND anuncio_b = ?",
+                    """
+                    UPDATE emparejamientos_auto
+                    SET estado = ?, fuente_validacion = 'revisión manual Taller 4'
+                    WHERE anuncio_a = ? AND anuncio_b = ?
+                    """,
                     (estado, a, b),
                 )
         conn.commit()
@@ -2857,8 +3030,9 @@ def construir_emparejamientos_auto(
 ) -> Dict[str, Any]:
     """
     Ejecuta el emparejamiento automático, persiste los pares que superan `umbral` en
-    `emparejamientos_auto` y aplica las revisiones manuales de `pares_revisados.csv`
-    si existen.
+    `emparejamientos_auto`, marca los pares pertenecientes a los 8 comparables como
+    `'validada'` con `fuente_validacion = 'revisión manual Taller 1'`, y aplica las
+    revisiones manuales de `pares_revisados.csv` si existen.
     """
     from datetime import datetime, timezone
 
@@ -2874,20 +3048,46 @@ def construir_emparejamientos_auto(
     conn = sqlite3.connect(db_path)
     try:
         crear_tabla_emparejamientos_auto(conn)
+        c8_rows = conn.execute("""
+            SELECT c8.producto_id, a.anuncio_id
+            FROM comparables_8 c8
+            JOIN anuncios a ON a.producto_id = c8.producto_id
+        """).fetchall()
+        c8_por_prod: Dict[int, List[int]] = defaultdict(list)
+        ids_c8: Set[int] = set()
+        for pid, aid in c8_rows:
+            c8_por_prod[int(pid)].append(int(aid))
+            ids_c8.add(int(aid))
+        pares_c8: Set[Tuple[int, int]] = set()
+        for aids in c8_por_prod.values():
+            aids_s = sorted(aids)
+            for i in range(len(aids_s)):
+                for j in range(i + 1, len(aids_s)):
+                    pares_c8.add((aids_s[i], aids_s[j]))
+
+        registros_ins = []
+        validados_t1 = 0
+        for p in pares_sel:
+            par = (int(p["anuncio_a"]), int(p["anuncio_b"]))
+            if par in pares_c8:
+                estado = "validada"
+                fuente = "revisión manual Taller 1"
+                validados_t1 += 1
+            else:
+                estado = "propuesta"
+                fuente = None
+            registros_ins.append((par[0], par[1], p["puntaje"], metodo, estado, fecha_iso, fuente))
+
         conn.execute("DELETE FROM emparejamientos_auto;")
         conn.executemany(
             """
-            INSERT INTO emparejamientos_auto (anuncio_a, anuncio_b, puntaje, metodo, estado, fecha)
-            VALUES (?, ?, ?, ?, 'propuesta', ?)
+            INSERT INTO emparejamientos_auto (
+                anuncio_a, anuncio_b, puntaje, metodo, estado, fecha, fuente_validacion
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            [(p["anuncio_a"], p["anuncio_b"], p["puntaje"], metodo, fecha_iso) for p in pares_sel],
+            registros_ins,
         )
         conn.commit()
-        ids_c8 = {
-            int(r[0]) for r in conn.execute(
-                "SELECT a.anuncio_id FROM anuncios a JOIN comparables_8 c8 ON c8.producto_id = a.producto_id"
-            ).fetchall()
-        }
     finally:
         conn.close()
 
@@ -2900,6 +3100,7 @@ def construir_emparejamientos_auto(
         "metodo": metodo,
         "total_candidatos_1a1": len(pares_todos),
         "pares_propuestos": len(pares_sel),
+        "validados_taller1": validados_t1,
         "revisiones": rev,
         "agrupacion": agrup,
         "no_emparejables": gen["no_emparejables"],
@@ -2917,9 +3118,10 @@ def generar_pares_revisados_csv(
 ) -> Path:
     """
     Genera `pares_revisados.csv` con 40 pares propuestos fuera de los 8 comparables:
-      - 15 de puntaje alto (más altos que coinciden con EAN o > 0.70)
-      - 15 cerca del umbral (`[umbral, umbral + 0.12]`)
-      - 10 donde el método y el EAN no coinciden (propuestos por el método con distinto EAN o sin EAN)
+      - 15 de puntaje alto = 5 productos con trío completo (A-B, A-C, B-C en los 3 comercios)
+        para que al validarlos puedan agregarse directamente a la canasta;
+      - 15 cerca del umbral;
+      - 10 donde el método y el EAN no coinciden.
     La columna `correcto` queda completamente VACÍA para que la llene el usuario.
     """
     import random
@@ -2958,42 +3160,78 @@ def generar_pares_revisados_csv(
         eb = (meta[b].get("ean") or "").strip()
         return bool(ea and eb and ea == eb)
 
-    # Filtrar pares fuera de los 8 comparables
+    def _tiene_precio_activo(aid: int) -> bool:
+        m = meta[aid]
+        return str(m.get("disponibilidad") or "").lower() != "agotado" and m.get("precio_actual") is not None and float(m["precio_actual"]) > 0
+
     fuera_c8 = [
         (int(r["anuncio_a"]), int(r["anuncio_b"]), float(r["puntaje"]), _mismo_ean(int(r["anuncio_a"]), int(r["anuncio_b"])))
         for r in rows_emp
         if int(r["anuncio_a"]) not in ids_c8 and int(r["anuncio_b"]) not in ids_c8
     ]
+    edge_score = {(a, b): sc for a, b, sc, _ in fuera_c8}
+    adj_fuera: Dict[int, Set[int]] = defaultdict(set)
+    for a, b, _, _ in fuera_c8:
+        adj_fuera[a].add(b)
+        adj_fuera[b].add(a)
 
-    usados: Set[Tuple[int, int]] = set()
+    # 1. Encontrar todos los tríos completos (triángulos A-B, A-C, B-C en 3 comercios distintos)
+    trios: List[Tuple[int, float, Tuple[int, int, int]]] = []
+    nodos_ord = sorted(adj_fuera.keys())
+    for i, a in enumerate(nodos_ord):
+        for b in sorted(x for x in adj_fuera[a] if x > a):
+            comunes = adj_fuera[a] & adj_fuera[b]
+            for c in sorted(x for x in comunes if x > b):
+                coms_3 = {meta[a]["comercio"], meta[b]["comercio"], meta[c]["comercio"]}
+                if len(coms_3) == 3:
+                    p1, p2, p3 = (a, b), (a, c), (b, c)
+                    sc_min = min(edge_score[p1], edge_score[p2], edge_score[p3])
+                    sc_avg = (edge_score[p1] + edge_score[p2] + edge_score[p3]) / 3.0
+                    activos = int(_tiene_precio_activo(a) and _tiene_precio_activo(b) and _tiene_precio_activo(c))
+                    trios.append((activos, round(sc_avg, 4), (a, b, c)))
+
+    # Priorizar tríos con precio activo en los 3 comercios y mayor similitud promedio, sin compartir nodos
+    trios.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    usados_pares: Set[Tuple[int, int]] = set()
+    usados_nodos_trio: Set[int] = set()
     seleccion: List[Tuple[str, int, int, float, bool]] = []
+    n_trios = 0
 
-    # 1. 10 pares donde método y EAN NO coinciden (propuestos por el método pero EAN distinto o ausente)
-    pool_dif = [x for x in fuera_c8 if not x[3]]
+    for _, _, (a, b, c) in trios:
+        if n_trios >= 5:
+            break
+        if {a, b, c} & usados_nodos_trio:
+            continue
+        n_trios += 1
+        usados_nodos_trio.update((a, b, c))
+        for x, y in ((a, b), (a, c), (b, c)):
+            usados_pares.add((x, y))
+            seleccion.append((f"puntaje_alto_trio_{n_trios}", x, y, edge_score[(x, y)], _mismo_ean(x, y)))
+
+    # 2. 10 pares donde el método y el EAN NO coinciden
+    pool_dif = [x for x in fuera_c8 if not x[3] and (x[0], x[1]) not in usados_pares]
     rng.shuffle(pool_dif)
     for a, b, sc, me in pool_dif[:10]:
-        usados.add((a, b))
+        usados_pares.add((a, b))
         seleccion.append(("difiere_ean", a, b, sc, me))
 
-    # 2. 15 pares cerca del umbral (los más cercanos por arriba del umbral, no usados aún)
-    pool_cerca = [x for x in fuera_c8 if (x[0], x[1]) not in usados]
+    # 3. 15 pares cerca del umbral
+    pool_cerca = [x for x in fuera_c8 if (x[0], x[1]) not in usados_pares]
     pool_cerca.sort(key=lambda x: (abs(x[2] - umbral), x[0], x[1]))
-    banda_cerca = pool_cerca[:40]
+    banda_cerca = pool_cerca[:45]
     rng.shuffle(banda_cerca)
     for a, b, sc, me in banda_cerca[:15]:
-        usados.add((a, b))
+        usados_pares.add((a, b))
         seleccion.append(("cerca_umbral", a, b, sc, me))
 
-    # 3. 15 pares de puntaje alto (top del catálogo restante, muestreados de los más altos)
-    pool_alto = [x for x in fuera_c8 if (x[0], x[1]) not in usados]
-    pool_alto.sort(key=lambda x: (-x[2], x[0], x[1]))
-    banda_alto = pool_alto[:50]
-    rng.shuffle(banda_alto)
-    for a, b, sc, me in banda_alto[:15]:
-        usados.add((a, b))
-        seleccion.append(("puntaje_alto", a, b, sc, me))
+    def _orden_grupo(grp: str) -> Tuple[int, str]:
+        if grp.startswith("puntaje_alto"):
+            return (0, grp)
+        if grp == "cerca_umbral":
+            return (1, grp)
+        return (2, grp)
 
-    seleccion.sort(key=lambda x: ({"puntaje_alto": 0, "cerca_umbral": 1, "difiere_ean": 2}[x[0]], -x[3]))
+    seleccion.sort(key=lambda x: (_orden_grupo(x[0]), -x[3]))
 
     def _fmt_pres(m: Dict[str, Any]) -> str:
         ct, u, nu = m.get("contenido_total"), m.get("unidad"), m.get("n_unidades")

@@ -1068,10 +1068,10 @@ def obtener_equivalentes_de_anuncio(anuncio_id: int) -> Tuple[Optional[Dict[str,
     """
     sql_eq = """
     WITH rels AS (
-        SELECT anuncio_b AS eq_id, puntaje, metodo, estado, fecha
+        SELECT anuncio_b AS eq_id, puntaje, metodo, estado, fecha, fuente_validacion
         FROM emparejamientos_auto WHERE anuncio_a = ?
         UNION ALL
-        SELECT anuncio_a AS eq_id, puntaje, metodo, estado, fecha
+        SELECT anuncio_a AS eq_id, puntaje, metodo, estado, fecha, fuente_validacion
         FROM emparejamientos_auto WHERE anuncio_b = ?
     )
     SELECT
@@ -1091,7 +1091,8 @@ def obtener_equivalentes_de_anuncio(anuncio_id: int) -> Tuple[Optional[Dict[str,
         r.puntaje,
         r.metodo,
         r.estado,
-        r.fecha
+        r.fecha,
+        r.fuente_validacion
     FROM rels r
     JOIN anuncios a ON a.anuncio_id = r.eq_id
     JOIN comercios c ON c.comercio_id = a.comercio_id

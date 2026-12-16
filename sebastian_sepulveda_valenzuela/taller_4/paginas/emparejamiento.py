@@ -209,6 +209,7 @@ else:
             "Último precio": "Agotado" if es_ag else formato_cop(r["precio_actual"]),
             "Precio unitario": "Agotado" if es_ag else formato_precio_unitario(r["precio_unitario_texto"], r["unidad_texto"]),
             "Estado": BADGE_ESTADO.get(r["estado"], r["estado"]),
+            "Fuente validación": r.get("fuente_validacion") or "—",
             "Enlace": r["url"],
         })
 
