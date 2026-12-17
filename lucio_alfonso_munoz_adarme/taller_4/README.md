@@ -4,7 +4,7 @@ Lucio Alfonso Muñoz Adarme
 
 Amplía la aplicación del Taller 2 (precios de nutrición deportiva en Éxito, Farmatodo y Locatel) con un buscador, un emparejamiento automático de productos entre comercios y una agrupación de la categoría por temas
 
-- **Aplicación publicada:** 
+- **Aplicación publicada:** https://taller4-lucio-munoz.streamlit.app
 - **Lenguaje:** Python, con Streamlit para la aplicación. El documento principal es `taller_4.qmd` (Quarto) y su versión renderizada `taller_4.html`
 - **Datos:** la base del Taller 2, sin nuevas descargas
 
