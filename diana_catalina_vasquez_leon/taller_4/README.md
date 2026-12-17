@@ -1,11 +1,10 @@
-# Taller 2 · Minería de Datos · Comparador de precios de dermocosmética facial
+# Taller 4 · Minería de Datos · Comparador de precios de dermocosmética facial
 
 **Lenguaje:** Python 3 (Streamlit) · **Autora:** Diana Catalina Vásquez León
 **Comercios:** Dermatodo, Farmatodo, La Rebaja · **Categoría:** dermocosmética facial
 
 ## Aplicación publicada
-✏️ Enlace: `https://...streamlit.app` *(pegar aquí el enlace de Streamlit Community Cloud)*
-
+https://dm201632520262-wmmy2quwl4q8aixlgt8hum.streamlit.app
 Notas sobre la versión publicada:
 - Los comercios suelen bloquear a los servidores de la nube; si la actualización en línea falla, la app lo informa y ofrece el **modo sin conexión** (reprocesa `raw/`).
 - Las plataformas gratuitas **no conservan los cambios en la base** al reiniciarse. La actualización en línea funciona al ejecutar la app localmente.
