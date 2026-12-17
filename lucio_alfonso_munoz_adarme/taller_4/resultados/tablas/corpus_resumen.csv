@@ -1,0 +1,10 @@
+medida,Exito,Farmatodo,Locatel,Total
+anuncios,144,261,141,546
+sin_descripcion,22,95,3,120
+descripcion_corta,0,4,4,8
+con_html,96,0,120,216
+con_emojis,16,9,0,25
+descripcion_en_ingles,0,0,0,0
+nombre_repetido,5,0,0,5
+nombre_con_5_tokens_o_menos,58,13,38,109
+fuera_de_la_categoria,1117,514,290,1921

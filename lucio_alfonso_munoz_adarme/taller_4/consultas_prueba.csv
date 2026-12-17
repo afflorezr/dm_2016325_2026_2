@@ -1,0 +1,11 @@
+consulta,tipo,busca
+gel energizante going,términos literales,Geles energéticos de la marca Going en cualquier sabor
+ganador de peso vainilla,sinónimo,"Proteínas hipercalóricas (gainer o mass) de vainilla; casi ningún anuncio dice ""ganador de peso"""
+creatna monohidratda,errores de digitación,Creatina monohidratada de cualquier marca y tamaño
+whey protein vainilla 2 lb,presentación,Proteínas whey de vainilla de 2 libras (cerca de 900 g)
+bebida hidratante,general (subcategoría),"Cualquier bebida hidratante: lista para tomar, en polvo o en tabletas"
+proteina going chocolate 600 g,"específica (marca, variante y presentación)",La proteína Going de chocolate de 600 g
+shampoo anticaspa,fuera de la categoría,Nada: el buscador no debe devolver anuncios
+proteina de arveja chocolate,resultados poco relevantes,Proteínas en polvo de arveja (chícharo) con sabor a chocolate
+proteina sin sabor,negación,Proteínas en polvo sin sabor o de sabor natural
+barra proteina x 12,paquete múltiple,Cajas de 12 barras de proteína de cualquier marca y sabor

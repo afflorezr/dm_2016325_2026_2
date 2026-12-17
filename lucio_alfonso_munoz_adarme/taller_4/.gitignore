@@ -1,0 +1,7 @@
+.streamlit/secrets.toml
+.Renviron
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.quarto/
+taller_4_files/

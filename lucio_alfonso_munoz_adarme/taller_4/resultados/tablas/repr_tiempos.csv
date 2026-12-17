@@ -1,0 +1,3 @@
+estrategia,mediana_ms,p95_ms
+BM25 (palabras),0.5293564999959699,3.3787730999968346
+Híbrida (caracteres + atributos),3.501729999996428,5.058993049993887

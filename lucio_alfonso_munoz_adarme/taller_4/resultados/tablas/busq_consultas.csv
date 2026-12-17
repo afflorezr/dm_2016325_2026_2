@@ -1,0 +1,21 @@
+consulta,tipo,estrategia,devueltos,precision_5,rr_5,ndcg_5
+gel energizante going,términos literales,bm25,5,1.0,1.0,1.0
+gel energizante going,términos literales,hibrida,5,1.0,1.0,1.0
+ganador de peso vainilla,sinónimo,bm25,5,1.0,1.0,1.0
+ganador de peso vainilla,sinónimo,hibrida,5,1.0,1.0,1.0
+creatna monohidratda,errores de digitación,bm25,5,1.0,1.0,1.0
+creatna monohidratda,errores de digitación,hibrida,5,1.0,1.0,1.0
+whey protein vainilla 2 lb,presentación,bm25,5,0.6,1.0,0.6843515475204855
+whey protein vainilla 2 lb,presentación,hibrida,5,1.0,1.0,1.0
+bebida hidratante,general (subcategoría),bm25,5,1.0,1.0,1.0
+bebida hidratante,general (subcategoría),hibrida,5,1.0,1.0,1.0
+proteina going chocolate 600 g,"específica (marca, variante y presentación)",bm25,5,0.6,1.0,0.9674679834891693
+proteina going chocolate 600 g,"específica (marca, variante y presentación)",hibrida,5,0.6,1.0,1.0
+shampoo anticaspa,fuera de la categoría,bm25,0,0.0,0.0,0.0
+shampoo anticaspa,fuera de la categoría,hibrida,0,0.0,0.0,0.0
+proteina de arveja chocolate,resultados poco relevantes,bm25,5,0.2,1.0,0.3903800499921017
+proteina de arveja chocolate,resultados poco relevantes,hibrida,5,0.8,1.0,1.0
+proteina sin sabor,negación,bm25,5,0.6,1.0,0.639945385422766
+proteina sin sabor,negación,hibrida,5,1.0,1.0,1.0
+barra proteina x 12,paquete múltiple,bm25,5,0.8,1.0,0.8687949224876582
+barra proteina x 12,paquete múltiple,hibrida,5,1.0,1.0,1.0

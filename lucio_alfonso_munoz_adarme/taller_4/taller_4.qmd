@@ -1,0 +1,545 @@
+---
+title: "Taller 4: un comparador que entiende el texto de los anuncios"
+subtitle: "Minería de Datos (2016325) · Universidad Nacional de Colombia"
+author: "Lucio Alfonso Muñoz Adarme"
+date: last-modified
+date-format: "D [de] MMMM [de] YYYY"
+lang: es
+language:
+  title-block-author-single: "Autor"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-title: "Contenido"
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+    theme: cosmo
+    mainfont: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+    fig-align: center
+    tbl-cap-location: top
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+```{python}
+#| label: preparacion
+import json
+import logging
+
+logging.disable(logging.WARNING)   # avisos de Streamlit al importar sus módulos fuera de la aplicación
+
+import pandas as pd
+from IPython.display import Markdown
+
+import evaluar
+import texto
+from comun import numero as n
+
+T = evaluar.TABLAS
+E = texto.ESTRATEGIAS
+
+
+def tabla(nombre):
+    ruta = T / f"{nombre}.csv"
+    return pd.read_csv(ruta) if ruta.exists() else pd.DataFrame()
+
+
+ETIQUETAS = {
+    "medida": "Medida", "Exito": "Éxito", "comercio": "Comercio", "campo": "Campo", "mediana": "Mediana", "minimo": "Mínimo",
+    "maximo": "Máximo", "paso": "Paso", "vocabulario": "Palabras distintas", "tokens": "Tokens", "una_vez": "Aparecen una vez",
+    "nombre": "Nombre", "forma": "Forma en el sitio", "anuncios": "Anuncios", "mas_parecida": "Forma más parecida",
+    "similitud": "Similitud", "unida": "Se une", "marca": "Marca final", "atributo": "Atributo", "comparable": "Comparables (%)",
+    "muestra": "Muestra al azar (%)", "total": "Total (%)", "errores": "Errores", "extraido": "Extraído", "correcto": "Correcto",
+    "comentario": "Comentario", "consulta": "Consulta", "se_busca": "Se busca", "cambios": "Cambios",
+    "representacion": "Representación", "dimension": "Dimensión", "filtro": "Vocabulario que se conserva",
+    "pct_distinto_de_cero": "% distinto de cero", "por_anuncio": "Valores por anuncio", "kb": "Memoria (KB)",
+    "estrategia": "Estrategia", "recall_3": "Recall@3", "recall_5": "Recall@5", "mrr": "MRR", "mediana_ms": "Mediana (ms)",
+    "p95_ms": "Percentil 95 (ms)", "referencia": "Referencia", "pares": "Pares propuestos", "precision": "Precisión",
+    "recall": "Exhaustividad", "f1": "F1", "pares_referencia": "Pares de referencia", "metodo": "Método", "umbral": "Umbral",
+    "grupo": "Grupo", "revisados": "Revisados", "correctos": "Son el mismo", "pct_correctos": "% el mismo",
+    "nombre_a": "Anuncio", "nombre_b": "Otro anuncio", "puntaje": "Puntaje", "revision": "Revisión",
+    "regla": "Regla que lo rechaza", "es_el_mismo": "¿Es el mismo?", "conjunto": "Conjunto",
+    "productos_2_o_mas": "Productos en 2 o más comercios", "productos_3": "Productos en los 3 comercios", "tema": "Tema",
+    "terminos": "Términos con más peso", "ejemplos": "Ejemplos", "tipo": "Tipo", "busca": "Qué es relevante",
+    "devueltos": "Devueltos", "precision_5": "Precision@5", "rr_5": "1 / rango", "ndcg_5": "nDCG@5", "posicion": "Posición",
+    "productos": "Productos", "costo": "Costo (COP)", "mas_barato_en": "Más barato en", "id_ejecucion": "Ejecución",
+}
+
+
+def mostrar(df, decimales=None):
+    """Tabla en markdown con números en formato colombiano y encabezados en español."""
+    df, decimales = df.copy(), decimales or {}
+    for c in df.columns:
+        if pd.api.types.is_bool_dtype(df[c]):
+            df[c] = df[c].map({True: "sí", False: "no"})
+        elif pd.api.types.is_numeric_dtype(df[c]):
+            enteros = bool(df[c].dropna().map(float.is_integer).all()) if pd.api.types.is_float_dtype(df[c]) else True
+            df[c] = df[c].map(lambda x: "" if pd.isna(x) else n(x, decimales.get(c, 0 if enteros else 1)))
+        else:
+            df[c] = df[c].map(lambda x: "" if pd.isna(x) else " ".join(str(x).split()).replace("|", "/").replace("$", "\\$"))
+    df = df.rename(columns=ETIQUETAS)
+    return Markdown(df.to_markdown(index=False, disable_numparse=True))
+
+
+corpus = tabla("corpus_resumen").set_index("medida")["Total"]
+por_com = tabla("corpus_resumen").set_index("medida")
+pn, pt = tabla("texto_pasos_nombre"), tabla("texto_pasos_todo")
+rev = json.loads((T / "revision_estado.json").read_text(encoding="utf-8"))
+completa = all(v["revisados"] == v["total"] for v in rev.values())
+con_todo = tabla("repr_conocidos").set_index(["campo", "estrategia"])
+dim = tabla("repr_dimensiones").set_index("representacion")
+tiempos = tabla("repr_tiempos").set_index("estrategia")
+final = tabla("pares_final").set_index("referencia")
+inicial, corregida = final.iloc[0], final.iloc[1]
+refs = tabla("pares_referencia").set_index("referencia")["pares"]
+metodos = tabla("pares_metodos")
+cob = tabla("pares_cobertura").set_index("conjunto")
+temas_k = tabla("temas_k").set_index("temas")
+temas = tabla("temas_resumen")
+atr = tabla("atributos_exactitud")
+busq = tabla("busq_resumen")
+bc = tabla("busq_consultas")
+prev = tabla("pares_revision")
+fl = tabla("precios_farmatodo_locatel").iloc[0]
+mc = tabla("marcas_comercios").set_index("comercios")["marcas"]
+
+
+def metrica(estrategia, columna, conjunto="Sin la consulta fuera de la categoría"):
+    if busq.empty:
+        return "(pendiente)"
+    return n(busq.set_index(["conjunto", "estrategia"]).loc[(conjunto, E[estrategia]), columna], 2)
+
+
+def p5(consulta, estrategia):
+    return "(pendiente)" if bc.empty else n(bc.set_index(["consulta", "estrategia"]).loc[(consulta, estrategia), "precision_5"], 1)
+```
+
+```{python}
+#| output: asis
+if not completa:
+    print("::: {.callout-warning}\n## Revisión a mano sin terminar\nFaltan marcas en `revision/`: " +
+          ", ".join(f"{k} {v['revisados']} de {v['total']}" for k, v in rev.items()) +
+          ". Las tablas que dependen de ellas están incompletas.\n:::")
+```
+
+## Resumen {.unnumbered}
+
+La aplicación del Taller 2 comparaba once productos escogidos por su código de barras. En este taller lee el texto de los **`{python} n(corpus["anuncios"])` anuncios** de nutrición deportiva de Éxito, Farmatodo y Locatel, y con eso hace tres cosas nuevas:
+
+- **Busca.** El usuario escribe con sus palabras y con errores, y recibe los anuncios ordenados por parecido. La estrategia que mejor funciona es una híbrida, que suma el parecido del texto con la coincidencia de marca, sabor y presentación: Precision@5 de `{python} metrica("hibrida", "precision_5")` contra `{python} metrica("bm25", "precision_5")` de BM25.
+- **Empareja.** Sin usar códigos de barras, propone `{python} n(corregida["pares"])` pares de anuncios que son el mismo producto, con una precisión de `{python} n(100 * corregida["precision"], 1)` % y una exhaustividad de `{python} n(100 * corregida["recall"], 1)` % frente a la referencia corregida a mano. Los productos que se pueden comparar en dos comercios o más pasan de `{python} n(cob.loc["Comparables del Taller 2", "productos_2_o_mas"])` a `{python} n(cob.loc["Propuestos por el método", "productos_2_o_mas"])`.
+- **Agrupa.** Encuentra `{python} n(texto.N_TEMAS)` temas a partir de las palabras de los nombres, y muestra que los comercios ordenan los mismos productos de formas muy distintas.
+
+# Introducción
+
+En los talleres 1 y 2 la comparación de precios dependía de productos que se habían identificado con el código de barras y a mano. Eso deja por fuera casi toda la categoría, y tampoco ayuda a quien no sabe cómo escribe cada comercio el nombre de un producto. Lo único que permite saber que "Creatine Power Megaplex Vainilla Bolsa x 908 gr" y "Creatine Power Megaplex Sabor Vainilla X 2lb" son el mismo producto es su texto.
+
+La dificultad es que son textos muy cortos, escritos por tres comercios con reglas distintas, que mezclan español e inglés y que se diferencian en detalles pequeños: un sabor, un tamaño o la palabra "sin" cambian el producto.
+
+Todo el procesamiento está en un solo módulo, `texto.py`, que usan la aplicación, este documento y las pruebas. Los números del documento los calcula `evaluar.py` con las mismas funciones y parámetros que usa la aplicación.
+
+# El corpus
+
+La unidad de análisis es el anuncio: cada presentación que publica un comercio es un documento, aunque se haya observado en varias ejecuciones. Se usa la base del Taller 2 sin nuevas descargas y con la misma delimitación de la categoría (proteínas, creatina, aminoácidos, preentrenos, geles, barras y bebidas deportivas). Quedan por fuera `{python} n(corpus["fuera_de_la_categoria"])` anuncios que ya estaban excluidos.
+
+```{python}
+#| label: tbl-corpus
+#| tbl-cap: "Anuncios del corpus y características de su texto"
+nombres = {"anuncios": "Anuncios del corpus", "sin_descripcion": "Sin descripción",
+           "descripcion_corta": "Con descripción de menos de 10 palabras", "con_html": "Con etiquetas HTML",
+           "con_emojis": "Con emojis o símbolos", "descripcion_en_ingles": "Con la descripción en inglés",
+           "nombre_repetido": "Con el nombre repetido en el mismo comercio",
+           "nombre_con_5_tokens_o_menos": "Con nombre de 5 tokens o menos",
+           "fuera_de_la_categoria": "Excluidos de la categoría (no son del corpus)"}
+t = tabla("corpus_resumen")
+mostrar(t.assign(medida=t["medida"].map(nombres)))
+```
+
+**Campos.** Cada anuncio tiene nombre y, en `{python} n(corpus["anuncios"] - corpus["sin_descripcion"])` casos, una descripción que viene dentro de `texto_original`. Las descripciones de Éxito y Locatel son HTML y se convierten a texto plano; ninguna viene en JSON. El texto original de la base no se modifica: lo procesado se guarda en la tabla `atributos_texto`.
+
+**Idiomas.** No hay descripciones en inglés, pero los nombres sí mezclan los dos idiomas ("Whey Protein", "Creatine Monohydrate", "Fruit Punch"), y por eso el procesamiento tiene un diccionario de equivalencias.
+
+**Repetidos.** Éxito tiene cinco anuncios que comparten nombre con otro: tres geles Actimax de fresa y banano y dos sobres de Actimax Recovery. Se conservan todos, porque cada uno tiene su propio identificador y en la aplicación el precio es del anuncio.
+
+```{python}
+#| label: tbl-longitud
+#| tbl-cap: "Longitud de los textos: tokens del nombre y palabras de la descripción"
+t = tabla("corpus_longitud")
+mostrar(t.assign(comercio=t["comercio"].map(evaluar.NOMBRE), campo=t["campo"].map({"nombre": "Nombre", "descripcion": "Descripción"})))
+```
+
+![Longitud de los nombres por comercio. La línea punteada es la mediana](resultados/figuras/corpus_longitud.png)
+
+## ¿Nombre solo, o nombre y descripción?
+
+Los nombres tienen una mediana de 6 a 8 tokens según el comercio. La descripción agregaría contexto, pero es desigual: falta en `{python} n(por_com.loc["sin_descripcion", "Farmatodo"])` de los `{python} n(por_com.loc["anuncios", "Farmatodo"])` anuncios de Farmatodo, y en Éxito y Locatel es larga y publicitaria. Una descripción de creatina menciona la proteína, los aminoácidos y el entrenamiento, y eso acerca productos que no tienen que ver.
+
+Se probaron las dos opciones con una búsqueda de respuesta conocida: se escribe el nombre común de cada uno de los 11 comparables del Taller 1 ("Going Proteína chocolate 600 g") y se mira si el buscador trae sus tres anuncios.
+
+```{python}
+#| label: tbl-conocidos
+#| tbl-cap: "Búsqueda de los 11 productos comparables con y sin la descripción (primeras 40 palabras)"
+t = tabla("repr_conocidos")
+mostrar(t.assign(campo=t["campo"].str.capitalize()), {"recall_3": 2, "recall_5": 2, "mrr": 2})
+```
+
+Agregar la descripción baja el resultado en casi todas las estrategias, así que **se vectoriza solo el nombre**, al que se le suman la marca y el sabor estandarizados cuando el nombre no los trae con esas palabras. El costo es que el buscador no responde a lo que solo dice la descripción, como "para recuperarse después de entrenar". Las descripciones se usan para el vocabulario del corrector ortográfico.
+
+Trabajar con textos tan cortos tiene otro efecto: casi todas las palabras aparecen una sola vez en cada nombre, así que la frecuencia del término no informa y el peso lo pone el IDF. Una sola palabra distinta cambia mucho el parecido, y por eso ayudan los n-gramas de caracteres y los atributos.
+
+# Procesamiento del texto
+
+## Normalización y tokenización
+
+```{python}
+#| label: tbl-decisiones
+#| tbl-cap: "Operaciones del procesamiento y por qué se aplican"
+mostrar(pd.DataFrame([
+    ("HTML", "Se quitan las etiquetas y se traducen las entidades (`&oacute;` es ó)", "Son formato, no contenido"),
+    ("Unicode, tildes y emojis", "NFKD y sin marcas diacríticas", "Los comercios escriben \"Proteína\" y \"Proteina\", y el usuario casi nunca pone tildes"),
+    ("Minúsculas", "Sí", "Éxito escribe las marcas en mayúscula y Farmatodo algunos nombres completos"),
+    ("Números y unidades", "Se conservan y se unen en un token: \"1.000 ml\" es 1000ml, \"1,5 L\" es 1.5l, \"200gr\" es 200g", "Definen la presentación. Separados, \"2\" y \"lb\" no dicen nada"),
+    ("Puntuación", "Se quita, menos la coma y el punto decimales", "\"1,3 Libras\" no es \"1 3 libras\""),
+    ("Palabras vacías", "Lista general revisada: \"sin\" y \"cero\" se quedan siempre, y \"con\" solo antes de cafeína, azúcar o sabor", "\"Sin azúcar\" y \"con cafeína\" son otro producto; \"con\" en \"barra con chispas\" no aporta"),
+    ("Plurales", "Regla propia: barras es barra, geles es gel", "Un stemmer completo recorta las marcas; con esta regla alcanza, porque los nombres casi no tienen verbos"),
+    ("Sinónimos", "Diccionario escrito a partir del vocabulario: creatine es creatina, gainer e hipercalórica son ganador, strawberry es fresa, tabs es tableta", "Los mismos productos aparecen en inglés y en español"),
+    ("N-gramas", "Bigramas de palabras y n-gramas de 3 a 5 caracteres", "\"Sin azúcar\" debe contar junta, y los caracteres toleran variantes como bipro y bi-pro"),
+], columns=["Operación", "Qué se hace", "Por qué"]))
+```
+
+```{python}
+#| label: tbl-vocabulario
+#| tbl-cap: "Efecto de cada paso sobre el vocabulario de los nombres"
+mostrar(pn[["paso", "vocabulario", "tokens", "una_vez"]])
+```
+
+El vocabulario de los nombres pasa de `{python} n(pn["vocabulario"].iloc[0])` a `{python} n(pn["vocabulario"].iloc[-1])` palabras (`{python} n(100 * (1 - pn["vocabulario"].iloc[-1] / pn["vocabulario"].iloc[0]))` % menos). Lo que más reduce es pasar a minúsculas, y después quitar la puntuación y unir los sinónimos. Con nombres y descripciones el vocabulario va de `{python} n(pt["vocabulario"].iloc[0])` a `{python} n(pt["vocabulario"].iloc[-1])`; ahí pesan más quitar el HTML y la puntuación.
+
+```{python}
+#| label: tbl-ejemplos
+#| tbl-cap: "Ejemplos de nombres y sus tokens"
+mostrar(tabla("texto_ejemplos"))
+```
+
+## Extracción de atributos
+
+Las reglas leen únicamente el nombre del anuncio y la marca que publica el sitio. No usan el código de barras, el SKU ni los campos que se estandarizaron en los talleres anteriores, porque algunos se corrigieron con el código de barras y meterían la respuesta en el método.
+
+**Marca.** Es la casa fabricante. El diccionario se construye con las marcas que aparecen en el corpus. Dos formas se unen si su similitud de edición (1 menos la distancia de Levenshtein dividida por el largo de la más larga, sin espacios) es de `{python} n(texto.UMBRAL_MARCA, 2)` o más. Con ese umbral se unen las seis variantes que de verdad son la misma marca, y el par más parecido que queda separado (Gatorlit y Gatorade, dos marcas distintas) está muy lejos, en 0,63:
+
+```{python}
+#| label: tbl-marcas
+#| tbl-cap: "Formas de marca con similitud de 0,6 o más"
+mostrar(tabla("marcas_uniones")[["forma", "mas_parecida", "similitud", "unida", "marca"]], {"similitud": 2})
+```
+
+Lo que la distancia de edición no puede resolver son las líneas de una misma casa: "Bipro", "Crea Stack", "Megaplex" y "Fit Bar" no se parecen a "Nutramerican", pero en el corpus aparecen junto a ella. Esas relaciones están en una lista corta. Si el nombre no trae ninguna marca conocida se usa la del sitio, salvo que sea genérica o el nombre del mismo comercio.
+
+**Contenido, unidad y unidades.** Se llevan a g, ml o unidades con reglas que se prueban en orden: si el total está escrito, vale ese ("25 sobres x 20 g 500 g"); si no, se multiplica ("3 x 200 g"); y si solo hay una medida, es la del empaque. Un número de porciones no es un número de unidades: "500 g x 100" es un tarro con 100 servicios. Los combos de productos distintos quedan sin contenido, porque un precio por gramo de "proteína + creatina" no se puede comparar con nada. Se descartan contenidos imposibles, como la proteína "(2 gr)" que publica Éxito.
+
+**Variante.** En esta categoría es el sabor, con un diccionario que une las formas en inglés y en español, y la cafeína cuando el nombre dice "con" o "sin".
+
+**Línea.** Lo que queda del nombre al quitar marca, sabor, medidas y palabras genéricas ("bipro classic", "isolate gourmet"). Sirve para distinguir productos de la misma marca en el emparejamiento.
+
+### Evaluación de las reglas
+
+La referencia son los 33 anuncios comparables y una muestra al azar de `{python} n(3 * evaluar.POR_COMERCIO)` anuncios no comparables (`{python} n(evaluar.POR_COMERCIO)` por comercio, semilla 2016325). Se revisaron a mano: para cada anuncio se comparó el nombre con lo que leyeron las reglas y se confirmó o corrigió cada atributo (`revision/atributos_revisados.csv`).
+
+```{python}
+#| label: tbl-atributos
+#| tbl-cap: "Exactitud de cada atributo frente a la revisión a mano"
+mostrar(atr, {"comparable": 1, "muestra": 1, "total": 1}) if len(atr) else Markdown("*Pendiente de la revisión a mano.*")
+```
+
+```{python}
+#| label: tbl-errores-atributos
+#| tbl-cap: "Errores de extracción encontrados en la revisión"
+t = tabla("atributos_errores")
+mostrar(t) if len(t) else Markdown("*La revisión no encontró errores en estos anuncios.*")
+```
+
+La revisión no encontró errores en los 63 anuncios: las reglas acertaron la marca, el contenido, las unidades y el sabor de todos. Hay que leer esta cifra con cuidado por tres razones:
+
+- La muestra es pequeña. Con 30 anuncios al azar y ningún error, la exactitud real podría ser de apenas 88 % (límite inferior del intervalo de Clopper-Pearson al 95 %).
+- La revisión partió de lo que habían leído las reglas, y eso facilita pasar por alto un error.
+- Las reglas se escribieron mirando estos mismos anuncios.
+
+Los casos difíciles que sí aparecieron se resolvieron de forma deliberada y la revisión los confirmó. Los combos de Ox quedan sin contenido, y la "Proteína MEGAPLEX Lite (3 gr)" de Éxito también, porque 3 g no es un tamaño posible. Los nombres que no dicen el sabor, como la Crea Stack en sobres de Farmatodo o la Whey Hardcore de Éxito, quedan sin sabor: no se completan con lo que dicen otros comercios.
+
+## Corrección de la consulta
+
+El buscador corrige cada palabra con la distancia de edición (Damerau-Levenshtein: insertar, borrar, cambiar o intercambiar letras vecinas) frente a las palabras de los nombres de los anuncios. Acepta una diferencia, o dos si la palabra tiene ocho letras o más, y entre varias candidatas escoge la más cercana y luego la más frecuente.
+
+Para no corregir lo que está bien, **no se tocan**:
+
+- los números, las medidas y las palabras de menos de cinco letras ("cara" está a una letra de "caja");
+- las marcas, los sinónimos y todas las palabras de los nombres y las descripciones;
+- las palabras de los anuncios que están **fuera** de la categoría. Por eso "shampoo" se deja como está y el buscador responde que no hay resultados, en vez de cambiarla por otra cosa.
+
+Como los propios anuncios tienen errores ("Protina", "Enerigia"), una palabra que aparece una o dos veces y está a una letra de otra 20 veces más frecuente se trata como error.
+
+```{python}
+#| label: tbl-correccion
+#| tbl-cap: "Ejemplos de corrección"
+mostrar(tabla("texto_correccion"))
+```
+
+La aplicación muestra "Se buscó: ..." con la consulta corregida y una casilla para buscar el texto original.
+
+# Representación y buscador
+
+## Representaciones
+
+```{python}
+#| label: tbl-representaciones
+#| tbl-cap: "Representaciones del corpus"
+mostrar(dim.reset_index(), {"pct_distinto_de_cero": 1, "por_anuncio": 1, "kb": 0})
+```
+
+Las matrices de palabras y caracteres son dispersas: menos del 3 % de sus entradas es distinta de cero. Las palabras no se filtran por frecuencia, porque una marca puede aparecer en un solo anuncio y es justo lo que alguien busca; los bigramas y los n-gramas de caracteres sí deben estar en dos anuncios o más.
+
+- **Bag of Words y TF-IDF de palabras.** Son fáciles de explicar, pero exigen que las palabras coincidan: "908 g" y "2 lb" no se parecen en nada.
+- **TF-IDF de caracteres.** Tolera errores y variantes de escritura, pero acerca palabras que solo comparten letras, como "vitamina" y "Vitanas".
+- **LSA.** Con 100 componentes resume los nombres, pero la matriz deja de ser dispersa y con textos tan cortos no mejora a TF-IDF. Se usó solo para comparar.
+
+## Dos estrategias de recuperación
+
+**BM25.** Léxica: suma, para cada palabra o bigrama de la consulta que está en el anuncio, su IDF ajustado por la frecuencia y por el largo del nombre (k₁ = 1,5 y b = 0,75). Los pesos se calculan una vez y el puntaje de una consulta es una suma de columnas.
+
+**Híbrida.** Combina el coseno del TF-IDF de caracteres con la parte de los atributos de la consulta que cumple el anuncio:
+
+$$\text{puntaje} = 0{,}6 \cdot \cos(\text{consulta}, \text{anuncio}) + 0{,}4 \cdot \text{coincidencia de atributos}$$
+
+Los atributos de la consulta se extraen con las mismas reglas de los anuncios: marca, tipo de producto, contenido (con 2 % de tolerancia, así "2 lb" encuentra "908 g"), sabor y cafeína. Si la consulta no nombra ninguno, el puntaje es el coseno. Los pesos se fijaron por criterio, no se optimizaron: el texto manda y los atributos desempatan.
+
+**Cuándo un anuncio no es relevante.** Con BM25, un anuncio se muestra si tiene al menos el `{python} n(100 * texto.MIN_COBERTURA)` % del peso IDF de las palabras de la consulta. Las palabras que no existen en el corpus pesan más que cualquiera conocida, así que "crema para la cara" no devuelve la proteína con crema de whisky. La híbrida acepta además anuncios con un coseno de caracteres muy alto (`{python} n(texto.MIN_COSENO, 2)`) o que cumplen casi todos los atributos pedidos. Si ninguno pasa, la aplicación dice que no hay resultados.
+
+En la tabla de los productos conocidos, la híbrida trae los tres anuncios de cada producto entre los tres primeros el `{python} n(100 * con_todo.loc[("nombre", E["hibrida"]), "recall_3"])` % de las veces, contra `{python} n(100 * con_todo.loc[("nombre", E["bm25"]), "recall_3"])` % de BM25. Es una prueba automática con nombres limpios; la evaluación con consultas como las de un usuario está en la sección [-@sec-evaluacion].
+
+## En la aplicación
+
+La página **Buscar** muestra los resultados con su posición, puntaje, comercio, nombre, marca, presentación, último precio con su fecha, precio por unidad y enlace. Se puede escoger la estrategia o ver las dos lado a lado, pedir 5, 10 o 20 resultados y usar los filtros del Taller 2, además del tema. El menor precio por unidad se señala por separado para gramos, mililitros y unidades, y solo entre los resultados del mismo tipo de producto que el primero: una barra no compite con un tarro de proteína.
+
+**Tiempo.** Una búsqueda toma `{python} n(tiempos.loc[E["bm25"], "mediana_ms"], 1)` ms con BM25 y `{python} n(tiempos.loc[E["hibrida"], "mediana_ms"], 1)` ms con la híbrida (medianas; percentil 95 de `{python} n(tiempos.loc[E["hibrida"], "p95_ms"], 1)` ms), incluida la corrección de la consulta.
+
+**Actualización.** `construir.py` deja el vocabulario, las matrices y los modelos en `objetos/`, y la aplicación los lee una vez. El botón de actualizar precios llama después a la misma función, que tarda unos dos segundos, y los anuncios nuevos entran al buscador, a los atributos y al emparejamiento. El modelo de temas se conserva y los anuncios nuevos se asignan a los temas que ya existen, para que no cambien de número ni de nombre. Si la aplicación abre con una base que no corresponde a los objetos guardados, los reconstruye.
+
+# Emparejamiento entre comercios
+
+## Método
+
+Para cada par de anuncios de comercios distintos:
+
+1. **Reglas.** Deben tener la misma marca, el mismo contenido (2 % de tolerancia, porque 1.3 lb son 589,7 g y el empaque dice 600 g) y el mismo número de unidades. Si los dos dicen el sabor, debe ser el mismo; lo mismo con la cafeína. Y si los dos nombran una línea, deben compartir alguna palabra. Los combos no se emparejan.
+2. **Similitud.** Coseno entre los TF-IDF de caracteres de los dos nombres. Se multiplica por `{python} n(texto.SIN_DATO, 1)` si solo uno dice el sabor, y por `{python} n(texto.LINEA_PARCIAL, 2)` si cada uno nombra algo de la línea que el otro no ("Bipro **Classic**" y "Bipro **Mass**").
+3. **Selección.** Para cada anuncio se propone el de mayor puntaje en cada uno de los otros comercios, si llega al umbral.
+
+El EAN, el SKU y la correspondencia del Taller 1 **no entran** en ningún paso: solo se usan para evaluar.
+
+## Referencia
+
+Los 11 comparables en 3 comercios dan `{python} n(refs["Comparables del Taller 1"])` pares, y los anuncios que comparten EAN agregan `{python} n(refs["Otros pares con el mismo EAN"])`. Esta referencia inicial tiene dos problemas que la revisión a mano corrige: hay códigos mal registrados y hay productos iguales con códigos distintos, sobre todo en Farmatodo, que publica varias veces el mismo producto.
+
+```{python}
+#| label: tbl-referencia
+#| tbl-cap: "Construcción de la referencia"
+t = refs.reset_index()
+t.columns = ["referencia", "Pares"]
+mostrar(t)
+```
+
+## Umbral y resultados
+
+![Precisión, exhaustividad y F1 según el umbral de similitud](resultados/figuras/pares_umbral.png)
+
+```{python}
+#| label: tbl-metodos
+#| tbl-cap: "Mejor F1 de cada medida de similitud, con y sin las reglas"
+t = metodos[metodos["referencia"] == ("corregida" if len(prev) else "inicial")]
+mostrar(t[["medida", "metodo", "umbral", "pares", "precision", "recall", "f1"]],
+        {"umbral": 2, "precision": 2, "recall": 2, "f1": 2})
+```
+
+**Las reglas hacen la mayor parte del trabajo.** Con solo el texto, dos sabores o dos tamaños del mismo producto se parecen más entre sí que el mismo producto escrito por dos comercios, y no hay un umbral que los separe. Con las reglas, la similitud queda para ordenar los candidatos y descartar los que comparten marca y tamaño pero son otra línea.
+
+Por eso el umbral puede ser bajo. El F1 es máximo y plano hasta 0,30 y baja desde ahí, porque un umbral más alto solo quita pares correctos que están escritos de forma distinta, como "Radical Power Drink Pre-Workout" y "Radical Nutramerican Green Apple" (0,33). Se escogió **`{python} n(texto.UMBRAL_PAR, 2)`**, el más alto de los que dan el F1 máximo, para dejar algo de protección frente a anuncios nuevos.
+
+```{python}
+#| label: tbl-final
+#| tbl-cap: "Resultado del método con el umbral escogido"
+mostrar(final.reset_index(), {"precision": 3, "recall": 3, "f1": 3})
+```
+
+La precisión frente a la referencia inicial está subestimada: los pares que cuenta como errores son, casi todos, el mismo producto con códigos de barras distintos. La cifra corregida usa la revisión a mano de la sección siguiente. Como las reglas se ajustaron mirando estos mismos anuncios, hay que leerla como un buen caso; en otra categoría harían falta otro diccionario de sabores y otra lista de líneas.
+
+## Cuánto crece la comparación
+
+```{python}
+#| label: tbl-cobertura
+#| tbl-cap: "Productos disponibles en más de un comercio"
+mostrar(cob.reset_index().rename(columns={"pares": "Pares"}))
+```
+
+## Revisión a mano
+
+Se revisaron los pares que no son comparables del Taller 1: los que comparten EAN pero el método no propuso, los propuestos sin EAN en común y los propuestos con el mismo EAN, incluidos los de puntaje más bajo. Cada par se revisó a mano y se marcó si es el mismo producto; cuando no lo es, el comentario dice por qué. El archivo es `revision/pares_revisados.csv`.
+
+```{python}
+#| label: tbl-revision
+#| tbl-cap: "Resultado de la revisión a mano"
+mostrar(prev) if len(prev) else Markdown("*Pendiente de la revisión a mano.*")
+```
+
+```{python}
+#| label: tbl-errores-pares
+#| tbl-cap: "Pares en los que el método y la revisión no coinciden"
+t = tabla("pares_errores")
+mostrar(t, {"puntaje": 2}) if len(t) else Markdown("*Sin diferencias, o pendiente de la revisión a mano.*")
+```
+
+```{python}
+#| label: tbl-no-propuestos
+#| tbl-cap: "Pares con el mismo EAN o comparables que el método no propuso"
+mostrar(tabla("pares_no_propuestos"))
+```
+
+De los 13 pares con el mismo EAN que el método no propuso, la revisión confirmó que **9 son productos distintos**: el EAN se equivocaba y el método acertó al no unirlos. Los 4 que sí son el mismo producto son los errores reales del método por omisión. Entre los 70 pares propuestos que se revisaron, solo uno estaba mal.
+
+**Cuando el método y el EAN no coinciden.** El código de barras no siempre tiene la razón:
+
+- El gel Going de **guayaba** de Éxito está registrado con el EAN del gel de **fresa y banano**. El método lo empareja bien, con los geles de guayaba de los otros dos comercios.
+- La caja de 12 barras Fit Bar de Éxito y la barra suelta de Farmatodo comparten EAN, y lo mismo pasa con la Whey Elite de Locatel (15 sobres) y la de Farmatodo (un sobre). Son el mismo producto por dentro, pero otra presentación: compararlos como iguales diría que Farmatodo es nueve veces más barato.
+- Tres geles GU de Éxito dicen 16 g y los de Farmatodo 32 g, con el mismo EAN. La revisión los trató como tamaños distintos, igual que el método.
+
+**Cuando el método se equivoca.** Hay un falso positivo: Bipro Classic y Bipro Mass de 3 lb, dos líneas de la misma marca que comparten sabor y tamaño. Y cuatro omisiones, cada una por una regla distinta:
+
+- *Presentación.* El gel GU de frutos rojos de Éxito dice "40mg", un error evidente del anuncio, así que no coincide con el de 32 g de Farmatodo.
+- *Marca.* Farmatodo escribe "Healthy American" y Locatel "Healthy Sports" para la misma creatina de 48 sobres.
+- *Sabor.* "Vainilla" y "Vainilla Caramel" (Titan Beef Mass). Por lo mismo se pierde un par de los comparables del Taller 1: "Kiwi Manzana Verde" y "Green Apple" (Radical Power).
+- *Puntaje.* Farmatodo publica dos veces la Bipro Classic de vainilla de 408 g. El anuncio de Locatel se empareja con la versión que dice el sabor (0,77), y la que no lo dice (0,53) queda por debajo del 70 % de ese valor, el margen que se exige a un segundo candidato del mismo comercio.
+
+## En la aplicación
+
+Los pares se guardan en `emparejamientos_auto` con su puntaje, el método y su estado. Un par empieza como *propuesta* y pasa a *validada* o *rechazada* con la revisión a mano. La página **Equivalentes entre comercios**, y también los resultados del buscador, muestran los equivalentes de un anuncio con su precio y su precio por unidad. Los productos con pares validados en los tres comercios se suman a la lista de la **Canasta**.
+
+# Temas de la categoría
+
+Se aplicó **NMF** (factorización no negativa) al TF-IDF de los nombres. K-means con el mismo número de grupos da una partición parecida (silueta de `{python} n(tabla("temas_metodos").set_index("metodo").loc["K-means", "silueta"], 2)` contra `{python} n(tabla("temas_metodos").set_index("metodo").loc["NMF", "silueta"], 2)`), pero NMF dice además cuánto pesa cada término en el tema y cada tema en el anuncio, que es lo que se necesita para ponerles nombre. LDA se descartó porque necesita documentos más largos para estimar las mezclas. Antes de vectorizar se quitan la marca, el sabor, las medidas y las palabras de empaque: con ellas aparecían temas de "cookies and cream" o de una marca, que no dicen qué es el producto.
+
+## Cuántos temas
+
+![Criterios para el número de temas](resultados/figuras/temas_k.png)
+
+La silueta sube sin parar hasta 13 temas (`{python} n(temas_k.loc[13, "silueta"], 2)`) y desde ahí oscila alrededor del mismo valor. La coherencia es mejor con pocos temas, porque usan palabras muy generales, y baja despacio después, así que no señala un máximo útil. Desde 15 aparecen temas de 13 anuncios o menos, que parten grupos que se entendían. Se escogieron **`{python} n(texto.N_TEMAS)` temas**, el punto en que además cada uno se puede nombrar sin dudar.
+
+```{python}
+#| label: tbl-temas
+#| tbl-cap: "Temas encontrados. El nombre se puso a mano según los términos"
+mostrar(temas)
+```
+
+Un anuncio quedó sin tema, porque ninguna de sus palabras está en el vocabulario: la "Beta-Alanine" de Healthy Sports.
+
+## Comparación con los comercios
+
+Éxito pone los `{python} n(por_com.loc["anuncios", "Exito"])` anuncios en una sola categoría ("Vitaminas, proteínas y suplementos"), así que no hay nada que cruzar. Farmatodo y Locatel sí tienen subcategorías:
+
+![Anuncios por tema y subcategoría de cada comercio](resultados/figuras/temas_cruce.png)
+
+- **Farmatodo coincide bastante.** Los temas de creatina, geles, hidratantes y barras caen casi enteros en sus subcategorías de creatinas, energizantes, hidratantes y snacks. Pero "Proteínas deportivas" es un cajón con doce temas distintos, desde aminoácidos hasta preentrenos. Ahí están cuatro de los cinco anuncios de Crea Stack, que es una **creatina**: quien filtre por "Creatinas" en Farmatodo solo encuentra el sobre de 20 g.
+- **Farmatodo reparte productos iguales.** De los seis hidratantes Nuun Sport, cuatro están en "Energizantes" y dos en "Hidratantes"; solo cambia el sabor.
+- **Locatel clasifica por otra cosa.** Su subcategoría "ejercicios" tiene anuncios de doce temas. Las bebidas hidratantes están en tres lugares: casi todas las de polvo en "ejercicios"; Hidralyte y casi todo Suerox en "energizantes", aunque no son energizantes; y la mayoría de Gatorade y Gatorlit en "rehidratantes", donde también hay dos geles Going.
+- **Temas que no existen en ningún sitio.** Ningún comercio separa las proteínas veganas, los ganadores de peso, los preentrenos ni los aminoácidos, que son grupos claros en el texto y en lo que busca un comprador.
+
+Los temas también tienen límites. "Otras proteínas" junta lo que no tiene una palabra propia: proteínas de hueso y de huevo, las de arveja de Locatel, las tortillas Quest y la línea Going. Y "Línea Bipro" es más una marca que un tema; salió sola porque es la línea con más anuncios y su nombre no dice si es whey o isolate.
+
+# Evaluación del buscador {#sec-evaluacion}
+
+## Criterio y consultas
+
+Antes de marcar los resultados se escribió este criterio:
+
+> Un anuncio es **relevante** si alguien que escribió la consulta lo podría comprar como respuesta, es decir, si cumple todo lo que la consulta dice: el tipo de producto, la marca y el sabor si los nombra, la presentación si la trae (con 5 % de tolerancia) y las restricciones como "sin sabor". Lo que la consulta no dice no cuenta. Un combo de varios productos no es relevante, salvo que la consulta lo pida.
+
+```{python}
+#| label: tbl-consultas
+#| tbl-cap: "Consultas de prueba"
+mostrar(pd.read_csv(evaluar.CONSULTAS))
+```
+
+Las consultas cubren los ocho tipos del enunciado y dos más. Varias se escogieron durante el desarrollo porque separaban a las dos estrategias, así que la comparación muestra en qué se diferencian, no qué tan seguido pasa. Los primeros cinco resultados de cada estrategia se revisaron a mano, en orden al azar y sin mostrar qué estrategia había traído cada anuncio. Las marcas están en `evaluacion_consultas.csv`. Dos resultados eran dudosos (la TNT Isofit, cuyo nombre no dice si es whey, y la Whey Hardcore de Funat, que no dice el sabor) y se marcaron como relevantes.
+
+## Resultados
+
+```{python}
+#| label: tbl-resumen-busqueda
+#| tbl-cap: "Promedio de las consultas (la media de 1 / rango es el MRR@5)"
+mostrar(busq.rename(columns={"rr_5": "MRR@5"}), {"precision_5": 2, "MRR@5": 2, "ndcg_5": 2}) if len(busq) else Markdown("*Pendiente de las marcas de relevancia.*")
+```
+
+La consulta "shampoo anticaspa" no tiene ningún anuncio relevante en la base, así que con las fórmulas del enunciado aporta cero aunque las dos estrategias respondan bien, que es no devolver nada. Por eso se informan los dos promedios.
+
+```{python}
+#| label: tbl-busqueda
+#| tbl-cap: "Resultado de cada consulta"
+(mostrar(bc.assign(estrategia=bc["estrategia"].map({"bm25": "BM25", "hibrida": "Híbrida"})).drop(columns="tipo"),
+         {"precision_5": 1, "rr_5": 2, "ndcg_5": 2}) if len(bc) else Markdown("*Pendiente de las marcas de relevancia.*"))
+```
+
+![Precision@5 por consulta](resultados/figuras/busq_precision.png)
+
+## Análisis consulta por consulta
+
+**Donde empatan.** Con los términos literales, el sinónimo, los errores de digitación y la consulta general, las dos estrategias traen buenos resultados y solo cambian el orden. Es mérito del procesamiento que comparten: "creatna monohidratda" se corrige antes de buscar, y "ganador de peso" encuentra los *gainer* porque el diccionario los lleva a la misma palabra. Ante "shampoo anticaspa" las dos responden bien, sin resultados.
+
+**Donde gana la híbrida.** En las consultas que combinan tipo, sabor y presentación:
+
+- *whey protein vainilla 2 lb* (`{python} p5("whey protein vainilla 2 lb", "bm25")` contra `{python} p5("whey protein vainilla 2 lb", "hibrida")`). BM25 pone de tercera y cuarta dos proteínas de *cookies and cream*: "whey", "2" y "lb" pesan más que "vainilla", que es una palabra muy común. La híbrida exige el sabor y compara los gramos, y por eso trae también las de 908 g y 924 g, cuyo nombre no dice "2 lb".
+- *proteina sin sabor* (`{python} p5("proteina sin sabor", "bm25")` contra `{python} p5("proteina sin sabor", "hibrida")`). BM25 trae dos creatinas sin sabor, porque "proteína" es la palabra más frecuente del corpus y casi no pesa. La híbrida reconoce que la consulta pide una proteína.
+- *barra proteina x 12* (`{python} p5("barra proteina x 12", "bm25")` contra `{python} p5("barra proteina x 12", "hibrida")`). El quinto resultado de BM25 es una barra suelta; la híbrida lee que el empaque trae 12 unidades.
+
+**Las dos llegan al máximo posible.** En *proteina going chocolate 600 g* solo hay tres anuncios relevantes en la base, uno por comercio, así que Precision@5 no puede pasar de 0,6. La híbrida los pone en los tres primeros lugares; BM25 mete una barra en el tercero.
+
+**Un caso que muestra el límite del texto.** Para *proteina de arveja chocolate* (`{python} p5("proteina de arveja chocolate", "bm25")` contra `{python} p5("proteina de arveja chocolate", "hibrida")`), las dos ponen de primera la Herbivore de arveja y chocolate. Después, BM25 trae anuncios que dicen arveja pero son barras o de otro sabor. La híbrida trae la proteína Going de chocolate, que también es de arveja, pero eso solo lo dice la descripción de Locatel: acierta porque coinciden el tipo y el sabor, no porque sepa de qué está hecha. La fuente de la proteína (arveja, soya, suero, huevo) no es un atributo, y agregarla es la mejora más clara que queda pendiente.
+
+**Un resultado irrelevante en detalle.** El cuarto lugar de la híbrida para *proteina going chocolate 600 g* es "Proteína Going Sboor Chocolate Sobre x 30 gr", un sobre de una porción. El coseno de caracteres con la consulta es alto (0,74), porque comparte la marca, el tipo y el sabor; "Sboor" es un error de digitación del propio anuncio. De los cuatro atributos de la consulta cumple tres (marca, tipo y sabor), así que su puntaje es 0,6 × 0,74 + 0,4 × 0,75 = 0,74. Queda por debajo de los tres frascos de 600 g (0,87 a 0,96), que es lo correcto, pero por encima de todo lo demás. Una regla que exija el tamaño cuando la consulta lo dice lo sacaría, pero también sacaría las proteínas de 2 lb cuando alguien busca "900 g" y escribe mal el número. Se prefirió que el tamaño pese y no que filtre.
+
+**Cuál usar.** La híbrida es la estrategia por defecto de la aplicación, porque gana o empata en todas las consultas de prueba y en la búsqueda de productos conocidos. Su costo es que depende de las reglas de extracción: un atributo mal leído, o que no existe, sube anuncios equivocados. BM25 es más predecible y no necesita reglas, así que queda como alternativa en la aplicación.
+
+# Cómputo y despliegue
+
+La matriz más grande es la de caracteres, con `{python} n(dim.loc["TF-IDF de caracteres (3 a 5)", "dimension"])` columnas y `{python} n(dim.loc["TF-IDF de caracteres (3 a 5)", "kb"])` KB de memoria. Nada se convierte a formato denso en la aplicación. Los objetos guardados pesan menos de 2 MB y la base 6 MB, y reconstruir todo toma unos dos segundos, así que funciona sin problema en el plan gratuito de Streamlit. El buscador no usa ningún servicio externo.
+
+# Conclusiones
+
+**El texto alcanza para comparar precios en casi toda la categoría.** Sin códigos de barras, los productos que se pueden comparar en dos comercios o más pasan de `{python} n(cob.loc["Comparables del Taller 2", "productos_2_o_mas"])` a `{python} n(cob.loc["Propuestos por el método", "productos_2_o_mas"])`, y los que están en los tres, de `{python} n(cob.loc["Comparables del Taller 2", "productos_3"])` a `{python} n(cob.loc["Propuestos por el método", "productos_3"])`. Estos últimos crecen poco porque los comercios venden marcas distintas: de las `{python} n(mc.sum())` del corpus, solo `{python} n(mc[3])` están en los tres.
+
+**Las reglas importan más que la medida de similitud.** Cambiar el coseno por Dice o Jaccard mueve poco el F1; quitar las reglas lo hunde. Con textos tan cortos, saber que "2 lb" y "908 g" son lo mismo, o que "sin sabor" es una variante, vale más que cualquier ajuste del vector.
+
+**Comparar más productos cambia la conclusión.** Con los 10 comparables de noviembre, Farmatodo ganaba en 6 y Locatel en 3. Con `{python} n(fl["pares"])` pares, Locatel es más barato en `{python} n(fl["locatel"])`, Farmatodo en `{python} n(fl["farmatodo"])` y en `{python} n(fl["igual"])` cuestan igual. La diferencia mediana es de `{python} n(fl["diferencia_mediana_pct"], 1)` %, así que la elección entre los dos solo importa en unos pocos productos.
+
+**El código de barras también se equivoca.** Servía como verdad en los talleres anteriores, pero la revisión encontró códigos cruzados entre sabores y códigos compartidos entre una unidad y una caja. El texto sirve para detectarlos.
+
+**Limitaciones.**
+
+- El diccionario de sabores, los sinónimos y la lista de líneas se escribieron mirando estos anuncios. En otra categoría habría que hacerlos de nuevo.
+- Si un nombre no dice el sabor o el tamaño, el emparejamiento no puede comprobarlos. El sabor faltante se acepta con un puntaje menor; el tamaño faltante, no.
+- El buscador no entiende lo que solo está en la descripción ni consultas por objetivo ("algo para recuperarme").
+- Los precios de Éxito son de octubre de 2026, porque desde noviembre el sitio bloquea las consultas automáticas. Los equivalentes muestran la fecha de cada precio para no comparar sin saberlo.
+- La referencia de atributos se revisó partiendo de lo que habían leído las reglas, lo que facilita pasar por alto un error, y no encontró ninguno: el 100 % de exactitud es un techo optimista.
+
+# Reproducibilidad
+
+Con Python 3.13 o 3.14 y las dependencias de `requirements.txt` (y de `requirements_documento.txt` para este documento):
+
+```
+python construir.py
+python evaluar.py
+quarto render taller_4.qmd
+```
+
+`construir.py` lee la base y deja las tablas nuevas y los objetos de la aplicación. `evaluar.py` calcula todas las tablas y figuras de este documento con las marcas de `revision/`. Las pruebas se corren con `pytest`. Los detalles están en el `README.md`.

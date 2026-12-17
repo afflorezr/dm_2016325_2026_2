@@ -1,0 +1,10 @@
+paso,vocabulario,tokens,una_vez,campo
+Texto original separado por espacios,1010,5302,464,nombre
+Sin HTML,1010,5302,464,nombre
+Minúsculas,863,5302,385,nombre
+Sin tildes ni emojis,847,5303,376,nombre
+Sin puntuación,777,5364,328,nombre
+Medidas en un solo token,740,4888,301,nombre
+Sin palabras vacías (lista revisada),721,4219,296,nombre
+Singular,701,4219,285,nombre
+Sinónimos y frases,632,4176,251,nombre

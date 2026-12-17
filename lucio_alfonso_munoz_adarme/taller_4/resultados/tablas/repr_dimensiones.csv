@@ -1,0 +1,5 @@
+representacion,dimension,filtro,pct_distinto_de_cero,por_anuncio,kb
+Bag of Words con pesos BM25,1268,todas las palabras; bigramas en 2 anuncios o más,0.9577830161426376,12.144688644688644,79.84375
+TF-IDF de palabras,1268,todas las palabras; bigramas en 2 anuncios o más,0.9577830161426376,12.144688644688644,79.84375
+TF-IDF de caracteres (3 a 5),3899,n-gramas en 2 anuncios o más,2.7585264184392164,107.55494505494505,460.92578125
+LSA (SVD de TF-IDF de palabras),100,100 componentes,100.0,100.0,213.28125

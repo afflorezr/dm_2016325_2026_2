@@ -1,0 +1,91 @@
+consulta,estrategia,posicion,id_anuncio,relevante,comercio,nombre
+gel energizante going,bm25,1,2111,1,Locatel,Gel Energizante Going Granada X 33g
+gel energizante going,bm25,2,1559,1,Farmatodo,Gel Energizante Going Granada Sobre x 33 gr
+gel energizante going,bm25,3,1562,1,Farmatodo,Gel Energizante Going Guayaba Sobre x 33 gr
+gel energizante going,bm25,4,1766,1,Locatel,Gel Energico Going Cafe Y Panela X 33G
+gel energizante going,bm25,5,1767,1,Locatel,Gel Energizante Going Guayaba Panela X 33G
+gel energizante going,hibrida,1,1561,1,Farmatodo,Gel Energizante Going Café de Colombia Sobre x 33 gr
+gel energizante going,hibrida,2,2112,1,Locatel,Gel Energizante Going Fresa Banano X 33g
+gel energizante going,hibrida,3,2111,1,Locatel,Gel Energizante Going Granada X 33g
+gel energizante going,hibrida,4,1560,1,Farmatodo,Gel Energizante Going Fresa Banano Sobre x 33 gr
+gel energizante going,hibrida,5,1559,1,Farmatodo,Gel Energizante Going Granada Sobre x 33 gr
+ganador de peso vainilla,bm25,1,840,1,Exito,"Crack Gainer 3,3Lb Vainilla"
+ganador de peso vainilla,bm25,2,853,1,Exito,Crack Gainer 5Lb Vainilla
+ganador de peso vainilla,bm25,3,1882,1,Locatel,Proteína FHN Nutrition Bulk Gainer Vainilla X 23g
+ganador de peso vainilla,bm25,4,1921,1,Locatel,Proteína TNT Mega Mass Gainer Sabor Vainilla X 6lb
+ganador de peso vainilla,bm25,5,1924,1,Locatel,Proteína TNT Mega Mass Gainer Sabor Vainilla X 3lb
+ganador de peso vainilla,hibrida,1,1924,1,Locatel,Proteína TNT Mega Mass Gainer Sabor Vainilla X 3lb
+ganador de peso vainilla,hibrida,2,1921,1,Locatel,Proteína TNT Mega Mass Gainer Sabor Vainilla X 6lb
+ganador de peso vainilla,hibrida,3,1882,1,Locatel,Proteína FHN Nutrition Bulk Gainer Vainilla X 23g
+ganador de peso vainilla,hibrida,4,853,1,Exito,Crack Gainer 5Lb Vainilla
+ganador de peso vainilla,hibrida,5,840,1,Exito,"Crack Gainer 3,3Lb Vainilla"
+creatna monohidratda,bm25,1,29,1,Exito,Creatina Monohidratada Elitemax 500Gr
+creatna monohidratda,bm25,2,1753,1,Locatel,Creatina Monohidrato Creaffekt X 300G
+creatna monohidratda,bm25,3,1788,1,Locatel,Creatina Monohidratada X 300g
+creatna monohidratda,bm25,4,1327,1,Farmatodo,Creatina Monohidrato 3000 mg Tarro x 150 gr
+creatna monohidratda,bm25,5,1777,1,Locatel,Creatina Monohidrato FHN Nutrition X 400g
+creatna monohidratda,hibrida,1,1788,1,Locatel,Creatina Monohidratada X 300g
+creatna monohidratda,hibrida,2,29,1,Exito,Creatina Monohidratada Elitemax 500Gr
+creatna monohidratda,hibrida,3,1777,1,Locatel,Creatina Monohidrato FHN Nutrition X 400g
+creatna monohidratda,hibrida,4,2177,1,Farmatodo,Nutrix Creatina Monohidratada ELIXIR BY LA MAGA Polvo x 300 g
+creatna monohidratda,hibrida,5,1844,1,Locatel,Creatina Herbivore Monohidrato X 300g
+whey protein vainilla 2 lb,bm25,1,120,1,Exito,WHEY PROTEIN HARDCORE 2LB FUNAT Proteína hipercalórica (908  gr)
+whey protein vainilla 2 lb,bm25,2,1925,1,Locatel,Proteína TNT Isofit Sabor Vainilla X 2lb
+whey protein vainilla 2 lb,bm25,3,1300,0,Farmatodo,Proteina 100%  WHEY PROTEIN Cookies & Cream 2 lb 900 g 100% WHEY PROTEIN 2 lb 900 g x g
+whey protein vainilla 2 lb,bm25,4,289,0,Exito,Whey Protein Con Hmb Y Aminoácidos Cookies And Cream 2 Lbs
+whey protein vainilla 2 lb,bm25,5,2016,1,Locatel,Whey Protein Funat Hardcore Vainilla X 908g
+whey protein vainilla 2 lb,hibrida,1,1853,1,Locatel,Proteina Vitanas Whey Elite Vainilla X 908g
+whey protein vainilla 2 lb,hibrida,2,1925,1,Locatel,Proteína TNT Isofit Sabor Vainilla X 2lb
+whey protein vainilla 2 lb,hibrida,3,1888,1,Locatel,Proteína Whey Vainilla New Wealth X 910g
+whey protein vainilla 2 lb,hibrida,4,1292,1,Farmatodo,Proteína Best Whey Sabor Vainilla Tarro x 924 gr
+whey protein vainilla 2 lb,hibrida,5,1295,1,Farmatodo,WHEY ARMY X 2 LIBRAS VAINILLA IRLANDESA  VITANAS  BOLSA  x 908 GRAMOS
+bebida hidratante,bm25,1,1466,1,Farmatodo,Bebida Isotónica Enervit Tarro x 420 gr
+bebida hidratante,bm25,2,1914,1,Locatel,Bebida Hidratante Gatorade Tropical X 500Ml
+bebida hidratante,bm25,3,2122,1,Locatel,Bebida Hidrat. Maracuya X500Ml Gatorade
+bebida hidratante,bm25,4,2123,1,Locatel,Bebida Hidratante Hidralyte Maracuyá X 640ml
+bebida hidratante,bm25,5,2126,1,Locatel,Bebida Hidratante Hidralyte Uva X 640ml
+bebida hidratante,hibrida,1,1466,1,Farmatodo,Bebida Isotónica Enervit Tarro x 420 gr
+bebida hidratante,hibrida,2,2126,1,Locatel,Bebida Hidratante Hidralyte Uva X 640ml
+bebida hidratante,hibrida,3,1923,1,Locatel,Bebida Hidratante Energizante Mumu Limón Coco Sobre X 30
+bebida hidratante,hibrida,4,2124,1,Locatel,Bebida Hidratante Hidralyte Fresa Kiwi X 640ml
+bebida hidratante,hibrida,5,2119,1,Locatel,Bebida Hidratante Suerox Sabor Uva X 630ml
+proteina going chocolate 600 g,bm25,1,1191,1,Exito,Proteína vegana GOING chocolate (600  gr)
+proteina going chocolate 600 g,bm25,2,2019,1,Locatel,Proteina Going Sabor Chocolate X 600G
+proteina going chocolate 600 g,bm25,3,1424,0,Farmatodo,Barra de Proteína Going Chocolate x 60 gr
+proteina going chocolate 600 g,bm25,4,1648,1,Farmatodo,Proteína Going Sabor Chocolate Frasco x 600 gr
+proteina going chocolate 600 g,bm25,5,1857,0,Locatel,Proteina Going Sabor Vainilla X 600G
+proteina going chocolate 600 g,hibrida,1,2019,1,Locatel,Proteina Going Sabor Chocolate X 600G
+proteina going chocolate 600 g,hibrida,2,1191,1,Exito,Proteína vegana GOING chocolate (600  gr)
+proteina going chocolate 600 g,hibrida,3,1648,1,Farmatodo,Proteína Going Sabor Chocolate Frasco x 600 gr
+proteina going chocolate 600 g,hibrida,4,1280,0,Farmatodo,Proteína Going Sboor Chocolate Sobre x 30 gr
+proteina going chocolate 600 g,hibrida,5,1424,0,Farmatodo,Barra de Proteína Going Chocolate x 60 gr
+proteina de arveja chocolate,bm25,1,1813,1,Locatel,Proteina Herbivore Arveja Chocolate X 907G
+proteina de arveja chocolate,bm25,2,2012,0,Locatel,Barra Proteina Zubu Arveja Chocolate Y Coco X 60g
+proteina de arveja chocolate,bm25,3,2090,0,Locatel,Barra Proteina Zubu Arveja Banano Y Cacao X 60g
+proteina de arveja chocolate,bm25,4,1896,0,Locatel,Proteína Herbivore Arveja Caramelo X 907g
+proteina de arveja chocolate,bm25,5,1814,0,Locatel,Proteina Herbivore Arveja Vainilla X 907G
+proteina de arveja chocolate,hibrida,1,1813,1,Locatel,Proteina Herbivore Arveja Chocolate X 907G
+proteina de arveja chocolate,hibrida,2,2019,1,Locatel,Proteina Going Sabor Chocolate X 600G
+proteina de arveja chocolate,hibrida,3,1280,1,Farmatodo,Proteína Going Sboor Chocolate Sobre x 30 gr
+proteina de arveja chocolate,hibrida,4,1191,1,Exito,Proteína vegana GOING chocolate (600  gr)
+proteina de arveja chocolate,hibrida,5,2012,0,Locatel,Barra Proteina Zubu Arveja Chocolate Y Coco X 60g
+proteina sin sabor,bm25,1,1764,1,Locatel,Proteina Herbivore Arveja Naked X 907G
+proteina sin sabor,bm25,2,601,0,Exito,Creatina Xplosion 300G Elitemax Sin Sabor
+proteina sin sabor,bm25,3,1926,1,Locatel,Proteína Vitanas Whey Elite Sin Sabor X 908g
+proteina sin sabor,bm25,4,1328,0,Farmatodo,Creatina Monohidratada Sin Sabor Farmatodo x 150gr
+proteina sin sabor,bm25,5,535,1,Exito,Proteina Vegana Aislada Herbivore 2Lbs Naked Sin Sabor
+proteina sin sabor,hibrida,1,1926,1,Locatel,Proteína Vitanas Whey Elite Sin Sabor X 908g
+proteina sin sabor,hibrida,2,2467,1,Locatel,Proteína Munsa Vegana Sabor Natural X 240g
+proteina sin sabor,hibrida,3,1326,1,Farmatodo,Proteina Isolate Sin Sabor SASCHA FITNESS Tarro x 1
+proteina sin sabor,hibrida,4,535,1,Exito,Proteina Vegana Aislada Herbivore 2Lbs Naked Sin Sabor
+proteina sin sabor,hibrida,5,1293,1,Farmatodo,WHEY ELITE X 2 LIBRAS SIN SABOR  VITANAS  BOLSA x 908 GR 
+barra proteina x 12,bm25,1,1442,1,Farmatodo,Barra Proteína y Pistacho 50g x 12 WARP Barra 50G  x 12
+barra proteina x 12,bm25,2,1443,1,Farmatodo,Barra Proteína Chocolate 50g x 12 WARP Barra 50g x 12UND
+barra proteina x 12,bm25,3,1530,1,Farmatodo,Fit Bar Chocolate 720 g  Barra de proteina + Snack NUTRAMERICANPHARMA Caja x Caja X 12 Barras C/U 60 g 1.58 Lb (720g)
+barra proteina x 12,bm25,4,1531,1,Farmatodo,Fit Bar Coco 720 g Barra de proteina + Snack NUTRAMERICANPHARMA Caja x Caja X 12 Barras C/U 60 g 1.58 Lb (720g)
+barra proteina x 12,bm25,5,1427,0,Farmatodo,Barra De Proteína Quest Arandano x 60 gr
+barra proteina x 12,hibrida,1,1442,1,Farmatodo,Barra Proteína y Pistacho 50g x 12 WARP Barra 50G  x 12
+barra proteina x 12,hibrida,2,1443,1,Farmatodo,Barra Proteína Chocolate 50g x 12 WARP Barra 50g x 12UND
+barra proteina x 12,hibrida,3,1531,1,Farmatodo,Fit Bar Coco 720 g Barra de proteina + Snack NUTRAMERICANPHARMA Caja x Caja X 12 Barras C/U 60 g 1.58 Lb (720g)
+barra proteina x 12,hibrida,4,1530,1,Farmatodo,Fit Bar Chocolate 720 g  Barra de proteina + Snack NUTRAMERICANPHARMA Caja x Caja X 12 Barras C/U 60 g 1.58 Lb (720g)
+barra proteina x 12,hibrida,5,1207,1,Exito,Barra de Proteina FIT BAR Coco Caja X 12 und 60 g (720 g)
