@@ -14,7 +14,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import silhouette_score
 from sklearn.cluster import KMeans
 
-VERSION='1.0'
+VERSION='1.1'
 SEMILLA=2026
 STOPWORDS={'el','la','los','las','un','una','unos','unas','de','del','y','en','al','se','su','sus','es','son','por'}
 MARCAS_BASE={'glucoquick':['glucoquick','glucoquic','gluco','reactucoquic','diabetrics'],
@@ -33,6 +33,8 @@ SINONIMOS={'tensiom':'tensiometro','tensiometros':'tensiometro','termometros':'t
 'react':'reactivas','unds':'unidades','uds':'unidades','und':'unidades','uni':'unidades',
 'esteril':'esteriles','pag':'pague','llev':'lleve','g30a':'g30','fexible':'flexible',
 'glucometalla':'glucometria','inflarojo':'infrarrojo','inflarrojo':'infrarrojo'}
+VARIANTES=['negro','blanco','azul','verde','pato','oso','leon','vaca','infantil','pediatrico','adulto','flexible','rigida','muneca','brazo','bluetooth','sin azucar','con fragancia','para bebe']
+CONSULTAS_CALIBRACION=['protector solar','shampoo anticaspa','panales etapa 3','vitamina c 500 mg','crema dental','acetaminofen 500','toallas higienicas','alcohol antiseptico']
 
 
 def texto_plano(texto):
@@ -122,7 +124,7 @@ def extraer_atributos(texto,marcas=None,titulo=None):
     else:tipo=None
     tiene_tiras=bool(re.search(r'tiras?|tirillas?|reactucoquic',t))
     tiene_lancetas='lanceta' in t
-    tiene_medidor=bool(re.search(r'glucometro|medidor',t)) and (bool(re.search(r'\+|kit|oferta|gratis',bruto.lower())) or tiene_lancetas)
+    tiene_medidor=bool(re.search(r'glucometro|medidor',t)) and (bool(re.search(r'\+|kit|oferta|gratis',(titulo if titulo is not None else bruto).lower())) or tiene_lancetas)
     if tiene_tiras and (tiene_lancetas or tiene_medidor):tipo='kit'
     if 'kit' in t and (tipo in ('glucometro','tiras') or 'glucometria' in t):tipo='kit'
     cantidad=None;unidad=None;paquetes=1;componentes={}
@@ -153,7 +155,7 @@ def extraer_atributos(texto,marcas=None,titulo=None):
         if 'mediclas' in t and not componentes:componentes['medidor']=1
         cantidad=1.;unidad='unidad';paquetes=1
     variantes=[]
-    for p in ['negro','blanco','azul','verde','pato','oso','leon','vaca','infantil','pediatrico','adulto','flexible','rigida','muneca','brazo','bluetooth','sin azucar','con fragancia','para bebe']:
+    for p in VARIANTES:
         if re.search(r'\b'+p+r'\b',t):variantes.append(p)
     modelos=re.findall(r'\b(?:hem|mc|bp|hk|as|mt|bm|fs|ja|lt|gmdpx|yd|yt|runi)[ -]?\d+[a-z0-9 -]*',normalizar(titulo or texto))
     modelos=[re.match(r'[a-z]+\s*\d+\s*[a-z]*(?:\s*\d+)?',m)[0].replace(' ','') for m in modelos]
@@ -204,12 +206,35 @@ def puntajes(consulta,estrategia,vectorizadores,matrices):
     return salida
 
 
+def sin_numeros(consulta):
+    return ' '.join(t for t in tokens(consulta) if len(t)>1 and not any(c.isdigit() for c in t))
+
+
+def calibrar_minimos(vectorizadores,matrices,consultas=CONSULTAS_CALIBRACION):
+    return {e:round(float(np.ceil(max(puntajes(sin_numeros(q),e,vectorizadores,matrices).max() for q in consultas)*100))/100+.01,2) for e in vectorizadores}
+
+
 def ranking(consulta,estrategia,vectorizadores,matrices,ids,limite=10,permitidos=None,minimo=.08):
-    if not consulta.strip():return []
+    texto_consulta=sin_numeros(consulta)
+    if not texto_consulta:return []
     scores=puntajes(consulta,estrategia,vectorizadores,matrices)
+    apoyo=puntajes(texto_consulta,estrategia,vectorizadores,matrices)
     permitidos=set(ids) if permitidos is None else set(permitidos)
-    orden=sorted(((int(a),float(s)) for a,s in zip(ids,scores) if int(a) in permitidos and s>=minimo),key=lambda x:(-x[1],x[0]))
+    orden=sorted(((int(a),float(s)) for a,s,b in zip(ids,scores,apoyo) if int(a) in permitidos and b>=minimo),key=lambda x:(-x[1],x[0]))
     return [dict(anuncio_id=a,puntaje=s,posicion=i+1) for i,(a,s) in enumerate(orden[:limite])]
+
+
+def componentes_compatibles(a,b):
+    ca=json.loads(a or '{}');cb=json.loads(b or '{}')
+    if set(ca)!=set(cb):return False
+    return all(ca[k] is None or cb[k] is None or ca[k]==cb[k] for k in ca)
+
+
+def variantes_compatibles(a,b):
+    va=set(a.split(' | '))-{''};vb=set(b.split(' | '))-{''}
+    if {v for v in va if v in VARIANTES}!={v for v in vb if v in VARIANTES}:return False
+    ma=va-set(VARIANTES);mb=vb-set(VARIANTES)
+    return not ma or not mb or ma==mb
 
 
 def compatibles(a,b):
@@ -217,11 +242,8 @@ def compatibles(a,b):
         if not a.get(campo) or a.get(campo)!=b.get(campo):return False
     for campo in ['contenido','contenido_total','n_unidades']:
         if a.get(campo) is None or b.get(campo) is None or a[campo]!=b[campo]:return False
-    if a.get('tipo')=='kit' and (not json.loads(a['componentes']) or None in json.loads(a['componentes']).values()):return False
-    if a.get('componentes','{}')!=b.get('componentes','{}'):return False
-    va=set(a.get('variante','').split(' | '))-{''};vb=set(b.get('variante','').split(' | '))-{''}
-    if va!=vb:return False
-    return True
+    if a.get('tipo')=='kit' and not json.loads(a.get('componentes') or '{}'):return False
+    return componentes_compatibles(a.get('componentes'),b.get('componentes')) and variantes_compatibles(a.get('variante',''),b.get('variante',''))
 
 
 def proponer_pares(corpus,atributos,matriz,umbral=.20):
@@ -236,16 +258,21 @@ def proponer_pares(corpus,atributos,matriz,umbral=.20):
     return salida
 
 
-def agrupar(matriz,vectorizador,ks=range(3,9)):
-    evaluados=[];elegido=None;mejor=-2
+def agrupar(matriz,vectorizador,ks=range(3,16),fraccion_minima=.05):
+    tamano_minimo=int(np.ceil(fraccion_minima*matriz.shape[0]))
+    evaluados=[];modelos={}
     for k in ks:
         if k>=matriz.shape[0]:continue
         modelo=KMeans(n_clusters=k,random_state=SEMILLA,n_init=20,max_iter=300)
         grupos=modelo.fit_predict(matriz)
-        sil=float(silhouette_score(matriz,grupos,metric='cosine'))
-        evaluados.append(dict(k=k,silueta=sil,inercia=float(modelo.inertia_)))
-        if sil>mejor:mejor=sil;elegido=(modelo,grupos)
-    modelo,grupos=elegido
+        menor=int(np.bincount(grupos).min())
+        evaluados.append(dict(k=k,silueta=float(silhouette_score(matriz,grupos,metric='cosine')),inercia=float(modelo.inertia_),
+            grupo_menor=menor,cumple_tamano=menor>=tamano_minimo))
+        modelos[k]=(modelo,grupos)
+    validos=[e for e in evaluados if e['cumple_tamano']] or evaluados
+    elegido=max(validos,key=lambda e:e['silueta'])['k']
+    for e in evaluados:e['elegido']=e['k']==elegido
+    modelo,grupos=modelos[elegido]
     vocab=vectorizador.get_feature_names_out()
     terminos={i:[str(vocab[j]) for j in centro.argsort()[-10:][::-1]] for i,centro in enumerate(modelo.cluster_centers_)}
     return modelo,grupos,terminos,evaluados

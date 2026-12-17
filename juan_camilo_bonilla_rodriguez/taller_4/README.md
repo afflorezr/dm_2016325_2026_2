@@ -1,5 +1,7 @@
 # Buscar y comparar equipos de salud en Colombia
 
+**Aplicación publicada:** ENLACE_APP
+
 El catálogo reúne 140 anuncios de Habib, Farmaprime y Farmaweb. Se pueden buscar termómetros, tensiómetros, glucómetros, tiras reactivas, lancetas y oxímetros por el nombre con que uno los conoce, consultar el historial de precios o calcular el costo de una canasta.
 
 ## Ejecutar la aplicación
@@ -46,7 +48,10 @@ Cada comando muestra el anuncio original y guarda cada respuesta antes de pasar 
 ## Qué se encuentra en el catálogo
 
 1. El 17 de noviembre de 2026, el oxímetro Bioprotec Inplasco costaba 86 700 COP en Farmaweb, 91 400 en Habib y 91 700 en Farmaprime. La diferencia máxima era de 5 000 COP antes del envío. La búsqueda «oximetro bioprotec inplasco» permite ver las tres ofertas.
-2. Escribir «glucoquick 50» también devuelve lancetas y kits. Con la estrategia de caracteres, el primer resultado es incluso un tensiómetro de la misma marca. Incluir «tiras» ayuda a expresar qué artículo se busca; el contenido y los accesorios se ven en el anuncio.
+2. El buscador falla cuando la consulta no dice qué tipo de artículo se busca. Escribir «glucoquick 50» también devuelve lancetas y kits, y con la estrategia de caracteres el primer resultado es incluso un tensiómetro de la misma marca. Las dos estrategias empatan en las consultas de evaluación (Precision@5 de 0,60 y MRR@5 de 0,79), pero fallan en consultas distintas: palabras no encuentra la caja de 50 tiras, y caracteres no encuentra la promoción de 3 cajas cuando se escribe «tiras glucoquick 150».
 3. El grupo de oxímetros de pulso contiene ocho anuncios, repartidos entre los tres comercios. Los tres anuncios Bioprotec aparecen juntos aunque Farmaprime publique el suyo en la sección general de ortopedia. La página **Temas del catálogo** permite explorar el reparto y los precios.
+
+4. El emparejamiento automático, con umbral 0,30, recupera los 24 pares del Taller 1 (recall 1,0, F1 0,957) y agrega 17 productos validados en al menos dos comercios, 2 de ellos en los tres: el oxímetro Bioprotec Inplasco y el termómetro Digital Kids Supreme. Los errores que quedan son tensiómetros Microlife con modelos distintos (BPA2, BP A2 Basic y BP 3AQ1-1P).
+5. La canasta ampliada cambia el comercio más barato. Con las 8 presentaciones del Taller 1, Habib es el más económico (734 700 COP). Al agregar los dos productos nuevos, Habib no tiene total porque ambos están agotados en su tienda, y Farmaweb pasa a ser el más barato (859 100 COP frente a 861 400 en Farmaprime). La página **Mi canasta** permite comprobarlo con la ejecución del 17 de noviembre.
 
 Los precios corresponden a la última captura disponible del 17 de noviembre, ejecución `2026-11-17T065026871905`. Las canastas usan la fecha elegida y requieren existencias de todas las presentaciones.

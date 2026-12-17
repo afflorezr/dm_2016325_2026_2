@@ -18,7 +18,7 @@ import revision
 from codigo.config import ROOT,DB_PATH,ahora_iso
 
 UMBRALES=[.10,.15,.20,.25,.30,.35,.40,.50,.60,.70,.80,.90]
-UMBRAL=.25
+UMBRAL=.30
 CONSULTAS=[
  ('oximetro bioprotec inplasco','literal','Oxímetro Bioprotec Inplasco; cualquier comercio; otro oxímetro no es relevante.'),
  ('tensiom de muneca','abreviatura','Tensiómetro de muñeca; los equipos de brazo no son relevantes.'),
@@ -100,12 +100,15 @@ def reconstruir(ruta=DB_PATH,modelos=None,carpeta=None):
     for r in propuestos:
         if r['puntaje']<UMBRAL:continue
         par=(r['anuncio_a'],r['anuncio_b']);j=juicios.get(par)
-        r.update(estado='validada' if j and int(j.equivalente)==1 else 'rechazada' if j else 'propuesta',motivo=j.motivo if j else 'Requiere revisión de identidad')
+        if par in conocidos:r.update(estado='validada',motivo='Coincide con la correspondencia manual del Taller 1')
+        else:r.update(estado='validada' if j and int(j.equivalente)==1 else 'rechazada' if j else 'propuesta',motivo=j.motivo if j else 'Requiere revisión de identidad')
         pares.append(r)
+    firma=texto.huella(corpus)
     nombres={k:' / '.join(terminos[k][:3]) for k in terminos}
     archivo_nombres=carpeta/'nombres_grupos.json'
-    if archivo_nombres.exists() and texto.huella(corpus)=='3130794f283e25c75d59f3ffdc1c4a5040ad5e5a9dd26cdea61e6ba2a293b7b1':nombres.update({int(k):v for k,v in json.loads(archivo_nombres.read_text()).items()})
-    firma=texto.huella(corpus)
+    if archivo_nombres.exists():
+        guardados=json.loads(archivo_nombres.read_text())
+        if guardados.get('huella')==firma and guardados.get('k')==len(terminos):nombres.update({int(k):v for k,v in guardados['nombres'].items()})
     with db.conexion(ruta) as con:
         for tabla in ['corpus_texto','atributos_texto','grupos_texto','emparejamientos_auto','grupos_auto_validos']:con.execute('DELETE FROM '+tabla)
         for i,r in enumerate(corpus):
@@ -124,7 +127,8 @@ def reconstruir(ruta=DB_PATH,modelos=None,carpeta=None):
                 con.executemany('INSERT INTO grupos_auto_validos VALUES(?,?,?)',[(min(grupo),a,titulos[min(grupo)]) for a in grupo])
         con.commit()
     archivo_tmp=modelos/'indice.tmp'
-    objeto=dict(vectorizadores=vectorizadores,matrices=matrices,ids=d.anuncio_id.astype(int).tolist(),marcas=marcas,
+    minimos=texto.calibrar_minimos(vectorizadores,matrices)
+    objeto=dict(vectorizadores=vectorizadores,matrices=matrices,ids=d.anuncio_id.astype(int).tolist(),marcas=marcas,minimos=minimos,
       vocabulario=sorted(set(t for doc in documentos for t in doc.split())),huella=firma,version=texto.VERSION,umbral=UMBRAL)
     joblib.dump(objeto,archivo_tmp,compress=3);os.replace(archivo_tmp,modelos/'indice.joblib')
     medidas=[]
@@ -142,12 +146,12 @@ def reconstruir(ruta=DB_PATH,modelos=None,carpeta=None):
     for q,tipo,criterio in CONSULTAS:
         corregida,cambios=texto.corregir_consulta(q,objeto['vocabulario'],marcas)
         for estrategia in vectorizadores:
-            t0=time.perf_counter();resultado=texto.ranking(corregida,estrategia,vectorizadores,matrices,objeto['ids'],limite=5)
+            t0=time.perf_counter();resultado=texto.ranking(corregida,estrategia,vectorizadores,matrices,objeto['ids'],limite=5,minimo=minimos[estrategia])
             milis=(time.perf_counter()-t0)*1000
             for r in resultado:top.append(dict(consulta=q,estrategia=estrategia,posicion=r['posicion'],anuncio_id=r['anuncio_id'],puntaje=r['puntaje'],consulta_corregida=corregida,milisegundos=milis))
     pd.DataFrame(top).to_csv(modelos/'resultados_evaluacion.csv',index=False)
     revision.preparar_listas(carpeta,pd.DataFrame(top),pares,conocidos,d)
-    resumen=dict(huella=firma,anuncios=len(d),version=texto.VERSION,umbral=UMBRAL,grupos=len(terminos),segundos=time.perf_counter()-inicio,fecha=ahora_iso())
+    resumen=dict(huella=firma,anuncios=len(d),version=texto.VERSION,umbral=UMBRAL,grupos=len(terminos),minimos=minimos,segundos=time.perf_counter()-inicio,fecha=ahora_iso())
     with db.conexion(ruta) as con:
         con.execute('INSERT OR REPLACE INTO ejecuciones_texto VALUES(?,?,?,?,?,?)',(texto.VERSION,firma,resumen['fecha'],len(d),UMBRAL,json.dumps(resumen)));con.commit()
     (modelos/'resumen.json').write_text(json.dumps(resumen,indent=2))

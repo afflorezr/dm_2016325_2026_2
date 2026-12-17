@@ -8335,7 +8335,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9ae628bf">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8d50aa0d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8343,6 +8343,7 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>El primer índice utiliza términos y pares de palabras con al menos una aparición. El segundo utiliza fragmentos de tres a cinco caracteres dentro de cada palabra, presentes en al menos dos documentos. Los límites de 12 000 y 20 000 características mantienen acotada la memoria cuando crezca el catálogo. La medida de similitud es el coseno. Las dos matrices son dispersas; para una consulta solo necesitamos un puntaje por anuncio. Los fragmentos de caracteres toleran mejor algunas diferencias de escritura, pero también pueden acercar «tensiómetro» y «termómetro».</p>
 <p>Antes de consultar, probamos una corrección de distancia de edición de uno para palabras de cuatro a seis letras y de dos para palabras más largas. Solo cambiamos una palabra si hay un único candidato más cercano. Dejamos intactos números, marcas, abreviaturas conocidas y palabras del vocabulario. El comprador puede conservar la consulta original.</p>
+<p>Un anuncio solo entra en el ranking si la parte textual de la consulta, sin números ni letras sueltas, alcanza un puntaje mínimo. Los números siguen contando para ordenar, porque definen la presentación, pero por sí solos no vuelven relevante un anuncio: «acetaminofén 500» coincidía con el pulsioxímetro «Gmdpx-500D» solo por el número. El mínimo de cada estrategia se calibra con ocho consultas fuera de la categoría, distintas de las de la evaluación (protector solar, champú anticaspa, pañales, vitamina C, crema dental, acetaminofén, toallas higiénicas y alcohol antiséptico). Se toma el mayor puntaje que obtienen y se le suma 0,01. El resultado es 0,01 para palabras, porque ninguna de esas consultas comparte una palabra con el corpus, y 0,21 para caracteres, porque «protector» comparte fragmentos con «Bioprotec».</p>
 </div>
 </div>
 </div>
@@ -8411,25 +8412,25 @@ a.anchor-link {
 <tbody>
 <tr>
 <th>caracteres</th>
-<td>8.0</td>
-<td>1.112991</td>
-<td>0.232901</td>
-<td>0.940533</td>
-<td>0.984667</td>
-<td>1.053838</td>
-<td>1.097874</td>
-<td>1.666229</td>
+<td>7.0</td>
+<td>4.248923</td>
+<td>0.166070</td>
+<td>3.965325</td>
+<td>4.186052</td>
+<td>4.243853</td>
+<td>4.351667</td>
+<td>4.457848</td>
 </tr>
 <tr>
 <th>palabras</th>
 <td>8.0</td>
-<td>1.072417</td>
-<td>0.216204</td>
-<td>0.887552</td>
-<td>0.932978</td>
-<td>0.964584</td>
-<td>1.162238</td>
-<td>1.491517</td>
+<td>3.768997</td>
+<td>0.237148</td>
+<td>3.537656</td>
+<td>3.624478</td>
+<td>3.696805</td>
+<td>3.847556</td>
+<td>4.262406</td>
 </tr>
 </tbody>
 </table>
@@ -8557,20 +8558,13 @@ a.anchor-link {
 </tr>
 <tr>
 <th>13</th>
-<td>prueba de embarazo</td>
-<td>caracteres</td>
-<td>prueba embarazo</td>
-<td>Tiras Glucometrícas 50 Unidades + Glucómetro G...</td>
-</tr>
-<tr>
-<th>14</th>
 <td>glucoquick 50</td>
 <td>palabras</td>
 <td>glucoquick 50</td>
 <td>Tiras Reactivas Glucoquick 50 Unidades Gratis ...</td>
 </tr>
 <tr>
-<th>15</th>
+<th>14</th>
 <td>glucoquick 50</td>
 <td>caracteres</td>
 <td>glucoquick 50</td>
@@ -8584,17 +8578,18 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8292b2c6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c2268a8b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Para «glucoquick 50» buscamos tiras de 50 sin accesorios. El método de palabras sitúa primero una oferta de tiras con lancetas. El de caracteres trae primero un tensiómetro de la misma marca. Compartir el nombre comercial da una similitud alta incluso cuando el comprador necesita otro tipo de artículo. Un resultado por debajo de 0,08 se omite en la aplicación y en la evaluación. Una posición vacía aporta cero al numerador de Precision@5.</p>
+<p>Para «glucoquick 50» buscamos tiras de 50 sin accesorios. El método de palabras sitúa primero una oferta de tiras con lancetas. El de caracteres trae primero un tensiómetro de la misma marca. Compartir el nombre comercial da una similitud alta incluso cuando el comprador necesita otro tipo de artículo.</p>
+<p>Con la consulta fuera de categoría, «prueba de embarazo», la estrategia de caracteres no devuelve ningún anuncio, que es la respuesta correcta. La de palabras devuelve dos kits de glucometría porque sus descripciones mencionan una «prueba» de glucosa. Como esa consulta no tiene anuncios relevantes, Precision@5 y MRR@5 no están definidas para ella: se reporta aparte y no entra en los promedios.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a0056c2f">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=91512318">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8603,16 +8598,18 @@ a.anchor-link {
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">etiquetas</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'evaluacion_consultas.csv'</span><span class="p">)</span>
+<span class="n">consultas</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'evaluacion/consultas.csv'</span><span class="p">)</span>
 <span class="n">claves</span><span class="o">=</span><span class="p">[</span><span class="s1">'consulta'</span><span class="p">,</span><span class="s1">'estrategia'</span><span class="p">,</span><span class="s1">'posicion'</span><span class="p">,</span><span class="s1">'anuncio_id'</span><span class="p">]</span>
 <span class="n">revision</span><span class="o">=</span><span class="n">resultados</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">etiquetas</span><span class="p">,</span><span class="n">on</span><span class="o">=</span><span class="n">claves</span><span class="p">,</span><span class="n">how</span><span class="o">=</span><span class="s1">'left'</span><span class="p">,</span><span class="n">validate</span><span class="o">=</span><span class="s1">'one_to_one'</span><span class="p">)</span>
-<span class="k">if</span> <span class="n">revision</span><span class="o">.</span><span class="n">relevante</span><span class="o">.</span><span class="n">isin</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
-    <span class="n">medidas</span><span class="o">=</span><span class="n">texto</span><span class="o">.</span><span class="n">metricas_busqueda</span><span class="p">(</span><span class="n">revision</span><span class="p">)</span>
-    <span class="n">combinaciones</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_product</span><span class="p">([</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'evaluacion/consultas.csv'</span><span class="p">)</span><span class="o">.</span><span class="n">consulta</span><span class="p">,[</span><span class="s1">'palabras'</span><span class="p">,</span><span class="s1">'caracteres'</span><span class="p">]],</span><span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'consulta'</span><span class="p">,</span><span class="s1">'estrategia'</span><span class="p">])</span>
-    <span class="n">medidas</span><span class="o">=</span><span class="n">medidas</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s1">'consulta'</span><span class="p">,</span><span class="s1">'estrategia'</span><span class="p">])</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">combinaciones</span><span class="p">,</span><span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">display</span><span class="p">(</span><span class="n">medidas</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
-    <span class="n">display</span><span class="p">(</span><span class="n">medidas</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="s1">'estrategia'</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
-<span class="k">else</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">revision</span><span class="o">.</span><span class="n">relevante</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s1"> de </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">revision</span><span class="p">)</span><span class="si">}</span><span class="s1"> resultados tienen juicio de relevancia.'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">revision</span><span class="o">.</span><span class="n">relevante</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s1"> de </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">revision</span><span class="p">)</span><span class="si">}</span><span class="s1"> resultados tienen juicio de relevancia.'</span><span class="p">)</span>
+<span class="n">medidas</span><span class="o">=</span><span class="n">texto</span><span class="o">.</span><span class="n">metricas_busqueda</span><span class="p">(</span><span class="n">revision</span><span class="p">)</span>
+<span class="n">combinaciones</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_product</span><span class="p">([</span><span class="n">consultas</span><span class="o">.</span><span class="n">consulta</span><span class="p">,[</span><span class="s1">'palabras'</span><span class="p">,</span><span class="s1">'caracteres'</span><span class="p">]],</span><span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="s1">'consulta'</span><span class="p">,</span><span class="s1">'estrategia'</span><span class="p">])</span>
+<span class="n">medidas</span><span class="o">=</span><span class="n">medidas</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s1">'consulta'</span><span class="p">,</span><span class="s1">'estrategia'</span><span class="p">])</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">combinaciones</span><span class="p">,</span><span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">dentro</span><span class="o">=</span><span class="n">consultas</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"tipo!='fuera'"</span><span class="p">)</span><span class="o">.</span><span class="n">consulta</span>
+<span class="n">display</span><span class="p">(</span><span class="n">medidas</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">dentro</span><span class="p">]</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+<span class="n">display</span><span class="p">(</span><span class="n">medidas</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">dentro</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="s1">'estrategia'</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="n">fuera</span><span class="o">=</span><span class="n">consultas</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"tipo=='fuera'"</span><span class="p">)</span><span class="o">.</span><span class="n">consulta</span>
+<span class="n">display</span><span class="p">(</span><span class="n">revision</span><span class="p">[</span><span class="n">revision</span><span class="o">.</span><span class="n">consulta</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">fuera</span><span class="p">)]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s1">'estrategia'</span><span class="p">)</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">resultados</span><span class="o">=</span><span class="p">(</span><span class="s1">'anuncio_id'</span><span class="p">,</span><span class="s1">'size'</span><span class="p">),</span><span class="n">relevantes</span><span class="o">=</span><span class="p">(</span><span class="s1">'relevante'</span><span class="p">,</span><span class="s1">'sum'</span><span class="p">)))</span>
 </pre></div>
 </div>
 </div>
@@ -8625,20 +8622,219 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>0 de 75 resultados tienen juicio de relevancia.
+<pre>72 de 72 resultados tienen juicio de relevancia.
 </pre>
 </div>
 </div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead tr th {
+        text-align: left;
+    }
+
+    .dataframe thead tr:last-of-type th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr>
+<th></th>
+<th colspan="2" halign="left">precision_5</th>
+<th colspan="2" halign="left">mrr_5</th>
+</tr>
+<tr>
+<th>estrategia</th>
+<th>caracteres</th>
+<th>palabras</th>
+<th>caracteres</th>
+<th>palabras</th>
+</tr>
+<tr>
+<th>consulta</th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>oximetro bioprotec inplasco</th>
+<td>0.6</td>
+<td>0.6</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<th>tensiom de muneca</th>
+<td>1.0</td>
+<td>1.0</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<th>tensiomtero digital</th>
+<td>1.0</td>
+<td>1.0</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<th>tiras glucoquick 150</th>
+<td>0.0</td>
+<td>0.2</td>
+<td>0.0</td>
+<td>0.5</td>
+</tr>
+<tr>
+<th>termometro</th>
+<td>1.0</td>
+<td>1.0</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<th>termometro infantil pato icom</th>
+<td>0.4</td>
+<td>0.4</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<th>glucoquick 50</th>
+<td>0.2</td>
+<td>0.0</td>
+<td>0.5</td>
+<td>0.0</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b200ef42">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>precision_5</th>
+<th>mrr_5</th>
+</tr>
+<tr>
+<th>estrategia</th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>caracteres</th>
+<td>0.6</td>
+<td>0.786</td>
+</tr>
+<tr>
+<th>palabras</th>
+<td>0.6</td>
+<td>0.786</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>resultados</th>
+<th>relevantes</th>
+</tr>
+<tr>
+<th>estrategia</th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>palabras</th>
+<td>2</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8c5b795d">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>Las marcas de relevancia se hicieron con el criterio escrito de <code>evaluacion/consultas.csv</code>, definido antes de ver los resultados. Cada resultado se revisó fila por fila contra ese criterio; el único caso dudoso fue el anuncio 236 en «glucoquick 50» («Pague 2 Lleve 3»). Se marcó no relevante: son tres cajas de 50, es decir, la presentación de 150 tiras, y así quedó coherente con «tiras glucoquick 150», donde la promoción equivalente de Habib sí cuenta.</p>
+<p>Dentro de la categoría, las dos estrategias empatan: Precision@5 media de 0,60 y MRR@5 de 0,79. El promedio esconde que cada una falla en una consulta distinta. En «tiras glucoquick 150» palabras encuentra la promoción «G30 X50 Pague 2 Lleve 3» en la posición 2 y caracteres no encuentra ninguna relevante: el 150 que escribe el comprador no aparece en ningún anuncio, porque las tiendas publican «x50 pague 2 lleve 3». El total solo existe en el atributo extraído (<code>contenido_total</code> = 150), y una representación léxica no puede verlo. En «glucoquick 50» ocurre lo contrario: palabras no encuentra ninguna relevante, porque «glucoquick» y «50» también describen las lancetas de 50 y los kits con lancetas de regalo, mientras que caracteres encuentra la caja «G30 X 50Unidades» en la posición 2. Ninguna de las dos representaciones distingue tiras de lancetas cuando la consulta no nombra el tipo de producto. Una estrategia híbrida que use el tipo y el contenido total extraídos corregiría los dos casos.</p>
+<p>En dos consultas el techo de Precision@5 es menor que 1: solo hay 3 oxímetros Bioprotec y 2 termómetros Icom con figura de pato, así que 0,6 y 0,4 son el máximo posible, y ambas estrategias lo alcanzan con el primer resultado relevante en la posición 1. Caracteres tolera mejor las abreviaturas, pero acerca marcas compartidas: en «glucoquick 50» pone primero un tensiómetro Glucoquick.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e5b6c6a3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Atributos-y-equivalencias">Atributos y equivalencias<a class="anchor-link" href="#Atributos-y-equivalencias">¶</a></h2><p>Buscamos las marcas presentes en el corpus y sus variantes ortográficas. Para una marca desconocida de cinco letras o más se admite una similitud de Levenshtein normalizada de 0,90. Las reglas reconocen gramos, mililitros, unidades, multipaquetes, modelos y variantes de presentación. Una caja con medidor y consumibles cuenta como un kit; su precio unitario se refiere al kit completo. Una tira cuyo contenido se desconoce queda sin precio unitario. La muestra de control incluye los 24 anuncios comparables y diez anuncios adicionales por comercio, elegidos con semilla 2026. Una referencia vacía en una fila revisada significa que el atributo no pudo identificarse.</p>
+<p>La referencia tiene 54 anuncios, los 24 comparables y 30 elegidos al azar entre los no comparables, y se revisó fila por fila contra el título, la descripción y el precio de cada anuncio; los casos dudosos quedan explicados en la columna <code>observacion</code>. La marca se registra como marca comercial, no como el distribuidor que publica la tienda, y los modelos se escriben sin espacios ni guiones.</p>
 </div>
 </div>
 </div>
@@ -8677,21 +8873,330 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>0 de 54 anuncios revisados
+<pre>54 de 54 anuncios revisados
 </pre>
 </div>
 </div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_original</th>
+<th>marca_ref</th>
+<th>marca</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>2</th>
+<td>Hem-6161E Tensiometro Digital de Muñeca</td>
+<td>omron</td>
+<td>fields medical</td>
+</tr>
+<tr>
+<th>3</th>
+<td>Termometro Digital Vick</td>
+<td>vicks</td>
+<td>procter y gamble colombia ltda</td>
+</tr>
+<tr>
+<th>19</th>
+<td>Pulsioximetro Bm 1000 B Estandar</td>
+<td>NaN</td>
+<td>tri health group s a s</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ccc3b35c">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_original</th>
+<th>contenido_ref</th>
+<th>contenido</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_original</th>
+<th>unidad_ref</th>
+<th>unidad</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_original</th>
+<th>n_unidades_ref</th>
+<th>n_unidades</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_original</th>
+<th>contenido_total_ref</th>
+<th>contenido_total</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_original</th>
+<th>variante_ref</th>
+<th>variante</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Tensiometro Digital De Brazo Slim FDBP-A4</td>
+<td>brazo | fdbpa4</td>
+<td>brazo</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Tensiometro Automatico Plus HM BP-1326</td>
+<td>bp1326 | brazo</td>
+<td>bp1326</td>
+</tr>
+<tr>
+<th>5</th>
+<td>Glucometro Advocate Redi-Code</td>
+<td>redicode</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Atributo</th>
+<th>Exactitud</th>
+<th>Errores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>marca</td>
+<td>0.925926</td>
+<td>4</td>
+</tr>
+<tr>
+<th>1</th>
+<td>contenido</td>
+<td>1.000000</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2</th>
+<td>unidad</td>
+<td>1.000000</td>
+<td>0</td>
+</tr>
+<tr>
+<th>3</th>
+<td>n_unidades</td>
+<td>1.000000</td>
+<td>0</td>
+</tr>
+<tr>
+<th>4</th>
+<td>contenido_total</td>
+<td>1.000000</td>
+<td>0</td>
+</tr>
+<tr>
+<th>5</th>
+<td>variante</td>
+<td>0.740741</td>
+<td>14</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a249d4ed">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Para formar pares exigimos comercios distintos e igualdad en marca, tipo, contenido, unidad, número de paquetes, variante y composición. Entre pares compatibles medimos el coseno de caracteres. Un modelo ausente en un título y explícito en el otro puede dejar por fuera un producto idéntico. El EAN y la correspondencia histórica intervienen solo al evaluar. La base contiene 24 pares positivos históricos. El archivo de EAN compartidos documenta cuántos aportan los códigos de barras.</p>
-<p>El corte de 0,25 retiene la misma cantidad de pares históricos que 0,10. A partir de 0,40 ya se pierden pares históricos adicionales. La precisión que aparece en la curva usa únicamente pares con referencia. Hasta revisar los demás, esa cifra no estima la precisión del catálogo completo.</p>
+<p>Con los 54 anuncios revisados, el contenido, la unidad, el número de envases y el contenido total se extraen sin errores (exactitud 1,0): las reglas cubren «x50», «50Unidades», «pague 2 lleve 3» y los kits con consumibles. Los errores se concentran en la marca y la variante.</p>
+<p><strong>Marca (0,93, 4 errores).</strong> Los cuatro tienen la misma causa: cuando la marca comercial no está en la lista de marcas conocidas, el programa usa el campo de marca de la tienda, que en esos anuncios trae al distribuidor o fabricante. Así, «Vick» queda como Procter &amp; Gamble, «Amalgadent» como Inversiones Amalgadent y el pulsioxímetro BM 1000 B como Tri Health Group, aunque su texto no nombra ninguna marca. El caso del HEM-6161E es más difícil: el texto solo da el modelo, que es de Omron, y la tienda publica a su distribuidor, Fields Medical.</p>
+<p><strong>Variante (0,74, 14 errores).</strong> Ocho son códigos de modelo que el patrón no reconoce: FDBP-A4, Redi-Code, Automem-7122, P30 Plus (dos anuncios), A3, BP A2basic y BP 3AQ1-1P, que queda truncado en bp3aq1. Cuatro son erratas o sinónimos fuera del vocabulario: «Fexible», «Punta Flex», «Kids» por infantil y «Basal». Los dos restantes tienen la variante solo en la descripción: el uso en brazo del BP-1326 y el modelo HK-6 del Alfa Safe. La misma debilidad explica los falsos positivos del emparejamiento entre tensiómetros Microlife. Como un modelo solo se exige cuando aparece en los dos anuncios, un modelo no reconocido no bloquea pares correctos, pero deja pasar presentaciones distintas.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fdd7d3f6">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>Para formar pares exigimos comercios distintos e igualdad en marca, tipo, contenido, unidad, número de paquetes, composición y variantes distintivas (figura, edad, sitio de medición, color). Un código de modelo, como G30, se exige solo si aparece en los dos anuncios: muchos comercios lo omiten en el título. Entre pares compatibles medimos el coseno de caracteres. El EAN y la correspondencia histórica intervienen solo al evaluar; la base no tiene EAN compartidos entre comercios, porque solo Farmaprime publica el código.</p>
+<p>La referencia combina los 24 pares positivos del Taller 1 con los 26 pares nuevos propuestos, revisados a mano: 21 equivalentes y 5 rechazados. Escogemos el umbral 0,30, el de mayor F1 (0,957): conserva todos los pares correctos (recall 1,0) y deja fuera el par Mediclas de puntaje 0,29, que comparaba un glucómetro sin contenido con un kit. A partir de 0,35 se pierden pares correctos. Los cuatro falsos positivos que quedan son tensiómetros Microlife: las reglas no reconocen los modelos «BPA2» ni «BP A2 Basic» y no pueden distinguirlos del BP3AQ1-1P. Con el umbral elegido, el método agrega 17 productos validados en al menos dos comercios y 2 en los tres (oxímetro Bioprotec y termómetro Supreme Kids).</p>
 </div>
 </div>
 </div>
@@ -8718,9 +9223,12 @@ a.anchor-link {
 <span class="n">grupos_nuevos</span><span class="o">=</span><span class="n">productos_sin_ambiguedad</span><span class="p">(</span><span class="n">aristas</span><span class="p">,</span><span class="n">corpus</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s1">'anuncio_id'</span><span class="p">)</span><span class="o">.</span><span class="n">comercio</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'Productos nuevos propuestos en al menos dos comercios:'</span><span class="p">,</span><span class="nb">len</span><span class="p">(</span><span class="n">grupos_nuevos</span><span class="p">),</span><span class="s1">'En tres:'</span><span class="p">,</span><span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="o">==</span><span class="mi">3</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">grupos_nuevos</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'Se cuentan componentes sin alternativas dentro de un mismo comercio y con todos los pares presentes.'</span><span class="p">)</span>
+<span class="n">validados</span><span class="o">=</span><span class="n">nuevos</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"estado=='validada'"</span><span class="p">)</span>
+<span class="n">grupos_validados</span><span class="o">=</span><span class="n">productos_sin_ambiguedad</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">validados</span><span class="p">[[</span><span class="s1">'anuncio_a'</span><span class="p">,</span><span class="s1">'anuncio_b'</span><span class="p">]]</span><span class="o">.</span><span class="n">itertuples</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">)),</span><span class="n">corpus</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s1">'anuncio_id'</span><span class="p">)</span><span class="o">.</span><span class="n">comercio</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Productos nuevos validados en al menos dos comercios:'</span><span class="p">,</span><span class="nb">len</span><span class="p">(</span><span class="n">grupos_validados</span><span class="p">),</span><span class="s1">'En tres:'</span><span class="p">,</span><span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="o">==</span><span class="mi">3</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">grupos_validados</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'Grupos confirmados para la canasta:'</span><span class="p">,</span><span class="n">db</span><span class="o">.</span><span class="n">tabla</span><span class="p">(</span><span class="s1">'select count(distinct grupo_id) n from grupos_auto_validos'</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">n</span><span class="p">)</span>
 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">j</span><span class="p">):</span>
-    <span class="n">revisiones</span><span class="o">=</span><span class="n">nuevos</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">j</span><span class="p">,</span><span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="s1">'anuncio_a'</span><span class="p">,</span><span class="s1">'anuncio_b'</span><span class="p">])</span>
+    <span class="n">revisiones</span><span class="o">=</span><span class="n">nuevos</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s1">'motivo'</span><span class="p">])</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">j</span><span class="p">,</span><span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="s1">'anuncio_a'</span><span class="p">,</span><span class="s1">'anuncio_b'</span><span class="p">])</span>
     <span class="nb">print</span><span class="p">(</span><span class="s1">'Precisión estimada sobre propuestas nuevas revisadas:'</span><span class="p">,</span><span class="n">revisiones</span><span class="o">.</span><span class="n">equivalente</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
     <span class="n">display</span><span class="p">(</span><span class="n">revisiones</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s1">'equivalente==0'</span><span class="p">)[[</span><span class="s1">'titulo_a'</span><span class="p">,</span><span class="s1">'titulo_b'</span><span class="p">,</span><span class="s1">'motivo'</span><span class="p">]])</span>
 </pre></div>
@@ -8768,146 +9276,146 @@ a.anchor-link {
 <tr>
 <th>0</th>
 <td>0.10</td>
-<td>11</td>
+<td>45</td>
+<td>5</td>
 <td>0</td>
-<td>13</td>
-<td>1.0</td>
-<td>0.458</td>
-<td>0.629</td>
-<td>32</td>
-<td>21</td>
+<td>0.900</td>
+<td>1.000</td>
+<td>0.947</td>
+<td>50</td>
+<td>0</td>
 </tr>
 <tr>
 <th>1</th>
 <td>0.15</td>
-<td>11</td>
+<td>45</td>
+<td>5</td>
 <td>0</td>
-<td>13</td>
-<td>1.0</td>
-<td>0.458</td>
-<td>0.629</td>
-<td>32</td>
-<td>21</td>
+<td>0.900</td>
+<td>1.000</td>
+<td>0.947</td>
+<td>50</td>
+<td>0</td>
 </tr>
 <tr>
 <th>2</th>
 <td>0.20</td>
-<td>11</td>
+<td>45</td>
+<td>5</td>
 <td>0</td>
-<td>13</td>
-<td>1.0</td>
-<td>0.458</td>
-<td>0.629</td>
-<td>32</td>
-<td>21</td>
+<td>0.900</td>
+<td>1.000</td>
+<td>0.947</td>
+<td>50</td>
+<td>0</td>
 </tr>
 <tr>
 <th>3</th>
 <td>0.25</td>
-<td>11</td>
+<td>45</td>
+<td>5</td>
 <td>0</td>
-<td>13</td>
-<td>1.0</td>
-<td>0.458</td>
-<td>0.629</td>
-<td>32</td>
-<td>21</td>
+<td>0.900</td>
+<td>1.000</td>
+<td>0.947</td>
+<td>50</td>
+<td>0</td>
 </tr>
 <tr>
 <th>4</th>
 <td>0.30</td>
-<td>11</td>
+<td>45</td>
+<td>4</td>
 <td>0</td>
-<td>13</td>
-<td>1.0</td>
-<td>0.458</td>
-<td>0.629</td>
-<td>31</td>
-<td>20</td>
+<td>0.918</td>
+<td>1.000</td>
+<td>0.957</td>
+<td>49</td>
+<td>0</td>
 </tr>
 <tr>
 <th>5</th>
 <td>0.35</td>
-<td>11</td>
+<td>43</td>
+<td>4</td>
+<td>2</td>
+<td>0.915</td>
+<td>0.956</td>
+<td>0.935</td>
+<td>47</td>
 <td>0</td>
-<td>13</td>
-<td>1.0</td>
-<td>0.458</td>
-<td>0.629</td>
-<td>31</td>
-<td>20</td>
 </tr>
 <tr>
 <th>6</th>
 <td>0.40</td>
-<td>9</td>
+<td>40</td>
+<td>4</td>
+<td>5</td>
+<td>0.909</td>
+<td>0.889</td>
+<td>0.899</td>
+<td>44</td>
 <td>0</td>
-<td>15</td>
-<td>1.0</td>
-<td>0.375</td>
-<td>0.545</td>
-<td>29</td>
-<td>20</td>
 </tr>
 <tr>
 <th>7</th>
 <td>0.50</td>
-<td>8</td>
+<td>34</td>
+<td>4</td>
+<td>11</td>
+<td>0.895</td>
+<td>0.756</td>
+<td>0.819</td>
+<td>38</td>
 <td>0</td>
-<td>16</td>
-<td>1.0</td>
-<td>0.333</td>
-<td>0.500</td>
-<td>25</td>
-<td>17</td>
 </tr>
 <tr>
 <th>8</th>
 <td>0.60</td>
-<td>7</td>
+<td>26</td>
 <td>0</td>
-<td>17</td>
-<td>1.0</td>
-<td>0.292</td>
-<td>0.452</td>
 <td>19</td>
-<td>12</td>
+<td>1.000</td>
+<td>0.578</td>
+<td>0.732</td>
+<td>26</td>
+<td>0</td>
 </tr>
 <tr>
 <th>9</th>
 <td>0.70</td>
-<td>6</td>
+<td>17</td>
 <td>0</td>
-<td>18</td>
-<td>1.0</td>
-<td>0.250</td>
-<td>0.400</td>
-<td>13</td>
-<td>7</td>
+<td>28</td>
+<td>1.000</td>
+<td>0.378</td>
+<td>0.548</td>
+<td>17</td>
+<td>0</td>
 </tr>
 <tr>
 <th>10</th>
 <td>0.80</td>
-<td>4</td>
+<td>10</td>
 <td>0</td>
-<td>20</td>
-<td>1.0</td>
-<td>0.167</td>
-<td>0.286</td>
-<td>9</td>
-<td>5</td>
+<td>35</td>
+<td>1.000</td>
+<td>0.222</td>
+<td>0.364</td>
+<td>10</td>
+<td>0</td>
 </tr>
 <tr>
 <th>11</th>
 <td>0.90</td>
-<td>2</td>
-<td>0</td>
-<td>22</td>
-<td>1.0</td>
-<td>0.083</td>
-<td>0.154</td>
 <td>3</td>
-<td>1</td>
+<td>0</td>
+<td>42</td>
+<td>1.000</td>
+<td>0.067</td>
+<td>0.125</td>
+<td>3</td>
+<td>0</td>
 </tr>
 </tbody>
 </table>
@@ -8918,24 +9426,97 @@ a.anchor-link {
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Pares con EAN compartido: 0
-Decisiones sobre pares nuevos: 0 de 21
-Pares propuestos nuevos: 21 Triángulos nuevos de tres comercios: 2
-Productos nuevos propuestos en al menos dos comercios: 17 En tres: 2
-Se cuentan componentes sin alternativas dentro de un mismo comercio y con todos los pares presentes.
-Grupos confirmados para la canasta: 0
+Decisiones sobre pares nuevos: 26 de 26
 </pre>
 </div>
 </div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>equivalente
+0     5
+1    21
+dtype: int64</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Pares propuestos nuevos: 25 Triángulos nuevos de tres comercios: 4
+Productos nuevos propuestos en al menos dos comercios: 16 En tres: 2
+Se cuentan componentes sin alternativas dentro de un mismo comercio y con todos los pares presentes.
+Productos nuevos validados en al menos dos comercios: 17 En tres: 2
+Grupos confirmados para la canasta: 2
+Precisión estimada sobre propuestas nuevas revisadas: 0.84
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>titulo_a</th>
+<th>titulo_b</th>
+<th>motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>9</th>
+<td>Tensiometro Microlife Automatico Bpa2</td>
+<td>Tensiometro Digital Microlife BP3AQ1-1P</td>
+<td>Modelos distintos: BPA2 frente a BP3AQ1-1P</td>
+</tr>
+<tr>
+<th>10</th>
+<td>Tensiometro Microlife Automatico Bpa2</td>
+<td>Tensiometro Digital Microlife Bp A2 Bas</td>
+<td>Habib dice BPA2 sin versión; Microlife vende A...</td>
+</tr>
+<tr>
+<th>11</th>
+<td>Tensiometro Microlife Automatico Bpa2</td>
+<td>Tensiometro Digital Microlife Bp 3aq1-1p</td>
+<td>Modelos distintos: BPA2 frente a BP 3AQ1-1P</td>
+</tr>
+<tr>
+<th>22</th>
+<td>Tensiometro Digital Microlife Bp A2 Bas</td>
+<td>Tensiometro Digital Microlife Bp 3aq1-1p</td>
+<td>Modelos distintos: BP A2 Basic frente a BP 3AQ...</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=babf2f11">
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3e46c308">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Qu%C3%A9-agrupa-el-texto">Qué agrupa el texto<a class="anchor-link" href="#Qu%C3%A9-agrupa-el-texto">¶</a></h2><p>Probamos K-means con tres a ocho grupos, veinte inicializaciones y semilla fija sobre TF-IDF de palabras. Escogimos la mayor silueta coseno. Una silueta cercana a cero indica que varios anuncios quedan cerca de otra agrupación. La tabla compara después cada grupo con la ruta de categoría que publicó el comercio.</p>
+<h2 id="Qu%C3%A9-agrupa-el-texto">Qué agrupa el texto<a class="anchor-link" href="#Qu%C3%A9-agrupa-el-texto">¶</a></h2><p>Probamos K-means con 3 a 15 grupos, veinte inicializaciones y semilla fija sobre TF-IDF de palabras. La silueta coseno crece casi sin parar con k, porque con muchos grupos cada uno termina siendo un producto concreto vendido en varios comercios, no un tema. Por eso exigimos que ningún grupo tenga menos del 5 % del catálogo (7 anuncios) y, entre los k que lo cumplen, elegimos la mayor silueta: k = 8. Una silueta tan baja (0,07) indica que los grupos se solapan; los nombres se asignaron leyendo los términos y los ejemplos de cada grupo. La tabla compara después cada grupo con la ruta de categoría que publicó el comercio.</p>
 </div>
 </div>
 </div>
@@ -8988,6 +9569,9 @@ Grupos confirmados para la canasta: 0
 <th>k</th>
 <th>silueta</th>
 <th>inercia</th>
+<th>grupo_menor</th>
+<th>cumple_tamano</th>
+<th>elegido</th>
 </tr>
 </thead>
 <tbody>
@@ -8996,36 +9580,117 @@ Grupos confirmados para la canasta: 0
 <td>3</td>
 <td>0.061211</td>
 <td>126.310295</td>
+<td>39</td>
+<td>True</td>
+<td>False</td>
 </tr>
 <tr>
 <th>1</th>
 <td>4</td>
 <td>0.051436</td>
 <td>123.792984</td>
+<td>13</td>
+<td>True</td>
+<td>False</td>
 </tr>
 <tr>
 <th>2</th>
 <td>5</td>
 <td>0.058892</td>
 <td>121.866913</td>
+<td>15</td>
+<td>True</td>
+<td>False</td>
 </tr>
 <tr>
 <th>3</th>
 <td>6</td>
 <td>0.051062</td>
 <td>119.967247</td>
+<td>15</td>
+<td>True</td>
+<td>False</td>
 </tr>
 <tr>
 <th>4</th>
 <td>7</td>
 <td>0.059603</td>
 <td>117.563522</td>
+<td>14</td>
+<td>True</td>
+<td>False</td>
 </tr>
 <tr>
 <th>5</th>
 <td>8</td>
 <td>0.070945</td>
 <td>115.347191</td>
+<td>7</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr>
+<th>6</th>
+<td>9</td>
+<td>0.064670</td>
+<td>113.985840</td>
+<td>11</td>
+<td>True</td>
+<td>False</td>
+</tr>
+<tr>
+<th>7</th>
+<td>10</td>
+<td>0.063795</td>
+<td>112.323936</td>
+<td>7</td>
+<td>True</td>
+<td>False</td>
+</tr>
+<tr>
+<th>8</th>
+<td>11</td>
+<td>0.076535</td>
+<td>110.146957</td>
+<td>2</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<th>9</th>
+<td>12</td>
+<td>0.078502</td>
+<td>108.497604</td>
+<td>3</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<th>10</th>
+<td>13</td>
+<td>0.096656</td>
+<td>106.158813</td>
+<td>5</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<th>11</th>
+<td>14</td>
+<td>0.094631</td>
+<td>105.026573</td>
+<td>4</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<th>12</th>
+<td>15</td>
+<td>0.103061</td>
+<td>102.790863</td>
+<td>3</td>
+<td>False</td>
+<td>False</td>
 </tr>
 </tbody>
 </table>

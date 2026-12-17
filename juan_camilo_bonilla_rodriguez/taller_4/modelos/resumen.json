@@ -1,9 +1,13 @@
 {
-  "huella": "3130794f283e25c75d59f3ffdc1c4a5040ad5e5a9dd26cdea61e6ba2a293b7b1",
+  "huella": "2af644e81443415f9ec89f3cadbaff326e02a00d718b069b5452d26d8d3b8ff1",
   "anuncios": 140,
-  "version": "1.0",
-  "umbral": 0.25,
+  "version": "1.1",
+  "umbral": 0.3,
   "grupos": 8,
-  "segundos": 2.627784034000115,
-  "fecha": "2026-12-12T13:18:48-05:00"
+  "minimos": {
+    "palabras": 0.01,
+    "caracteres": 0.21
+  },
+  "segundos": 4.806570573000499,
+  "fecha": "2026-12-17T18:04:54-05:00"
 }

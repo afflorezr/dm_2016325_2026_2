@@ -1,33 +1,50 @@
 anuncio_a,anuncio_b,puntaje,metodo,estado,motivo
-150,216,0.5629281997680664,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-151,218,0.6221882700920105,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-152,217,0.5897254943847656,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-161,248,0.8944604396820068,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-163,255,0.9202298521995544,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-163,265,0.6609633564949036,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-164,266,0.29406455159187317,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-165,241,0.8563632369041443,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-166,239,0.8559358716011047,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-170,254,0.9372631311416626,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-170,263,0.7701681852340698,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-183,226,0.6137566566467285,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-183,273,0.4404759407043457,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-189,253,0.8162892460823059,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-189,260,0.9868546724319458,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-190,251,0.5499593615531921,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-198,280,0.7743281126022339,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-221,275,0.7117027044296265,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-222,277,0.5047526359558105,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-223,276,0.5612033605575562,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-226,273,0.41389530897140503,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-227,274,0.41654402017593384,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-235,257,0.3620321452617645,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-236,259,0.49285954236984253,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-238,268,0.8580988645553589,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-240,258,0.3835349380970001,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-247,269,0.6537517309188843,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-250,281,0.6942421793937683,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-252,282,0.6975836753845215,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-253,260,0.8043807148933411,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-254,263,0.7385942339897156,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
-255,265,0.5943837761878967,TF-IDF caracteres + atributos,propuesta,Requiere revisión de identidad
+150,216,0.5629281997680664,TF-IDF caracteres + atributos,validada,Mismo título: termómetro infantil pato Icom; ambos 1 unidad
+151,218,0.6221882700920105,TF-IDF caracteres + atributos,validada,Infantil león; Habib omite Icom en el título pero su marca publicada es ICOM
+152,217,0.5897254943847656,TF-IDF caracteres + atributos,validada,Mismo título: termómetro infantil oso Icom
+161,248,0.8944604396820068,TF-IDF caracteres + atributos,validada,NTI adulto caja azul en ambos; solo cambia el orden de las palabras
+163,255,0.9202298521995544,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+163,265,0.6609633564949036,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+165,241,0.8563632369041443,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+165,267,0.6237306594848633,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+166,239,0.8559358716011047,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+166,262,0.6072648167610168,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+170,254,0.9372631311416626,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+170,263,0.7701681852340698,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+171,242,0.7678332924842834,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+171,264,0.4534531235694885,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+172,236,0.7131341099739075,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+172,259,0.39163440465927124,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+173,235,0.5527166724205017,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+173,257,0.3464752435684204,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+174,240,0.7293981313705444,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+174,258,0.34374600648880005,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+175,237,0.8801904916763306,TF-IDF caracteres + atributos,validada,"Tiras Glucoquick 25 unidades, mismo fabricante Diabetrics; Farmaprime omite G30"
+183,226,0.6137566566467285,TF-IDF caracteres + atributos,validada,Título idéntico: termómetro digital kids Supreme
+183,273,0.4404759407043457,TF-IDF caracteres + atributos,validada,Título idéntico: termómetro digital kids Supreme
+189,253,0.8162892460823059,TF-IDF caracteres + atributos,validada,Título idéntico: pulso oxímetro Bioprotec Inplasco
+189,260,0.9868546724319458,TF-IDF caracteres + atributos,validada,Título idéntico: pulso oxímetro Bioprotec Inplasco
+190,250,0.523415207862854,TF-IDF caracteres + atributos,rechazada,Modelos distintos: BPA2 frente a BP3AQ1-1P
+190,251,0.5499593615531921,TF-IDF caracteres + atributos,rechazada,Habib dice BPA2 sin versión; Microlife vende A2 Basic y A2 Classic: falta evidencia
+190,281,0.5881862640380859,TF-IDF caracteres + atributos,rechazada,Modelos distintos: BPA2 frente a BP 3AQ1-1P
+198,280,0.7743281126022339,TF-IDF caracteres + atributos,validada,Título idéntico: tensiómetro Glucoquick P30 Plus
+221,275,0.7117027044296265,TF-IDF caracteres + atributos,validada,Mismo título: tensiómetro digital Omron con Bluetooth
+222,277,0.5047526359558105,TF-IDF caracteres + atributos,validada,Tensiómetro digital de brazo Starmed en ambos
+223,276,0.5612033605575562,TF-IDF caracteres + atributos,validada,Tensiómetro digital de muñeca Starmed en ambos
+226,273,0.41389530897140503,TF-IDF caracteres + atributos,validada,Título idéntico: termómetro digital kids Supreme
+227,274,0.41654402017593384,TF-IDF caracteres + atributos,validada,Título idéntico: termómetro digital adulto Supreme
+235,257,0.3620321452617645,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+236,259,0.49285954236984253,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+238,268,0.8580988645553589,TF-IDF caracteres + atributos,validada,Tiras Glucoquick 25 unidades pague 1 lleve 2 en ambos; Habib abrevia el nombre
+239,262,0.5084927678108215,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+240,258,0.3835349380970001,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+241,267,0.522765576839447,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+242,264,0.44515594840049744,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+247,269,0.6537517309188843,TF-IDF caracteres + atributos,validada,NTI adulto caja verde en ambos
+249,279,0.6228128671646118,TF-IDF caracteres + atributos,validada,Farmaweb confirma el modelo HK-6 en la descripción; ambos de muñeca Alfasafe
+250,281,0.6942421793937683,TF-IDF caracteres + atributos,validada,Mismo modelo Microlife BP3AQ1-1P
+251,281,0.5926309823989868,TF-IDF caracteres + atributos,rechazada,Modelos distintos: BP A2 Basic frente a BP 3AQ1-1P
+252,282,0.6975836753845215,TF-IDF caracteres + atributos,validada,Mismo modelo Alfasafe HK-8 de brazo
+253,260,0.8043807148933411,TF-IDF caracteres + atributos,validada,Título idéntico: pulso oxímetro Bioprotec Inplasco
+254,263,0.7385942339897156,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
+255,265,0.5943837761878967,TF-IDF caracteres + atributos,validada,Coincide con la correspondencia manual del Taller 1
