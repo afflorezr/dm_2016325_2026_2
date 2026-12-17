@@ -3,6 +3,7 @@
 Ejecutar:  streamlit run app.py"""
 import joblib
 import streamlit as st
+from pathlib import Path
 
 import datos
 import ui
@@ -10,11 +11,12 @@ import ui
 st.set_page_config(page_title="Comparador de precios", page_icon="🧴", layout="wide")
 ui.aplicar_estilo()
 
+BASE_DIR = Path(__file__).resolve().parent
 
 @st.cache_resource
 def cargar_modelos():
-    ind = joblib.load("indice_texto.joblib")
-    modelo_nmf = joblib.load("modelo_nmf.joblib")
+    ind = joblib.load(BASE_DIR / "indice_texto.joblib")
+    modelo_nmf = joblib.load(BASE_DIR / "modelo_nmf.joblib")
     return ind, modelo_nmf
 
 
