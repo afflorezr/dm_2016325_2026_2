@@ -1,6 +1,6 @@
 # Buscar y comparar equipos de salud en Colombia
 
-**Aplicación publicada:** ENLACE_APP
+**Aplicación publicada:** https://dm201632520262-m7dqjgt6thi9pf33y46dsj.streamlit.app/
 
 El catálogo reúne 140 anuncios de Habib, Farmaprime y Farmaweb. Se pueden buscar termómetros, tensiómetros, glucómetros, tiras reactivas, lancetas y oxímetros por el nombre con que uno los conoce, consultar el historial de precios o calcular el costo de una canasta.
 
