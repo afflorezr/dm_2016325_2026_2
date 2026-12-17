@@ -8413,24 +8413,24 @@ a.anchor-link {
 <tr>
 <th>caracteres</th>
 <td>7.0</td>
-<td>4.248923</td>
-<td>0.166070</td>
-<td>3.965325</td>
-<td>4.186052</td>
-<td>4.243853</td>
-<td>4.351667</td>
-<td>4.457848</td>
+<td>4.171760</td>
+<td>0.166213</td>
+<td>3.999830</td>
+<td>4.051342</td>
+<td>4.123036</td>
+<td>4.288322</td>
+<td>4.400129</td>
 </tr>
 <tr>
 <th>palabras</th>
 <td>8.0</td>
-<td>3.768997</td>
-<td>0.237148</td>
-<td>3.537656</td>
-<td>3.624478</td>
-<td>3.696805</td>
-<td>3.847556</td>
-<td>4.262406</td>
+<td>3.689338</td>
+<td>0.253982</td>
+<td>3.453288</td>
+<td>3.577806</td>
+<td>3.623569</td>
+<td>3.702973</td>
+<td>4.262114</td>
 </tr>
 </tbody>
 </table>
@@ -8586,6 +8586,7 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Para «glucoquick 50» buscamos tiras de 50 sin accesorios. El método de palabras sitúa primero una oferta de tiras con lancetas. El de caracteres trae primero un tensiómetro de la misma marca. Compartir el nombre comercial da una similitud alta incluso cuando el comprador necesita otro tipo de artículo.</p>
 <p>Con la consulta fuera de categoría, «prueba de embarazo», la estrategia de caracteres no devuelve ningún anuncio, que es la respuesta correcta. La de palabras devuelve dos kits de glucometría porque sus descripciones mencionan una «prueba» de glucosa. Como esa consulta no tiene anuncios relevantes, Precision@5 y MRR@5 no están definidas para ella: se reporta aparte y no entra en los promedios.</p>
+<p>Una consulta tarda menos de 5 ms con cualquiera de las dos estrategias (la tabla anterior da el promedio de cada una). Los vectorizadores y las matrices se calculan una vez, se guardan en <code>modelos/indice.joblib</code> y la aplicación los mantiene en caché; cada búsqueda solo transforma la consulta y la multiplica por una matriz dispersa. Cuando el botón de actualización del Taller 2 termina, la aplicación compara la huella del texto del catálogo con la que guardó la última reconstrucción. Si un anuncio nuevo o un texto modificado la cambia, ejecuta <code>reconstruir_texto.py</code>, que recalcula atributos, índices, grupos y pares propuestos; la caché se renueva porque cambia la fecha del archivo del índice. Un cambio solo de precio no exige reconstruir nada, porque los precios se leen directamente de SQLite.</p>
 </div>
 </div>
 </div>
@@ -8822,7 +8823,7 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Las marcas de relevancia se hicieron con el criterio escrito de <code>evaluacion/consultas.csv</code>, definido antes de ver los resultados. Cada resultado se revisó fila por fila contra ese criterio; el único caso dudoso fue el anuncio 236 en «glucoquick 50» («Pague 2 Lleve 3»). Se marcó no relevante: son tres cajas de 50, es decir, la presentación de 150 tiras, y así quedó coherente con «tiras glucoquick 150», donde la promoción equivalente de Habib sí cuenta.</p>
 <p>Dentro de la categoría, las dos estrategias empatan: Precision@5 media de 0,60 y MRR@5 de 0,79. El promedio esconde que cada una falla en una consulta distinta. En «tiras glucoquick 150» palabras encuentra la promoción «G30 X50 Pague 2 Lleve 3» en la posición 2 y caracteres no encuentra ninguna relevante: el 150 que escribe el comprador no aparece en ningún anuncio, porque las tiendas publican «x50 pague 2 lleve 3». El total solo existe en el atributo extraído (<code>contenido_total</code> = 150), y una representación léxica no puede verlo. En «glucoquick 50» ocurre lo contrario: palabras no encuentra ninguna relevante, porque «glucoquick» y «50» también describen las lancetas de 50 y los kits con lancetas de regalo, mientras que caracteres encuentra la caja «G30 X 50Unidades» en la posición 2. Ninguna de las dos representaciones distingue tiras de lancetas cuando la consulta no nombra el tipo de producto. Una estrategia híbrida que use el tipo y el contenido total extraídos corregiría los dos casos.</p>
-<p>En dos consultas el techo de Precision@5 es menor que 1: solo hay 3 oxímetros Bioprotec y 2 termómetros Icom con figura de pato, así que 0,6 y 0,4 son el máximo posible, y ambas estrategias lo alcanzan con el primer resultado relevante en la posición 1. Caracteres tolera mejor las abreviaturas, pero acerca marcas compartidas: en «glucoquick 50» pone primero un tensiómetro Glucoquick.</p>
+<p>En dos consultas el techo de Precision@5 es menor que 1: solo hay 3 oxímetros Bioprotec y 2 termómetros Icom con figura de pato, así que 0,6 y 0,4 son el máximo posible, y ambas estrategias lo alcanzan con el primer resultado relevante en la posición 1. Las dos estrategias resuelven la abreviatura y el error de digitación: en «tensiom de muneca» palabras acierta por «muneca» y caracteres por los fragmentos de «tensiom», y en «tensiomtero digital» la corrección de la consulta deja a ambas en el mismo punto de partida. Caracteres, en cambio, acerca marcas compartidas: en «glucoquick 50» pone primero un tensiómetro Glucoquick.</p>
 </div>
 </div>
 </div>
@@ -9196,7 +9197,7 @@ a.anchor-link {
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Para formar pares exigimos comercios distintos e igualdad en marca, tipo, contenido, unidad, número de paquetes, composición y variantes distintivas (figura, edad, sitio de medición, color). Un código de modelo, como G30, se exige solo si aparece en los dos anuncios: muchos comercios lo omiten en el título. Entre pares compatibles medimos el coseno de caracteres. El EAN y la correspondencia histórica intervienen solo al evaluar; la base no tiene EAN compartidos entre comercios, porque solo Farmaprime publica el código.</p>
-<p>La referencia combina los 24 pares positivos del Taller 1 con los 26 pares nuevos propuestos, revisados a mano: 21 equivalentes y 5 rechazados. Escogemos el umbral 0,30, el de mayor F1 (0,957): conserva todos los pares correctos (recall 1,0) y deja fuera el par Mediclas de puntaje 0,29, que comparaba un glucómetro sin contenido con un kit. A partir de 0,35 se pierden pares correctos. Los cuatro falsos positivos que quedan son tensiómetros Microlife: las reglas no reconocen los modelos «BPA2» ni «BP A2 Basic» y no pueden distinguirlos del BP3AQ1-1P. Con el umbral elegido, el método agrega 17 productos validados en al menos dos comercios y 2 en los tres (oxímetro Bioprotec y termómetro Supreme Kids).</p>
+<p>La referencia combina los 24 pares positivos del Taller 1 con los 26 pares nuevos propuestos, revisados a mano: 21 equivalentes y 5 rechazados. Escogemos el umbral 0,30, el de mayor F1 (0,957): conserva todos los pares correctos (recall 1,0) y deja fuera el par Mediclas de puntaje 0,29, que comparaba un glucómetro sin contenido con un kit. A partir de 0,35 se pierden pares correctos. Los cuatro falsos positivos que quedan son tensiómetros Microlife: las reglas no reconocen los modelos «BPA2» ni «BP A2 Basic» y no pueden distinguirlos del BP3AQ1-1P. Con el umbral elegido, el método agrega 17 productos validados en al menos dos comercios y 2 en los tres (oxímetro Bioprotec y termómetro Supreme Kids). Hay un producto validado más que propuesto (17 frente a 16) porque un producto solo se cuenta si ningún comercio aporta dos anuncios candidatos. Entre las propuestas, el tensiómetro Microlife BP3AQ1-1P de Farmaprime y Farmaweb queda unido a los BPA2 de Habib y no cumple esa condición; al rechazar esos pares en la revisión, el par BP3AQ1-1P queda solo y pasa a contarse.</p>
 </div>
 </div>
 </div>
@@ -9956,7 +9957,9 @@ Glucómetros e insumos Mediclas · mediclas, glucometro, glucometria mediclas, g
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Farmaprime usa «Ortopedia y Dispositivos Médicos» para varias familias que el texto separa. Habib sí ubica el oxímetro Bioprotec en una ruta específica de oxímetros. El agrupamiento también comete errores: un termómetro de frente Omron cae con los monitores de presión por el vocabulario común de la marca.</p>
+<p>La tabla cruzada muestra dos formas de clasificar. Farmaprime pone sus 51 anuncios en «Ortopedia y Dispositivos Médicos» (dos tiras aparecen además en «Super Ofertas»), así que su ruta no distingue familias y el texto sí: esos anuncios se reparten entre los ocho grupos. Habib y Farmaweb separan por tipo de equipo, y ahí la mayoría coincide: 8 de los 14 termómetros de Habib caen en «Termómetros digitales» y 7 de los 8 tensiómetros de Farmaweb en «Tensiómetros digitales de brazo y muñeca».</p>
+<p>Los desacuerdos tienen dos causas. La primera es la marca: cuando una marca se repite pesa más que el tipo de equipo. El tensiómetro Glucoquick P30 Plus, que Habib publica en Tensiómetros, queda con las tiras Glucoquick, y el termómetro de frente Omron MC-720 queda con los monitores de presión Omron. La segunda es el vocabulario compartido: «pediátrico» une el tensiómetro aneroide pediátrico HS-20C con los oxímetros neonatales, y el termómetro de mercurio, el infrarrojo de frente y el lector Freestyle Libre de Habib caen con los tensiómetros.</p>
+<p>Tres grupos no corresponden a ninguna subcategoría de los comercios. «Equipos infantiles y productos Icom» reúne termómetros infantiles que los comercios ubican en Termómetros, «Monitores de presión y equipos Omron» se forma por la marca y «Oxímetros de dedo y equipos pediátricos» mezcla oxímetros con un tensiómetro pediátrico. Ningún comercio tiene una sección infantil ni una sección por marca. Además, Habib y Farmaweb ponen juntos glucómetros, tiras y lancetas en su sección de glucometría, mientras el texto los divide entre «Glucómetros e insumos Mediclas» y «Tiras y paquetes de glucometría», más por la marca que por el tipo de artículo.</p>
 <p>El 17 de noviembre el oxímetro Bioprotec costaba 86 700 COP en Farmaweb, 91 400 COP en Habib y 91 700 COP en Farmaprime. La diferencia entre los extremos fue de 5 000 COP antes del envío. Para cajas y kits conviene revisar también qué incluye la presentación. Una propuesta automática pasa a la canasta ampliada cuando se han confirmado los tres pares del mismo producto y cada anuncio pertenece a un único trío.</p>
 </div>
 </div>
