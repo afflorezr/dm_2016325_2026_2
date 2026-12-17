@@ -1,0 +1,11 @@
+raw/
+rsconnect/
+.Rproj.user/
+.Rhistory
+.RData
+.Renviron
+renv/library/
+renv/staging/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

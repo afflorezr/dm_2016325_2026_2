@@ -1,0 +1,81 @@
+consulta,estrategia,posicion,id_anuncio,nombre,puntaje,relevante,origen
+aciclovir,TF-IDF,1,3:3396,CREMA ACICLOVIR 5% (MK),0.64147,1,Revisión humana
+aciclovir,TF-IDF,2,3:141719,CICLOFERIN (ACICLOVIR 5%) UNGUENTO,0.59878,1,Revisión humana
+aciclovir,TF-IDF,3,3:4985,ACICLOVIR 800 MG (MK),0.59724,1,Revisión humana
+aciclovir,TF-IDF,4,3:3395,ACICLOVIR 200 MG (MK),0.59556,1,Revisión humana
+aciclovir,TF-IDF,5,3:100,ACICLOVIR 5 % UNG (COASPHARMA),0.57837,1,Revisión humana
+aciclovir,BM25,1,3:141719,CICLOFERIN (ACICLOVIR 5%) UNGUENTO,4.14249,1,Revisión humana
+aciclovir,BM25,2,3:101,ACICLOVIR 200 MG (COASPHARMA),4.05156,1,Revisión humana
+aciclovir,BM25,3,3:1154,ACICLOVIR 200 MG (AG),4.05156,1,Revisión humana
+aciclovir,BM25,4,3:1800,ACICLOVIR 800 MG (AG),4.05156,1,Revisión humana
+aciclovir,BM25,5,3:5311,ACICLOVIR 800 MG (COASPHARMA),4.05156,1,Revisión humana
+clotrimazol crm,TF-IDF,1,3:136492,CLOTRIMAZOL CREMA TOPICA 1% MEMPHIS,0.61385,1,Revisión humana
+clotrimazol crm,TF-IDF,2,3:1855,CLOTRIMAZOL CREMA TOPICA (COASPHARMA),0.58816,1,Revisión humana
+clotrimazol crm,TF-IDF,3,3:4603,CLOTRIMAZOL CREMA 1% (AG),0.57567,1,Revisión humana
+clotrimazol crm,TF-IDF,4,1:601618,Clotrimazol en Crema 1 % Caja con Tubo con 40 G,0.57276,1,Revisión humana
+clotrimazol crm,TF-IDF,5,1:613066,Clotrimazol en Crema 1 % Caja con Tubo con 40 G,0.56453,1,Revisión humana
+clotrimazol crm,BM25,1,3:136492,CLOTRIMAZOL CREMA TOPICA 1% MEMPHIS,5.30948,1,Revisión humana
+clotrimazol crm,BM25,2,3:1855,CLOTRIMAZOL CREMA TOPICA (COASPHARMA),5.30948,1,Revisión humana
+clotrimazol crm,BM25,3,1:601618,Clotrimazol en Crema 1 % Caja con Tubo con 40 G,5.25945,1,Revisión humana
+clotrimazol crm,BM25,4,1:523621,Canesten Clotrimazol Crema 1 % Caja con Tubo con 20 G,5.19161,1,Revisión humana
+clotrimazol crm,BM25,5,1:613066,Clotrimazol en Crema 1 % Caja con Tubo con 40 G,5.19161,1,Revisión humana
+acicloivr,TF-IDF,1,3:3396,CREMA ACICLOVIR 5% (MK),0.64147,1,Revisión humana
+acicloivr,TF-IDF,2,3:141719,CICLOFERIN (ACICLOVIR 5%) UNGUENTO,0.59878,1,Revisión humana
+acicloivr,TF-IDF,3,3:4985,ACICLOVIR 800 MG (MK),0.59724,1,Revisión humana
+acicloivr,TF-IDF,4,3:3395,ACICLOVIR 200 MG (MK),0.59556,1,Revisión humana
+acicloivr,TF-IDF,5,3:100,ACICLOVIR 5 % UNG (COASPHARMA),0.57837,1,Revisión humana
+acicloivr,BM25,1,3:141719,CICLOFERIN (ACICLOVIR 5%) UNGUENTO,4.14249,1,Revisión humana
+acicloivr,BM25,2,3:101,ACICLOVIR 200 MG (COASPHARMA),4.05156,1,Revisión humana
+acicloivr,BM25,3,3:1154,ACICLOVIR 200 MG (AG),4.05156,1,Revisión humana
+acicloivr,BM25,4,3:1800,ACICLOVIR 800 MG (AG),4.05156,1,Revisión humana
+acicloivr,BM25,5,3:5311,ACICLOVIR 800 MG (COASPHARMA),4.05156,1,Revisión humana
+virex 15 g,TF-IDF,1,2:18714,Virex 5% Unguento Tubo X 15 Gr,0.70064,1,Revisión humana
+virex 15 g,TF-IDF,2,3:986,VIREX UNGUENTO TOPICO,0.52901,1,Revisión humana
+virex 15 g,TF-IDF,3,3:1051,VIREX UNGUENTO,0.40062,0,Revisión humana
+virex 15 g,TF-IDF,4,2:551517,Fitolix 15% Crema Topica Caja X 1Tubox15Gr,0.39731,0,Revisión humana
+virex 15 g,TF-IDF,5,2:18716,Virex 5% Unguento Tubo X 30 Gr,0.39623,0,Revisión humana
+virex 15 g,BM25,1,2:18714,Virex 5% Unguento Tubo X 15 Gr,8.87615,1,Revisión humana
+virex 15 g,BM25,2,3:986,VIREX UNGUENTO TOPICO,7.61797,1,Revisión humana
+virex 15 g,BM25,3,1:8588,Unguento Topico Virex 15 G,6.05449,1,Revisión humana
+virex 15 g,BM25,4,2:18716,Virex 5% Unguento Tubo X 30 Gr,5.26776,0,Revisión humana
+virex 15 g,BM25,5,3:1051,VIREX UNGUENTO,5.11603,0,Revisión humana
+antimicoticos,TF-IDF,1,3:140964,KETOCONAZOL 2% (MK),0.35279,1,Revisión humana
+antimicoticos,TF-IDF,2,3:4207,TERBINAFINA 20 GR (GENFAR),0.31673,1,Revisión humana
+antimicoticos,TF-IDF,3,3:3430,KETOCONAZOL 200 MG (MK),0.30935,1,Revisión humana
+antimicoticos,TF-IDF,4,1:965822,Terbinafina 1 % Caja con Tubo con 20 G,0.30199,1,Revisión humana
+antimicoticos,TF-IDF,5,3:12095,KETOCONAZOL (HIDROPIEL 2%),0.29521,1,Revisión humana
+antimicoticos,BM25,1,3:4207,TERBINAFINA 20 GR (GENFAR),5.46862,1,Revisión humana
+antimicoticos,BM25,2,3:24885,TERBINAFINA 250 MG (LA SANTE),5.35363,1,Revisión humana
+antimicoticos,BM25,3,3:140964,KETOCONAZOL 2% (MK),5.2048,1,Revisión humana
+antimicoticos,BM25,4,3:1140,TREX CREMA,5.16861,1,Revisión humana
+antimicoticos,BM25,5,3:8966,TREX CREMA,5.16861,1,Revisión humana
+aciclovir genfar 5% 15 g,TF-IDF,1,3:3383,ACICLOVIR UNGUENTO TOPICO 5 % (GENFAR),0.82268,1,Revisión humana
+aciclovir genfar 5% 15 g,TF-IDF,2,2:17747,Aciclovir 5% Ungüento Tópico Tubo X 15Gr,0.81651,1,Revisión humana
+aciclovir genfar 5% 15 g,TF-IDF,3,3:141719,CICLOFERIN (ACICLOVIR 5%) UNGUENTO,0.61133,0,Revisión humana
+aciclovir genfar 5% 15 g,TF-IDF,4,3:100,ACICLOVIR 5 % UNG (COASPHARMA),0.59049,0,Revisión humana
+aciclovir genfar 5% 15 g,TF-IDF,5,2:18714,Virex 5% Unguento Tubo X 15 Gr,0.56251,0,Revisión humana
+aciclovir genfar 5% 15 g,BM25,1,2:17747,Aciclovir 5% Ungüento Tópico Tubo X 15Gr,15.29718,1,Revisión humana
+aciclovir genfar 5% 15 g,BM25,2,3:3383,ACICLOVIR UNGUENTO TOPICO 5 % (GENFAR),14.76219,1,Revisión humana
+aciclovir genfar 5% 15 g,BM25,3,1:275915,Aciclovir Ungüento 5% Tubo con 15 G,13.62634,1,Revisión humana
+aciclovir genfar 5% 15 g,BM25,4,3:141719,CICLOFERIN (ACICLOVIR 5%) UNGUENTO,11.87414,0,Revisión humana
+aciclovir genfar 5% 15 g,BM25,5,3:100,ACICLOVIR 5 % UNG (COASPHARMA),11.20661,0,Revisión humana
+aceite motor diesel,TF-IDF,1,1:1010737,Acetato de Aluminio en Loción Empaque con 3 Frascos con 120 Ml - Pague 2 Lleve 3,0,0,Revisión humana
+aceite motor diesel,TF-IDF,2,1:1096431,Oxy en Gel Caja con Frasco con 30 G,0,0,Revisión humana
+aceite motor diesel,TF-IDF,3,1:1096435,Oxy 10 en Gel Caja con Frasco con 30 G – Elimina el Ancé,0,0,Revisión humana
+aceite motor diesel,TF-IDF,4,1:1190384,Acid-ness Loción Empaque con 2 Frascos con 120 Ml+ 60 Ml,0,0,Revisión humana
+aceite motor diesel,TF-IDF,5,1:1240224,Sodermix Crema Caja con Tubo 30 G,0,0,Revisión humana
+aceite motor diesel,BM25,1,1:1010737,Acetato de Aluminio en Loción Empaque con 3 Frascos con 120 Ml - Pague 2 Lleve 3,0,0,Revisión humana
+aceite motor diesel,BM25,2,1:1096431,Oxy en Gel Caja con Frasco con 30 G,0,0,Revisión humana
+aceite motor diesel,BM25,3,1:1096435,Oxy 10 en Gel Caja con Frasco con 30 G – Elimina el Ancé,0,0,Revisión humana
+aceite motor diesel,BM25,4,1:1190384,Acid-ness Loción Empaque con 2 Frascos con 120 Ml+ 60 Ml,0,0,Revisión humana
+aceite motor diesel,BM25,5,1:1240224,Sodermix Crema Caja con Tubo 30 G,0,0,Revisión humana
+caladryl locion 250 ml,TF-IDF,1,2:21247,Caladryl 8% Loción Topica Fco X 100 Ml,0.44547,0,Revisión humana
+caladryl locion 250 ml,TF-IDF,2,3:5484,CALADRYL LOCION,0.42689,0,Revisión humana
+caladryl locion 250 ml,TF-IDF,3,1:1299115,Oferta Caladryl en Loción 8 % 2 Unds de 100 Ml C/u,0.41775,0,Revisión humana
+caladryl locion 250 ml,TF-IDF,4,1:650569,Caladryl en Loción 8 % Frasco con 100 Ml,0.34158,0,Revisión humana
+caladryl locion 250 ml,TF-IDF,5,3:3438,METRONIDAZOL 250 MG (MK),0.28791,0,Revisión humana
+caladryl locion 250 ml,BM25,1,2:21247,Caladryl 8% Loción Topica Fco X 100 Ml,10.4635,0,Revisión humana
+caladryl locion 250 ml,BM25,2,3:5484,CALADRYL LOCION,10.02043,0,Revisión humana
+caladryl locion 250 ml,BM25,3,1:1299115,Oferta Caladryl en Loción 8 % 2 Unds de 100 Ml C/u,9.6352,0,Revisión humana
+caladryl locion 250 ml,BM25,4,1:650569,Caladryl en Loción 8 % Frasco con 100 Ml,8.78481,0,Revisión humana
+caladryl locion 250 ml,BM25,5,3:3015,OVALE CHAMPU,6.44525,0,Revisión humana

@@ -1,0 +1,8 @@
+source("texto.R",encoding="UTF-8")
+source("modelo.R",encoding="UTF-8")
+con <- DBI::dbConnect(RSQLite::SQLite(),"comparador_precios.sqlite")
+o <- tryCatch(construir(con),finally=DBI::dbDisconnect(con))
+saveRDS(o,"indice.rds")
+print(evaluar(o))
+print(o$g$info[,1:2])
+print(nrow(o$p))
