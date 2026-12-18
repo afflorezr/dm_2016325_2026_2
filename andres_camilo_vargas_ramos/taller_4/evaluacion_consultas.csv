@@ -1,0 +1,67 @@
+"consulta","estrategia","posicion","identificador_anuncio","relevante"
+"pedialyte max 60 uva","tfidf",1,"Cruz Verde|96738",1
+"pedialyte max 60 uva","tfidf",2,"Colsubsidio|834",1
+"pedialyte max 60 uva","tfidf",3,"Cruz Verde|165574",0
+"pedialyte max 60 uva","tfidf",4,"Farmatodo|1036529",1
+"pedialyte max 60 uva","tfidf",5,"Colsubsidio|8381",0
+"pedialyte max 60 uva","bm25",1,"Cruz Verde|96738",1
+"pedialyte max 60 uva","bm25",2,"Colsubsidio|834",1
+"pedialyte max 60 uva","bm25",3,"Farmatodo|1036529",1
+"pedialyte max 60 uva","bm25",4,"Cruz Verde|165574",0
+"pedialyte max 60 uva","bm25",5,"Colsubsidio|833",0
+"mareol 12 tab","tfidf",1,"Cruz Verde|78183",1
+"mareol 12 tab","tfidf",2,"Cruz Verde|20253",1
+"mareol 12 tab","tfidf",3,"Farmatodo|1003131",1
+"mareol 12 tab","tfidf",4,"Colsubsidio|1540",1
+"mareol 12 tab","tfidf",5,"Cruz Verde|59448",0
+"mareol 12 tab","bm25",1,"Cruz Verde|78183",1
+"mareol 12 tab","bm25",2,"Cruz Verde|20253",1
+"mareol 12 tab","bm25",3,"Colsubsidio|1540",1
+"mareol 12 tab","bm25",4,"Farmatodo|1003131",1
+"mareol 12 tab","bm25",5,"Colsubsidio|12176",0
+"electrolt fresa","tfidf",1,"Colsubsidio|6128",1
+"electrolt fresa","tfidf",2,"Cruz Verde|147248",1
+"electrolt fresa","tfidf",3,"Farmatodo|1054483",1
+"electrolt fresa","tfidf",4,"Colsubsidio|6131",0
+"electrolt fresa","tfidf",5,"Farmatodo|1054484",0
+"electrolt fresa","bm25",1,"Colsubsidio|6128",1
+"electrolt fresa","bm25",2,"Colsubsidio|6131",0
+"electrolt fresa","bm25",3,"Farmatodo|1054483",1
+"electrolt fresa","bm25",4,"Cruz Verde|147248",1
+"electrolt fresa","bm25",5,"Farmatodo|1054484",0
+"suero 500 ml","tfidf",1,"Cruz Verde|134768",1
+"suero 500 ml","tfidf",2,"Cruz Verde|96738",1
+"suero 500 ml","tfidf",3,"Cruz Verde|134770",1
+"suero 500 ml","tfidf",4,"Cruz Verde|134769",1
+"suero 500 ml","tfidf",5,"Cruz Verde|165574",1
+"suero 500 ml","bm25",1,"Cruz Verde|134768",1
+"suero 500 ml","bm25",2,"Cruz Verde|134769",1
+"suero 500 ml","bm25",3,"Cruz Verde|134770",1
+"suero 500 ml","bm25",4,"Cruz Verde|134771",1
+"suero 500 ml","bm25",5,"Cruz Verde|165574",1
+"antiacido","tfidf",1,"Farmatodo|1003742",1
+"antiacido","tfidf",2,"Colsubsidio|1453",1
+"antiacido","tfidf",3,"Cruz Verde|137558",1
+"antiacido","bm25",1,"Colsubsidio|1453",1
+"antiacido","bm25",2,"Farmatodo|1003742",1
+"antiacido","bm25",3,"Cruz Verde|137558",1
+"gaviscon doble accion menta sachet x 12","tfidf",1,"Colsubsidio|1966",1
+"gaviscon doble accion menta sachet x 12","tfidf",2,"Cruz Verde|117792",1
+"gaviscon doble accion menta sachet x 12","tfidf",3,"Farmatodo|229500038",0
+"gaviscon doble accion menta sachet x 12","tfidf",4,"Colsubsidio|1967",0
+"gaviscon doble accion menta sachet x 12","tfidf",5,"Farmatodo|1046948",1
+"gaviscon doble accion menta sachet x 12","bm25",1,"Colsubsidio|1966",1
+"gaviscon doble accion menta sachet x 12","bm25",2,"Farmatodo|229500038",0
+"gaviscon doble accion menta sachet x 12","bm25",3,"Farmatodo|1046948",1
+"gaviscon doble accion menta sachet x 12","bm25",4,"Colsubsidio|1967",0
+"gaviscon doble accion menta sachet x 12","bm25",5,"Cruz Verde|117792",1
+"para el estreñimiento","tfidf",1,"Colsubsidio|8839",0
+"para el estreñimiento","tfidf",2,"Colsubsidio|1017",0
+"para el estreñimiento","tfidf",3,"Colsubsidio|5959",0
+"para el estreñimiento","tfidf",4,"Colsubsidio|5960",0
+"para el estreñimiento","tfidf",5,"Colsubsidio|5974",0
+"para el estreñimiento","bm25",1,"Colsubsidio|8839",0
+"para el estreñimiento","bm25",2,"Colsubsidio|13802",0
+"para el estreñimiento","bm25",3,"Colsubsidio|14345",0
+"para el estreñimiento","bm25",4,"Colsubsidio|1017",0
+"para el estreñimiento","bm25",5,"Colsubsidio|1632",0

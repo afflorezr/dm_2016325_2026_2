@@ -1,0 +1,67 @@
+"consulta","estrategia","posicion","id_anuncio","nombre_original","precio","relevante"
+"pedialyte max 60 uva","tfidf",1,"Cruz Verde|96738","Suero Rehidratante Pedialyte Max 60 Uva 500 Ml",10640,1
+"pedialyte max 60 uva","tfidf",2,"Colsubsidio|834","Pedialyte Max 60 Con Zinc Uva Solución Oral",10900,1
+"pedialyte max 60 uva","tfidf",3,"Cruz Verde|165574","Suero Rehidratante Pedialyte Max 60 Coco 500 Ml",10640,0
+"pedialyte max 60 uva","tfidf",4,"Farmatodo|1036529","Suero Rehidratante Pedialyte Max 60 Cloruro de Sodio 175.7 mg Sabor Uva Frasco x 500 ml",9095,1
+"pedialyte max 60 uva","tfidf",5,"Colsubsidio|8381","Pedialyte Max 60 Con Zinc Solución Oral Fresa",10900,0
+"pedialyte max 60 uva","bm25",1,"Cruz Verde|96738","Suero Rehidratante Pedialyte Max 60 Uva 500 Ml",10640,1
+"pedialyte max 60 uva","bm25",2,"Colsubsidio|834","Pedialyte Max 60 Con Zinc Uva Solución Oral",10900,1
+"pedialyte max 60 uva","bm25",3,"Farmatodo|1036529","Suero Rehidratante Pedialyte Max 60 Cloruro de Sodio 175.7 mg Sabor Uva Frasco x 500 ml",9095,1
+"pedialyte max 60 uva","bm25",4,"Cruz Verde|165574","Suero Rehidratante Pedialyte Max 60 Coco 500 Ml",10640,0
+"pedialyte max 60 uva","bm25",5,"Colsubsidio|833","Pedialyte Max 60 Con Zinc Manzana Solución Oral",10900,0
+"mareol 12 tab","tfidf",1,"Cruz Verde|78183","Mareol Tabletas Caja X 12",10307,1
+"mareol 12 tab","tfidf",2,"Cruz Verde|20253","Mareol Tabletas 50Mg Blister X 12",10307,1
+"mareol 12 tab","tfidf",3,"Farmatodo|1003131","Mareol Dimenhidrinato 50 mg Haleon Caja x 12 Tabletas",8458,1
+"mareol 12 tab","tfidf",4,"Colsubsidio|1540","Mareol Evita y Alivia El Mareo Con Dimenhidrinato 12 Tabs",10250,1
+"mareol 12 tab","tfidf",5,"Cruz Verde|59448","Gastrum Tabletas 10Mg Caja X 12",20187,0
+"mareol 12 tab","bm25",1,"Cruz Verde|78183","Mareol Tabletas Caja X 12",10307,1
+"mareol 12 tab","bm25",2,"Cruz Verde|20253","Mareol Tabletas 50Mg Blister X 12",10307,1
+"mareol 12 tab","bm25",3,"Colsubsidio|1540","Mareol Evita y Alivia El Mareo Con Dimenhidrinato 12 Tabs",10250,1
+"mareol 12 tab","bm25",4,"Farmatodo|1003131","Mareol Dimenhidrinato 50 mg Haleon Caja x 12 Tabletas",8458,1
+"mareol 12 tab","bm25",5,"Colsubsidio|12176","Pasedol 50mg Tableta",10800,0
+"electrolt fresa","tfidf",1,"Colsubsidio|6128","Electrolit Solución Oral Fresa",8650,1
+"electrolt fresa","tfidf",2,"Cruz Verde|147248","Electrolit Fresa Solución Oral 30 mEq 625 ml",8000,1
+"electrolt fresa","tfidf",3,"Farmatodo|1054483","Electrolit Suero Hidratante Fresa Frasco x 625 ml",7480,1
+"electrolt fresa","tfidf",4,"Colsubsidio|6131","Electrolit Solución Oral Fresa-Kiwi",8650,0
+"electrolt fresa","tfidf",5,"Farmatodo|1054484","Electrolit Suero Hidratante Fresa Kiwi Frasco x 625 ml",7480,0
+"electrolt fresa","bm25",1,"Colsubsidio|6128","Electrolit Solución Oral Fresa",8650,1
+"electrolt fresa","bm25",2,"Colsubsidio|6131","Electrolit Solución Oral Fresa-Kiwi",8650,0
+"electrolt fresa","bm25",3,"Farmatodo|1054483","Electrolit Suero Hidratante Fresa Frasco x 625 ml",7480,1
+"electrolt fresa","bm25",4,"Cruz Verde|147248","Electrolit Fresa Solución Oral 30 mEq 625 ml",8000,1
+"electrolt fresa","bm25",5,"Farmatodo|1054484","Electrolit Suero Hidratante Fresa Kiwi Frasco x 625 ml",7480,0
+"suero 500 ml","tfidf",1,"Cruz Verde|134768","Suero Rehidratante Pedialyte Active 30 Cereza 500 Ml",10640,1
+"suero 500 ml","tfidf",2,"Cruz Verde|96738","Suero Rehidratante Pedialyte Max 60 Uva 500 Ml",10640,1
+"suero 500 ml","tfidf",3,"Cruz Verde|134770","Suero Rehidratante Pedialyte Active 30 Coco 500 Ml",10640,1
+"suero 500 ml","tfidf",4,"Cruz Verde|134769","Suero Rehidratante Pedialyte Active 30 Manzana 500 Ml",10640,1
+"suero 500 ml","tfidf",5,"Cruz Verde|165574","Suero Rehidratante Pedialyte Max 60 Coco 500 Ml",10640,1
+"suero 500 ml","bm25",1,"Cruz Verde|134768","Suero Rehidratante Pedialyte Active 30 Cereza 500 Ml",10640,1
+"suero 500 ml","bm25",2,"Cruz Verde|134769","Suero Rehidratante Pedialyte Active 30 Manzana 500 Ml",10640,1
+"suero 500 ml","bm25",3,"Cruz Verde|134770","Suero Rehidratante Pedialyte Active 30 Coco 500 Ml",10640,1
+"suero 500 ml","bm25",4,"Cruz Verde|134771","Suero Rehidratante Pedialyte Active 30 Durazno 500 Ml",10640,1
+"suero 500 ml","bm25",5,"Cruz Verde|165574","Suero Rehidratante Pedialyte Max 60 Coco 500 Ml",10640,1
+"antiacido","tfidf",1,"Farmatodo|1003742","Aluminio Hidróxido Antiácido MK Frasco x 150 ml",16108,1
+"antiacido","tfidf",2,"Colsubsidio|1453","Antiacido Mk Doss Menta Suspensión",40300,1
+"antiacido","tfidf",3,"Cruz Verde|137558","Riopan Gel Antiácido Magaldrato/Dimeticona Caja X 20 Sobres X 10Ml",47000,1
+"antiacido","bm25",1,"Colsubsidio|1453","Antiacido Mk Doss Menta Suspensión",40300,1
+"antiacido","bm25",2,"Farmatodo|1003742","Aluminio Hidróxido Antiácido MK Frasco x 150 ml",16108,1
+"antiacido","bm25",3,"Cruz Verde|137558","Riopan Gel Antiácido Magaldrato/Dimeticona Caja X 20 Sobres X 10Ml",47000,1
+"gaviscon doble accion menta sachet x 12","tfidf",1,"Colsubsidio|1966","Gaviscon Doble Acción Sachet Sabor Menta",38070,1
+"gaviscon doble accion menta sachet x 12","tfidf",2,"Cruz Verde|117792","Gaviscon Doble Acción Suspensión Oral Caja De 12 Sobres De 10Ml",37900,1
+"gaviscon doble accion menta sachet x 12","tfidf",3,"Farmatodo|229500038","Gaviscon Doble Acción Pack x 2 Sachet",60520,0
+"gaviscon doble accion menta sachet x 12","tfidf",4,"Colsubsidio|1967","Gaviscon Doble Accion Suspensión Oral Sabor Menta",72315,0
+"gaviscon doble accion menta sachet x 12","tfidf",5,"Farmatodo|1046948","Gaviscon Doble Acción Bicarbonato de Sodio para Reflujo e Indigestión Sachet x 12 und",35955,1
+"gaviscon doble accion menta sachet x 12","bm25",1,"Colsubsidio|1966","Gaviscon Doble Acción Sachet Sabor Menta",38070,1
+"gaviscon doble accion menta sachet x 12","bm25",2,"Farmatodo|229500038","Gaviscon Doble Acción Pack x 2 Sachet",60520,0
+"gaviscon doble accion menta sachet x 12","bm25",3,"Farmatodo|1046948","Gaviscon Doble Acción Bicarbonato de Sodio para Reflujo e Indigestión Sachet x 12 und",35955,1
+"gaviscon doble accion menta sachet x 12","bm25",4,"Colsubsidio|1967","Gaviscon Doble Accion Suspensión Oral Sabor Menta",72315,0
+"gaviscon doble accion menta sachet x 12","bm25",5,"Cruz Verde|117792","Gaviscon Doble Acción Suspensión Oral Caja De 12 Sobres De 10Ml",37900,1
+"para el estreñimiento","tfidf",1,"Colsubsidio|8839","Bispeptol 3g Polvo Para Suspensión Oral",4800,0
+"para el estreñimiento","tfidf",2,"Colsubsidio|1017","Floratil 250 Mg Polvo Para Suspensión Oral",81360,0
+"para el estreñimiento","tfidf",3,"Colsubsidio|5959","Floratil 250 mg Polvo para Suspensión Oral",8363,0
+"para el estreñimiento","tfidf",4,"Colsubsidio|5960","CAJA - Floratil 250 mg Polvo para Suspensión Oral",150525,0
+"para el estreñimiento","tfidf",5,"Colsubsidio|5974","CAJA - Smecta 3 G Polvo Para Suspensión Oral",73800,0
+"para el estreñimiento","bm25",1,"Colsubsidio|8839","Bispeptol 3g Polvo Para Suspensión Oral",4800,0
+"para el estreñimiento","bm25",2,"Colsubsidio|13802","SOLHIDREX 20.7G POLVO PARA SOLUCION ORAL UVA",2650,0
+"para el estreñimiento","bm25",3,"Colsubsidio|14345","Solhidrex Polvo Para Solución Oral Cereza",2252,0
+"para el estreñimiento","bm25",4,"Colsubsidio|1017","Floratil 250 Mg Polvo Para Suspensión Oral",81360,0
+"para el estreñimiento","bm25",5,"Colsubsidio|1632","Treda 3 G Polvo Para Solución Oral",40400,0
