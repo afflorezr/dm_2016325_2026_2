@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Andres Camilo Vargas Ramos — Minería de Datos (2016325)">
+<meta name="dcterms.date" content="2026-12-17">
+
+<title>Taller 4 — Procesamiento de lenguaje natural y minería de texto</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="taller_4_files/libs/clipboard/clipboard.min.js"></script>
+<script src="taller_4_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="taller_4_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="taller_4_files/libs/quarto-html/popper.min.js"></script>
+<script src="taller_4_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="taller_4_files/libs/quarto-html/anchor.min.js"></script>
+<link href="taller_4_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="taller_4_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="taller_4_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="taller_4_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="taller_4_files/libs/bootstrap/bootstrap-62e2d20df198e8a01bb734742f2e28cf.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introducción-y-objetivo" id="toc-introducción-y-objetivo" class="nav-link active" data-scroll-target="#introducción-y-objetivo"><span class="header-section-number">1</span> Introducción y objetivo</a></li>
+  <li><a href="#el-corpus" id="toc-el-corpus" class="nav-link" data-scroll-target="#el-corpus"><span class="header-section-number">2</span> El corpus</a></li>
+  <li><a href="#procesamiento-del-texto" id="toc-procesamiento-del-texto" class="nav-link" data-scroll-target="#procesamiento-del-texto"><span class="header-section-number">3</span> Procesamiento del texto</a>
+  <ul class="collapse">
+  <li><a href="#normalización-y-tokenización" id="toc-normalización-y-tokenización" class="nav-link" data-scroll-target="#normalización-y-tokenización"><span class="header-section-number">3.1</span> Normalización y tokenización</a></li>
+  <li><a href="#extracción-de-atributos-con-reglas" id="toc-extracción-de-atributos-con-reglas" class="nav-link" data-scroll-target="#extracción-de-atributos-con-reglas"><span class="header-section-number">3.2</span> Extracción de atributos con reglas</a></li>
+  <li><a href="#corrección-de-la-consulta" id="toc-corrección-de-la-consulta" class="nav-link" data-scroll-target="#corrección-de-la-consulta"><span class="header-section-number">3.3</span> Corrección de la consulta</a></li>
+  </ul></li>
+  <li><a href="#representación-vectorial-y-buscador" id="toc-representación-vectorial-y-buscador" class="nav-link" data-scroll-target="#representación-vectorial-y-buscador"><span class="header-section-number">4</span> Representación vectorial y buscador</a></li>
+  <li><a href="#emparejamiento-automático-de-productos-entre-comercios" id="toc-emparejamiento-automático-de-productos-entre-comercios" class="nav-link" data-scroll-target="#emparejamiento-automático-de-productos-entre-comercios"><span class="header-section-number">5</span> Emparejamiento automático de productos entre comercios</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Taller 4 — Procesamiento de lenguaje natural y minería de texto</h1>
+<p class="subtitle lead">Comparador de precios (Colsubsidio, Cruz Verde y Farmatodo)</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Andres Camilo Vargas Ramos — Minería de Datos (2016325) </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 17, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">suppressPackageStartupMessages</span>({</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(DBI)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(RSQLite)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(dplyr)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(tidyr)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(tibble)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">library</span>(knitr)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"texto.R"</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>con <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(<span class="fu">SQLite</span>(), <span class="st">"comparador_precios.sqlite"</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>full <span class="ot">&lt;-</span> <span class="fu">as_tibble</span>(<span class="fu">dbGetQuery</span>(con, <span class="st">"SELECT * FROM v_ultimo_precio"</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>at   <span class="ot">&lt;-</span> <span class="fu">as_tibble</span>(<span class="fu">dbGetQuery</span>(con, <span class="st">"SELECT * FROM atributos_texto"</span>))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>idx  <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"objetos/indice_texto.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<section id="introducción-y-objetivo" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="introducción-y-objetivo"><span class="header-section-number">1</span> Introducción y objetivo</h2>
+<p>En los talleres anteriores el comparador de precios de medicamentos y productos de cuidado digestivo (<strong>Colsubsidio</strong>, <strong>Cruz Verde</strong> y <strong>Farmatodo</strong>) se apoyó en productos comparables emparejados manualmente. En este taller se amplía la aplicación conservando todas las funcionalidades del Taller 2 y agregando tres capacidades basadas en el texto de los anuncios:</p>
+<ol type="1">
+<li><strong>Buscador en lenguaje natural</strong> con corrección ortográfica y dos estrategias de recuperación (<strong>TF-IDF con similitud coseno</strong> y <strong>BM25</strong>).</li>
+<li><strong>Emparejamiento automático de productos entre comercios</strong>, combinando similitud textual y reglas sobre los atributos extraídos (sin usar EAN, INVIMA, SKU ni la tabla <code>correspondencia</code> como entrada).</li>
+<li><strong>Agrupación temática</strong> mediante <em>K-means</em> sobre TF-IDF, comparada frente a las subcategorías de Colsubsidio.</li>
+</ol>
+</section>
+<section id="el-corpus" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="el-corpus"><span class="header-section-number">2</span> El corpus</h2>
+<p>La unidad de análisis es el <strong>anuncio</strong> (un documento por par comercio–SKU, sin duplicar observaciones de distintas fechas). El corpus tiene <strong>464 anuncios</strong> y un vocabulario indexado de <strong>576 términos</strong>.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>full <span class="sc">|&gt;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comercio) <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">anuncios =</span> <span class="fu">n</span>(),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">comparables =</span> <span class="fu">sum</span>(comparable <span class="sc">==</span> <span class="dv">1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">sin_marca_sitio =</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(marca) <span class="sc">|</span> <span class="sc">!</span><span class="fu">nzchar</span>(<span class="fu">trimws</span>(marca))),</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">sin_descripcion =</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(descripcion_original) <span class="sc">|</span> <span class="sc">!</span><span class="fu">nzchar</span>(<span class="fu">trimws</span>(descripcion_original))),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">long_media_nombre =</span> <span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">nchar</span>(nombre_original), <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>),</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Resumen del corpus por comercio."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Resumen del corpus por comercio.</caption>
+<colgroup>
+<col style="width: 14%">
+<col style="width: 10%">
+<col style="width: 14%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">comercio</th>
+<th style="text-align: right;">anuncios</th>
+<th style="text-align: right;">comparables</th>
+<th style="text-align: right;">sin_marca_sitio</th>
+<th style="text-align: right;">sin_descripcion</th>
+<th style="text-align: right;">long_media_nombre</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Colsubsidio</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">35.3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cruz Verde</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">52.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Farmatodo</td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">68.6</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">nchar</span>(full<span class="sc">$</span>nombre_original))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+   6.00   37.00   48.00   50.14   61.00  108.00 </code></pre>
+</div>
+</div>
+</section>
+<section id="procesamiento-del-texto" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="procesamiento-del-texto"><span class="header-section-number">3</span> Procesamiento del texto</h2>
+<section id="normalización-y-tokenización" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="normalización-y-tokenización"><span class="header-section-number">3.1</span> Normalización y tokenización</h3>
+<p>En <code>texto.R</code> se implementó un pipeline reproducible que:</p>
+<ul>
+<li>Elimina etiquetas HTML y entidades (<code>&amp;nbsp;</code>, <code>&amp;amp;</code>).</li>
+<li>Convierte a minúsculas, remueve tildes y apóstrofos (<code>l'oreal -&gt; loreal</code>) y reemplaza <code>&amp;</code> por <code>y</code>.</li>
+<li>Elimina separadores de miles (<code>1.000 -&gt; 1000</code>) y separa números de unidades (<code>50mg -&gt; 50 mg</code>, <code>sobresx5 -&gt; sobres x 5</code>) para no perder la presentación.</li>
+<li>Usa una lista reducida de <em>stopwords</em> (solo conectores como <code>de</code>, <code>del</code>, <code>la</code>, <code>el</code>, <code>y</code>, <code>a</code>, <code>por</code>, <code>un</code>, <code>una</code>) y <strong>conserva</strong> <code>sin</code>, <code>con</code> y <code>para</code> porque alteran el producto (<em>sin azúcar</em>, <em>con zinc</em>, <em>para niños</em>).</li>
+<li>Expande abreviaturas frecuentes (<code>tab -&gt; tableta</code>, <code>tabs -&gt; tableta</code>, <code>caps -&gt; capsula</code>, <code>fco -&gt; frasco</code>, <code>gr -&gt; g</code>, <code>lt -&gt; l</code>) y aplica un <em>stemming</em> mínimo de plurales en español.</li>
+</ul>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">resumen_indice</span>(idx) <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">prop_no_ceros =</span> <span class="fu">round</span>(prop_no_ceros, <span class="dv">4</span>),</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>         <span class="at">longitud_media =</span> <span class="fu">round</span>(longitud_media, <span class="dv">2</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Estadísticas de la representación vectorial dispersa."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Estadísticas de la representación vectorial dispersa.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">docs</th>
+<th style="text-align: right;">vocabulario</th>
+<th style="text-align: right;">no_ceros</th>
+<th style="text-align: right;">prop_no_ceros</th>
+<th style="text-align: right;">longitud_media</th>
+<th style="text-align: right;">min_df</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">464</td>
+<td style="text-align: right;">576</td>
+<td style="text-align: right;">3954</td>
+<td style="text-align: right;">0.0148</td>
+<td style="text-align: right;">8.74</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="extracción-de-atributos-con-reglas" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="extracción-de-atributos-con-reglas"><span class="header-section-number">3.2</span> Extracción de atributos con reglas</h3>
+<p>Se construyó un <em>gazetteer</em> de marcas a partir del campo <code>marca</code> del sitio (unificado con distancia de Levenshtein normalizada, <code>umbral = 0.2</code>) y las primeras palabras frecuentes de los nombres (excluyendo términos genéricos). Con expresiones regulares se extrajeron <code>contenido_total</code>, <code>unidad_norm</code> (<code>mL</code>, <code>g</code>, <code>unidad</code>), <code>n_paquetes</code>, <code>concentracion</code> y <code>variante</code> (sabores, modificadores y concentración), complementados con <code>campos_extra_colsubsidio</code> y el PUM en texto de Cruz Verde cuando no figuraba en el nombre. Los resultados se almacenan en <code>atributos_texto</code>.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>at <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">total =</span> <span class="fu">n</span>(),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">con_marca_clave =</span> <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(marca_clave)),</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">con_contenido =</span> <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(contenido_total)),</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">con_variante =</span> <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(variante)),</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">paquetes_multiples =</span> <span class="fu">sum</span>(n_paquetes <span class="sc">&gt;</span> <span class="dv">1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Cobertura de atributos extraídos sobre toda la categoría."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Cobertura de atributos extraídos sobre toda la categoría.</caption>
+<colgroup>
+<col style="width: 8%">
+<col style="width: 23%">
+<col style="width: 20%">
+<col style="width: 19%">
+<col style="width: 27%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">total</th>
+<th style="text-align: right;">con_marca_clave</th>
+<th style="text-align: right;">con_contenido</th>
+<th style="text-align: right;">con_variante</th>
+<th style="text-align: right;">paquetes_multiples</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">464</td>
+<td style="text-align: right;">464</td>
+<td style="text-align: right;">464</td>
+<td style="text-align: right;">333</td>
+<td style="text-align: right;">12</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>at <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(patron, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Distribución de patrones de extracción de presentación."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Distribución de patrones de extracción de presentación.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">patron</th>
+<th style="text-align: right;">n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">d</td>
+<td style="text-align: right;">134</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">colsubsidio_unidades</td>
+<td style="text-align: right;">129</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">e</td>
+<td style="text-align: right;">63</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">g</td>
+<td style="text-align: right;">58</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">h</td>
+<td style="text-align: right;">33</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">c2</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">f</td>
+<td style="text-align: right;">13</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">colsubsidio_blister</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">pum_texto</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">k</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">file.exists</span>(<span class="st">"referencia_atributos.csv"</span>)) {</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  ref_at <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"referencia_atributos.csv"</span>, <span class="at">fileEncoding =</span> <span class="st">"UTF-8"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">"Filas en referencia_atributos.csv:"</span>, <span class="fu">nrow</span>(ref_at),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>      <span class="st">"| Marcadas como revisadas:"</span>, <span class="fu">sum</span>(ref_at<span class="sc">$</span>revisado <span class="sc">==</span> <span class="dv">1</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Filas en referencia_atributos.csv: 66 | Marcadas como revisadas: 0 </code></pre>
+</div>
+</div>
+</section>
+<section id="corrección-de-la-consulta" class="level3" data-number="3.3">
+<h3 data-number="3.3" class="anchored" data-anchor-id="corrección-de-la-consulta"><span class="header-section-number">3.3</span> Corrección de la consulta</h3>
+<p><code>corregir_consulta()</code> corrige un token <strong>únicamente</strong> si no contiene dígitos, no existe ya en el vocabulario del corpus (lo que protege marcas y palabras válidas), tiene al menos 4 caracteres y existe un término en el vocabulario a distancia de edición <span class="math inline">\(\le 1\)</span> (palabras de 4–5 letras) o <span class="math inline">\(\le 2\)</span> (más largas). En caso de empate, se elige el término más frecuente en el corpus.</p>
+</section>
+</section>
+<section id="representación-vectorial-y-buscador" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="representación-vectorial-y-buscador"><span class="header-section-number">4</span> Representación vectorial y buscador</h2>
+<p>Se construyeron dos matrices dispersas (<code>Matrix::sparseMatrix</code>) precalculadas en <code>objetos/indice_texto.rds</code>:</p>
+<ul>
+<li><strong>TF-IDF sublineal con similitud coseno:</strong> <span class="math inline">\(w = (1 + \log(tf)) \cdot \left(\log\frac{1+N}{1+df} + 1\right)\)</span>, normalizado por norma <span class="math inline">\(L_2\)</span>.</li>
+<li><strong>BM25:</strong> con parámetros <span class="math inline">\(k_1 = 1.2\)</span> y <span class="math inline">\(b = 0.75\)</span> para saturación de frecuencia y normalización por longitud del documento.</li>
+</ul>
+<p>La aplicación carga el índice precalculado al iniciar, sin reconstruir matrices en cada consulta, y muestra el precio más bajo por unidad de contenido entre los resultados relevantes sin mezclar unidades distintas.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>ev <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"evaluacion_consultas.csv"</span>, <span class="at">fileEncoding =</span> <span class="st">"UTF-8"</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>por_consulta <span class="ot">&lt;-</span> ev <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(consulta, estrategia) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">relevantes_top5 =</span> <span class="fu">sum</span>(relevante),</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">P5 =</span> <span class="fu">sum</span>(relevante) <span class="sc">/</span> <span class="dv">5</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">RR5 =</span> { r <span class="ot">&lt;-</span> posicion[relevante <span class="sc">==</span> <span class="dv">1</span>]; <span class="cf">if</span> (<span class="fu">length</span>(r)) <span class="dv">1</span> <span class="sc">/</span> <span class="fu">min</span>(r) <span class="cf">else</span> <span class="dv">0</span> },</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>por_consulta <span class="sc">|&gt;</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(consulta, estrategia, P5, RR5) <span class="sc">|&gt;</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> estrategia, <span class="at">values_from =</span> <span class="fu">c</span>(P5, RR5)) <span class="sc">|&gt;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">"Desempeño por consulta: Precision@5 y RR@5."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Desempeño por consulta: Precision@5 y RR@5.</caption>
+<colgroup>
+<col style="width: 52%">
+<col style="width: 10%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 13%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">consulta</th>
+<th style="text-align: right;">P5_bm25</th>
+<th style="text-align: right;">P5_tfidf</th>
+<th style="text-align: right;">RR5_bm25</th>
+<th style="text-align: right;">RR5_tfidf</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">antiacido</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">electrolt fresa</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">gaviscon doble accion menta sachet x 12</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">mareol 12 tab</td>
+<td style="text-align: right;">0.8</td>
+<td style="text-align: right;">0.8</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">para el estreñimiento</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pedialyte max 60 uva</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">suero 500 ml</td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>por_consulta <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(estrategia) <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Precision@5</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="fu">mean</span>(P5), <span class="dv">4</span>),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">MRR@5</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="fu">mean</span>(RR5), <span class="dv">4</span>),</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">consultas =</span> <span class="fu">n</span>(),</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Resumen global por estrategia de recuperación."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Resumen global por estrategia de recuperación.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">estrategia</th>
+<th style="text-align: right;">Precision@5</th>
+<th style="text-align: right;">MRR@5</th>
+<th style="text-align: right;">consultas</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">bm25</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.8571</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">tfidf</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">0.8571</td>
+<td style="text-align: right;">7</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><strong>Análisis:</strong> Ambas estrategias obtienen <strong><code>Precision@5 = 0.600</code></strong> y <strong><code>MRR@5 = 0.8571</code></strong>. En 6 de las 7 consultas presentes en <code>evaluacion_consultas.csv</code> el primer resultado es relevante (<code>RR@5 = 1.0</code>), destacando <code>"suero 500 ml"</code> (<code>P@5 = 1.0</code>) y <code>"mareol 12 tab"</code> (<code>P@5 = 0.8</code>). Tanto TF-IDF como BM25 fallan completamente en <code>"para el estreñimiento"</code> (<code>P@5 = 0.0</code>, <code>MRR@5 = 0.0</code>) porque los anuncios describen el principio activo o la forma farmacéutica (laxantes/fibras) en lugar de la indicación terapéutica.</p>
+</section>
+<section id="emparejamiento-automático-de-productos-entre-comercios" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="emparejamiento-automático-de-productos-entre-comercios"><span class="header-section-number">5</span> Emparejamiento automático de productos entre comercios</h2>
+<p>Se combinó la similitud coseno sobre TF-IDF (<code>umbral = 0.40</code>, guardado en <code>emparejamientos_auto</code>) con reglas obligatorias sobre los atributos extraídos: misma marca o laboratorio, mismo contenido total y unidad normalizada, mismo número de paquetes y variante compatible. No se usaron EAN, INVIMA, SKU ni la tabla <code>correspondencia</code> como entrada; <code>correspondencia</code> se leyó <strong>únicamente</strong> en <code>pares_referencia()</code> para evaluar.</p>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>cand <span class="ot">&lt;-</span> <span class="fu">generar_candidatos</span>(at, idx, <span class="at">sim_min =</span> <span class="fl">0.2</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>ref  <span class="ot">&lt;-</span> <span class="fu">pares_referencia</span>(con)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>ev_emp <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">evaluar_umbrales</span>(cand, ref, <span class="at">usar_reglas =</span> <span class="cn">TRUE</span>, <span class="at">mutuo =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">evaluar_umbrales</span>(cand, ref, <span class="at">usar_reglas =</span> <span class="cn">FALSE</span>, <span class="at">mutuo =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(ev_emp, <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">"Evaluación por umbral con y sin reglas de atributos."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Evaluación por umbral con y sin reglas de atributos.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">umbral</th>
+<th style="text-align: left;">reglas</th>
+<th style="text-align: right;">propuestos</th>
+<th style="text-align: right;">aciertos</th>
+<th style="text-align: right;">precision</th>
+<th style="text-align: right;">recall</th>
+<th style="text-align: right;">f1</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0.3</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.900</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.4</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.972</td>
+<td style="text-align: right;">0.909</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.5</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.861</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.6</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.667</td>
+<td style="text-align: right;">0.750</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.7</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.306</td>
+<td style="text-align: right;">0.440</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.8</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.195</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.9</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.056</td>
+<td style="text-align: right;">0.105</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.3</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">94</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0.372</td>
+<td style="text-align: right;">0.972</td>
+<td style="text-align: right;">0.538</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.4</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0.438</td>
+<td style="text-align: right;">0.972</td>
+<td style="text-align: right;">0.603</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.5</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">0.585</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.697</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.6</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">0.585</td>
+<td style="text-align: right;">0.667</td>
+<td style="text-align: right;">0.623</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.7</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.306</td>
+<td style="text-align: right;">0.415</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0.8</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.111</td>
+<td style="text-align: right;">0.195</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.9</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.056</td>
+<td style="text-align: right;">0.105</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>pares <span class="ot">&lt;-</span> <span class="fu">emparejar_todo</span>(at, idx, <span class="at">umbral =</span> <span class="fl">0.40</span>, <span class="at">mutuo =</span> <span class="cn">FALSE</span>, <span class="at">cand =</span> cand)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ids_comp <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">c</span>(ref<span class="sc">$</span>id_a, ref<span class="sc">$</span>id_b))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>cob <span class="ot">&lt;-</span> <span class="fu">cobertura_productos</span>(pares, ids_comp)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Total de pares propuestos:"</span>, <span class="fu">nrow</span>(pares), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Total de pares propuestos: 169 </code></pre>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>cob <span class="sc">|&gt;</span> <span class="fu">count</span>(n_comercios, <span class="at">name =</span> <span class="st">"grupos_todos"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Grupos de productos encontrados en toda la categoría."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Grupos de productos encontrados en toda la categoría.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">n_comercios</th>
+<th style="text-align: right;">grupos_todos</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">51</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">28</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>cob <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="sc">!</span>es_comparable) <span class="sc">|&gt;</span> <span class="fu">count</span>(n_comercios, <span class="at">name =</span> <span class="st">"grupos_nuevos"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">caption =</span> <span class="st">"Grupos NUEVOS (sin anuncios comparables del Taller 2)."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Grupos NUEVOS (sin anuncios comparables del Taller 2).</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">n_comercios</th>
+<th style="text-align: right;">grupos_nuevos</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">51</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">18</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>En la revisión manual de la muestra estratificada de 30 pares (<code>pares_revisados.csv</code>: 10 de puntaje alto, 10 cercanos al umbral y 10 al azar), los errores se concentran en la frontera cercana al umbral (<code>0.42–0.45</code>):</p>
+<ul>
+<li><strong>Pedialyte Active 45 mEq Guaraná</strong> vs.&nbsp;<strong>Pedialyte Active 30 mEq</strong> de otros sabores (<em>Manzana, Coco, Cereza</em>), al no bloquear la diferencia en <code>mEq</code> ni estar <em>guaraná</em> en la lista inicial de sabores.</li>
+<li><strong>Floratil 250 mg en sobres</strong> vs.&nbsp;<strong>Floratil 250 mg en cápsulas</strong>, al no penalizar la diferencia de forma farmacéutica cuando coinciden marca, dosis y conteo (<code>x 10</code>).</li>
+</ul>
+<p>if (file.exists(“pares_revisados.csv”)) { pr &lt;- read.csv(“pares_revisados.csv”, fileEncoding = “UTF-8”) pr |&gt; group_by(tipo) |&gt; summarise( n = n(), revisados = sum(!is.na(revision_manual)), aciertos = sum(revision_manual == 1, na.rm = TRUE), precision = ifelse(sum(!is.na(revision_manual)) &gt; 0, round(mean(revision_manual == 1, na.rm = TRUE),</p>
+<p>dbDisconnect(con)</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

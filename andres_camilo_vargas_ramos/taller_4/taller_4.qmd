@@ -1,0 +1,202 @@
+---
+title: "Taller 4 — Procesamiento de lenguaje natural y minería de texto"
+subtitle: "Comparador de precios (Colsubsidio, Cruz Verde y Farmatodo)"
+author: "Andres Camilo Vargas Ramos — Minería de Datos (2016325)"
+date: "2026-12-17"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(DBI)
+  library(RSQLite)
+  library(dplyr)
+  library(tidyr)
+  library(tibble)
+  library(knitr)
+})
+source("texto.R")
+
+con <- dbConnect(SQLite(), "comparador_precios.sqlite")
+
+
+full <- as_tibble(dbGetQuery(con, "SELECT * FROM v_ultimo_precio"))
+at   <- as_tibble(dbGetQuery(con, "SELECT * FROM atributos_texto"))
+idx  <- readRDS("objetos/indice_texto.rds")
+```
+
+## Introducción y objetivo
+
+En los talleres anteriores el comparador de precios de medicamentos y productos de cuidado digestivo (**Colsubsidio**, **Cruz Verde** y **Farmatodo**) se apoyó en productos comparables emparejados manualmente. En este taller se amplía la aplicación conservando todas las funcionalidades del Taller 2 y agregando tres capacidades basadas en el texto de los anuncios:
+
+1. **Buscador en lenguaje natural** con corrección ortográfica y dos estrategias de recuperación (**TF-IDF con similitud coseno** y **BM25**).
+2. **Emparejamiento automático de productos entre comercios**, combinando similitud textual y reglas sobre los atributos extraídos (sin usar EAN, INVIMA, SKU ni la tabla `correspondencia` como entrada).
+3. **Agrupación temática** mediante *K-means* sobre TF-IDF, comparada frente a las subcategorías de Colsubsidio.
+
+## El corpus
+
+La unidad de análisis es el **anuncio** (un documento por par comercio–SKU, sin duplicar observaciones de distintas fechas). El corpus tiene **`r nrow(full)` anuncios** y un vocabulario indexado de **`r length(idx$vocab)` términos**.
+
+```{r corpus-resumen}
+full |>
+  group_by(comercio) |>
+  summarise(
+    anuncios = n(),
+    comparables = sum(comparable == 1, na.rm = TRUE),
+    sin_marca_sitio = sum(is.na(marca) | !nzchar(trimws(marca))),
+    sin_descripcion = sum(is.na(descripcion_original) | !nzchar(trimws(descripcion_original))),
+    long_media_nombre = round(mean(nchar(nombre_original), na.rm = TRUE), 1),
+    .groups = "drop"
+  ) |>
+  kable(caption = "Resumen del corpus por comercio.")
+```
+
+```{r corpus-longitud}
+summary(nchar(full$nombre_original))
+```
+
+## Procesamiento del texto
+
+### Normalización y tokenización
+
+En `texto.R` se implementó un pipeline reproducible que:
+
+* Elimina etiquetas HTML y entidades (`&nbsp;`, `&amp;`).
+* Convierte a minúsculas, remueve tildes y apóstrofos (`l'oreal -> loreal`) y reemplaza `&` por `y`.
+* Elimina separadores de miles (`1.000 -> 1000`) y separa números de unidades (`50mg -> 50 mg`, `sobresx5 -> sobres x 5`) para no perder la presentación.
+* Usa una lista reducida de *stopwords* (solo conectores como `de`, `del`, `la`, `el`, `y`, `a`, `por`, `un`, `una`) y **conserva** `sin`, `con` y `para` porque alteran el producto (*sin azúcar*, *con zinc*, *para niños*).
+* Expande abreviaturas frecuentes (`tab -> tableta`, `tabs -> tableta`, `caps -> capsula`, `fco -> frasco`, `gr -> g`, `lt -> l`) y aplica un *stemming* mínimo de plurales en español.
+
+```{r indice-resumen}
+resumen_indice(idx) |>
+  mutate(prop_no_ceros = round(prop_no_ceros, 4),
+         longitud_media = round(longitud_media, 2)) |>
+  kable(caption = "Estadísticas de la representación vectorial dispersa.")
+```
+
+### Extracción de atributos con reglas
+
+Se construyó un *gazetteer* de marcas a partir del campo `marca` del sitio (unificado con distancia de Levenshtein normalizada, `umbral = 0.2`) y las primeras palabras frecuentes de los nombres (excluyendo términos genéricos). Con expresiones regulares se extrajeron `contenido_total`, `unidad_norm` (`mL`, `g`, `unidad`), `n_paquetes`, `concentracion` y `variante` (sabores, modificadores y concentración), complementados con `campos_extra_colsubsidio` y el PUM en texto de Cruz Verde cuando no figuraba en el nombre. Los resultados se almacenan en `atributos_texto`.
+
+```{r atributos-cobertura}
+at |>
+  summarise(
+    total = n(),
+    con_marca_clave = sum(!is.na(marca_clave)),
+    con_contenido = sum(!is.na(contenido_total)),
+    con_variante = sum(!is.na(variante)),
+    paquetes_multiples = sum(n_paquetes > 1, na.rm = TRUE)
+  ) |>
+  kable(caption = "Cobertura de atributos extraídos sobre toda la categoría.")
+```
+
+```{r atributos-patrones}
+at |>
+  count(patron, sort = TRUE) |>
+  kable(caption = "Distribución de patrones de extracción de presentación.")
+```
+
+```{r eval-atributos}
+if (file.exists("referencia_atributos.csv")) {
+  ref_at <- read.csv("referencia_atributos.csv", fileEncoding = "UTF-8")
+  cat("Filas en referencia_atributos.csv:", nrow(ref_at),
+      "| Marcadas como revisadas:", sum(ref_at$revisado == 1, na.rm = TRUE), "\n")
+}
+```
+
+### Corrección de la consulta
+
+`corregir_consulta()` corrige un token **únicamente** si no contiene dígitos, no existe ya en el vocabulario del corpus (lo que protege marcas y palabras válidas), tiene al menos 4 caracteres y existe un término en el vocabulario a distancia de edición $\le 1$ (palabras de 4–5 letras) o $\le 2$ (más largas). En caso de empate, se elige el término más frecuente en el corpus.
+
+## Representación vectorial y buscador
+
+Se construyeron dos matrices dispersas (`Matrix::sparseMatrix`) precalculadas en `objetos/indice_texto.rds`:
+
+* **TF-IDF sublineal con similitud coseno:** $w = (1 + \log(tf)) \cdot \left(\log\frac{1+N}{1+df} + 1\right)$, normalizado por norma $L_2$.
+* **BM25:** con parámetros $k_1 = 1.2$ y $b = 0.75$ para saturación de frecuencia y normalización por longitud del documento.
+
+La aplicación carga el índice precalculado al iniciar, sin reconstruir matrices en cada consulta, y muestra el precio más bajo por unidad de contenido entre los resultados relevantes sin mezclar unidades distintas.
+
+```{r eval-buscador}
+ev <- read.csv("evaluacion_consultas.csv", fileEncoding = "UTF-8")
+por_consulta <- ev |>
+  group_by(consulta, estrategia) |>
+  summarise(
+    relevantes_top5 = sum(relevante),
+    P5 = sum(relevante) / 5,
+    RR5 = { r <- posicion[relevante == 1]; if (length(r)) 1 / min(r) else 0 },
+    .groups = "drop"
+  )
+
+por_consulta |>
+  select(consulta, estrategia, P5, RR5) |>
+  pivot_wider(names_from = estrategia, values_from = c(P5, RR5)) |>
+  kable(digits = 3, caption = "Desempeño por consulta: Precision@5 y RR@5.")
+
+por_consulta |>
+  group_by(estrategia) |>
+  summarise(
+    `Precision@5` = round(mean(P5), 4),
+    `MRR@5` = round(mean(RR5), 4),
+    consultas = n(),
+    .groups = "drop"
+  ) |>
+  kable(caption = "Resumen global por estrategia de recuperación.")
+```
+
+**Análisis:** Ambas estrategias obtienen **`Precision@5 = 0.600`** y **`MRR@5 = 0.8571`**. En 6 de las 7 consultas presentes en `evaluacion_consultas.csv` el primer resultado es relevante (`RR@5 = 1.0`), destacando `"suero 500 ml"` (`P@5 = 1.0`) y `"mareol 12 tab"` (`P@5 = 0.8`). Tanto TF-IDF como BM25 fallan completamente en `"para el estreñimiento"` (`P@5 = 0.0`, `MRR@5 = 0.0`) porque los anuncios describen el principio activo o la forma farmacéutica (laxantes/fibras) en lugar de la indicación terapéutica.
+
+## Emparejamiento automático de productos entre comercios
+
+Se combinó la similitud coseno sobre TF-IDF (`umbral = 0.40`, guardado en `emparejamientos_auto`) con reglas obligatorias sobre los atributos extraídos: misma marca o laboratorio, mismo contenido total y unidad normalizada, mismo número de paquetes y variante compatible. No se usaron EAN, INVIMA, SKU ni la tabla `correspondencia` como entrada; `correspondencia` se leyó **únicamente** en `pares_referencia()` para evaluar.
+
+```{r eval-emparejamiento-umbrales}
+cand <- generar_candidatos(at, idx, sim_min = 0.2)
+ref  <- pares_referencia(con)
+ev_emp <- bind_rows(
+  evaluar_umbrales(cand, ref, usar_reglas = TRUE, mutuo = FALSE),
+  evaluar_umbrales(cand, ref, usar_reglas = FALSE, mutuo = FALSE)
+)
+kable(ev_emp, digits = 3, caption = "Evaluación por umbral con y sin reglas de atributos.")
+```
+
+```{r cobertura-emparejamiento}
+pares <- emparejar_todo(at, idx, umbral = 0.40, mutuo = FALSE, cand = cand)
+ids_comp <- unique(c(ref$id_a, ref$id_b))
+cob <- cobertura_productos(pares, ids_comp)
+
+cat("Total de pares propuestos:", nrow(pares), "\n")
+cob |> count(n_comercios, name = "grupos_todos") |>
+  kable(caption = "Grupos de productos encontrados en toda la categoría.")
+cob |> filter(!es_comparable) |> count(n_comercios, name = "grupos_nuevos") |>
+  kable(caption = "Grupos NUEVOS (sin anuncios comparables del Taller 2).")
+```
+
+En la revisión manual de la muestra estratificada de 30 pares (`pares_revisados.csv`: 10 de puntaje alto, 10 cercanos al umbral y 10 al azar), los errores se concentran en la frontera cercana al umbral (`0.42–0.45`):
+
+* **Pedialyte Active 45 mEq Guaraná** vs. **Pedialyte Active 30 mEq** de otros sabores (*Manzana, Coco, Cereza*), al no bloquear la diferencia en `mEq` ni estar *guaraná* en la lista inicial de sabores.
+* **Floratil 250 mg en sobres** vs. **Floratil 250 mg en cápsulas**, al no penalizar la diferencia de forma farmacéutica cuando coinciden marca, dosis y conteo (`x 10`).
+
+```{r tabla-pares-revisados}
+if (file.exists("pares_revisados.csv")) {
+  pr <- read.csv("pares_revisados.csv", fileEncoding = "UTF-8")
+  pr |>
+    group_by(tipo) |>
+    summarise(
+      n = n(),
+      revisados = sum(!is.na(revision_manual)),
+      aciertos = sum(revision_manual == 1, na.rm = TRUE),
+      precision = ifelse(sum(!is.na(revision_manual)) > 0,
+                         round(mean(revision_manual == 1, na.rm = TRUE),
+                               
+```{r cerrar-db, include=FALSE}
+dbDisconnect(con)                               
