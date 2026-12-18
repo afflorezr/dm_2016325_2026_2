@@ -1,0 +1,5 @@
+conjunto,estrategia,precision_5,rr_5,ndcg_5
+Todas las consultas,BM25 (palabras),0.6799999999999999,0.9,0.755093988891218
+Todas las consultas,Híbrida (caracteres + atributos),0.8400000000000001,0.9,0.9
+Sin la consulta fuera de la categoría,BM25 (palabras),0.7555555555555555,1.0,0.8389933209902423
+Sin la consulta fuera de la categoría,Híbrida (caracteres + atributos),0.9333333333333333,1.0,1.0

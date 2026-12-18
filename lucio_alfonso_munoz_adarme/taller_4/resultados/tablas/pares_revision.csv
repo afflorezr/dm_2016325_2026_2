@@ -1,0 +1,4 @@
+grupo,revisados,correctos,pct_correctos
+"EAN igual, no propuesto",13,4.0,30.76923076923077
+propuesto y mismo EAN,36,36.0,100.0
+"propuesto, sin EAN en común",34,33.0,97.05882352941177
