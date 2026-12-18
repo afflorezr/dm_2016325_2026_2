@@ -1,0 +1,196 @@
+"tema_id","comercio","categoria_comercio","n"
+1,"cromantic","Sombras",24
+1,"cromantic","Cejas",3
+1,"cromantic","Complementarios",1
+1,"exito","Sombras",683
+1,"exito","Base y correctores",13
+1,"exito","Rubor",3
+1,"exito","Polvo",2
+1,"farmatodo","Ojos",62
+1,"farmatodo","Rostro",7
+1,"farmatodo","Cosméticos",1
+2,"cromantic","Bases",117
+2,"cromantic","Brochas",1
+2,"exito","Base y correctores",545
+2,"exito","Polvo",24
+2,"exito","Rubor",2
+2,"exito","Sombras",2
+2,"exito","Labiales y lápices",1
+2,"exito","Pestañina",1
+2,"farmatodo","Rostro",212
+2,"farmatodo","Alimentación saludable",6
+2,"farmatodo","Accesorios deportivos",5
+2,"farmatodo","Despensa",4
+2,"farmatodo","Cuidado de la piel",3
+2,"farmatodo","Maquillaje",3
+2,"farmatodo","Accesorios de maquillaje",1
+2,"farmatodo","Bienestar sexual",1
+2,"farmatodo","Cuidado bucal",1
+2,"farmatodo","Cuidado del cabello",1
+2,"farmatodo","Electro Belleza",1
+2,"farmatodo","Electrodomésticos",1
+2,"farmatodo","Higiene del bebé",1
+2,"farmatodo","Juguetes",1
+2,"farmatodo","Ojos",1
+2,"farmatodo","Paseo del bebé",1
+2,"farmatodo","Salud digestiva",1
+3,"cromantic","Brillos",32
+3,"cromantic","Hidratantes",5
+3,"exito","Labiales y lápices",429
+3,"exito","Polvo",3
+3,"exito","Base y correctores",2
+3,"exito","Rubor",2
+3,"exito","Sombras",2
+3,"farmatodo","Labios",196
+3,"farmatodo","Higiene del hogar",10
+3,"farmatodo","Maquillaje",1
+4,"cromantic","Pestañina",42
+4,"cromantic","Cejas",1
+4,"exito","Pestañina",501
+4,"exito","Labiales y lápices",6
+4,"exito","Base y correctores",5
+4,"exito","Polvo",2
+4,"exito","Rubor",1
+4,"farmatodo","Ojos",152
+4,"farmatodo","Cosméticos",4
+4,"farmatodo","Rostro",2
+5,"cromantic","Bases",64
+5,"exito","Base y correctores",311
+5,"exito","Polvo",7
+5,"exito","Rubor",5
+5,"exito","Sombras",4
+5,"farmatodo","Rostro",163
+5,"farmatodo","Cosméticos",1
+6,"exito","Base y correctores",125
+6,"exito","Labiales y lápices",80
+6,"exito","Pestañina",80
+6,"exito","Polvo",63
+6,"exito","Sombras",35
+6,"exito","Rubor",17
+6,"farmatodo","Rostro",41
+6,"farmatodo","Labios",27
+6,"farmatodo","Ojos",23
+6,"farmatodo","Cosméticos",2
+7,"cromantic","Polvos",49
+7,"cromantic","Bases",3
+7,"cromantic","Iluminadores",3
+7,"cromantic","Bloqueadores",1
+7,"exito","Polvo",822
+7,"exito","Rubor",29
+7,"exito","Base y correctores",17
+7,"exito","Sombras",4
+7,"exito","Labiales y lápices",1
+7,"farmatodo","Rostro",184
+7,"farmatodo","Suplementos dietarios",38
+7,"farmatodo","Nutrición",29
+7,"farmatodo","Suplementos deportivos",24
+7,"farmatodo","Despensa",13
+7,"farmatodo","Salud y medicamentos",13
+7,"farmatodo","Cuidado del cabello",9
+7,"farmatodo","Alimentación saludable",8
+7,"farmatodo","Maquillaje",8
+7,"farmatodo","Salud digestiva",5
+7,"farmatodo","(sin categoría)",4
+7,"farmatodo","Ojos",4
+7,"farmatodo","Cuidado de la piel",3
+7,"farmatodo","Higiene del hogar",3
+7,"farmatodo","Lactancia y Alimentación",2
+7,"farmatodo","Accesorios de maquillaje",1
+7,"farmatodo","Bebidas",1
+7,"farmatodo","Cuidado de los pies y antimicóticos",1
+7,"farmatodo","Dulces, postres y confitería",1
+7,"farmatodo","Otros artículos",1
+7,"farmatodo","Perros",1
+8,"cromantic","Labial",162
+8,"cromantic","Lapiz de labios",22
+8,"cromantic","Brillos",6
+8,"exito","Labiales y lápices",1066
+8,"exito","Base y correctores",9
+8,"exito","Rubor",9
+8,"exito","Sombras",7
+8,"exito","Polvo",3
+8,"farmatodo","Labios",491
+8,"farmatodo","Cosméticos",5
+8,"farmatodo","Maquillaje",4
+8,"farmatodo","Cuidado de la piel",3
+8,"farmatodo","Dermocosmética",1
+8,"farmatodo","Facial",1
+8,"farmatodo","Ojos",1
+9,"cromantic","Labial",31
+9,"exito","Labiales y lápices",795
+9,"exito","Hidratante de labios",3
+9,"farmatodo","Labios",55
+9,"farmatodo","Cuidado de la piel",2
+9,"farmatodo","Maquillaje",2
+9,"farmatodo","Protección Solar",2
+9,"farmatodo","Cosméticos",1
+9,"farmatodo","Dercosmeticos",1
+10,"cromantic","Correctores",82
+10,"cromantic","Iluminadores",3
+10,"exito","Base y correctores",444
+10,"exito","Polvo",10
+10,"exito","Labiales y lápices",1
+10,"exito","Rubor",1
+10,"exito","Sombras",1
+10,"farmatodo","Rostro",113
+10,"farmatodo","Ojos",52
+10,"farmatodo","Cuidado de los pies y antimicóticos",11
+10,"farmatodo","Maquillaje",4
+10,"farmatodo","Cosméticos",2
+10,"farmatodo","Cuidado de la piel",2
+10,"farmatodo","Facial",2
+10,"farmatodo","Accesorios de maquillaje",1
+10,"farmatodo","Labios",1
+10,"farmatodo","Rehabilitación y equipos médicos",1
+11,"cromantic","Sombras",30
+11,"cromantic","Tintas",26
+11,"cromantic","Lapiz de labios",21
+11,"cromantic","Polvos",21
+11,"cromantic","Brillos",10
+11,"cromantic","Labial",6
+11,"cromantic","Limpiadores y desmaquillantes",6
+11,"cromantic","Rubor",6
+11,"cromantic","Delineadores",5
+11,"cromantic","Brochas",4
+11,"cromantic","Pestañina",4
+11,"cromantic","Cejas",3
+11,"cromantic","Iluminadores",2
+11,"cromantic","Bloqueadores",1
+11,"cromantic","Complementarios",1
+11,"cromantic","Esponjas y aplicadores",1
+11,"cromantic","Hidratantes y tonicos",1
+11,"cromantic","Kits cuidado de la piel",1
+11,"cromantic","Kits de maquillaje",1
+11,"cromantic","Mascarillas",1
+11,"cromantic","Primer",1
+11,"exito","Sombras",774
+11,"exito","Base y correctores",565
+11,"exito","Labiales y lápices",551
+11,"exito","Polvo",337
+11,"exito","Pestañina",260
+11,"exito","Rubor",163
+11,"farmatodo","Labios",220
+11,"farmatodo","Ojos",149
+11,"farmatodo","Rostro",61
+11,"farmatodo","Cosméticos",6
+11,"farmatodo","Uñas",6
+11,"farmatodo","Cuidado del cabello",3
+11,"farmatodo","Facial",3
+11,"farmatodo","Utensilios de cocina",3
+11,"farmatodo","Accesorios de maquillaje",2
+11,"farmatodo","Cuidado de la piel",2
+11,"farmatodo","Rehabilitación y equipos médicos",2
+11,"farmatodo","(sin categoría)",1
+11,"farmatodo","Accesorios deportivos",1
+11,"farmatodo","K-Beauty Tratamientos",1
+11,"farmatodo","Maquillaje",1
+11,"farmatodo","Perfumes",1
+12,"cromantic","Rubor",73
+12,"exito","Rubor",451
+12,"exito","Polvo",17
+12,"exito","Sombras",8
+12,"exito","Labiales y lápices",2
+12,"exito","Base y correctores",1
+12,"farmatodo","Rostro",239
+12,"farmatodo","Maquillaje",4
+12,"farmatodo","Accesorios de maquillaje",1

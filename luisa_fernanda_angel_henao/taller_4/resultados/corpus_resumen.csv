@@ -1,0 +1,13 @@
+"indicador","valor"
+"anuncios en la base",14841
+"anuncios fuera de la categoría (Taller 1)",1810
+"anuncios de la categoría sin observación válida",94
+"anuncios del corpus",12937
+"anuncios del corpus sin descripción útil",7639
+"anuncios con HTML en la descripción",4126
+"anuncios con emojis",102
+"anuncios con probable texto en inglés",34
+"anuncios repetidos dentro de la misma tienda",2374
+"marca extraída (cobertura %)",98.6
+"presentación extraída (cobertura %)",71.4
+"variante extraída (cobertura %)",13.1

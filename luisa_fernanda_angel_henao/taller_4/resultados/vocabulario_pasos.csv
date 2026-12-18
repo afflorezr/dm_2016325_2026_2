@@ -1,0 +1,6 @@
+"paso","terminos_distintos","tokens_totales"
+"A. Separación por espacios, en minúsculas",19722,529950
+"B. + HTML, tildes, mayúsculas y emojis",13302,534542
+"C. + números y unidades (decimal, miles, letra-número)",12845,536615
+"D. + palabras vacías revisadas",12806,408143
+"E. + filtro por frecuencia (min_df = 2)",8524,408143
