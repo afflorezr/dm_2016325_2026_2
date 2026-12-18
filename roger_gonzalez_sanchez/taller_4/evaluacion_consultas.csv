@@ -1,0 +1,109 @@
+"consulta","estrategia","posicion","id_anuncio","relevante"
+"loratadina 10 mg","tfidf",1,"cruzverde:COCV_30920",1
+"loratadina 10 mg","tfidf",2,"cruzverde:COCV_75227",1
+"loratadina 10 mg","tfidf",3,"cruzverde:COCV_16593",1
+"loratadina 10 mg","tfidf",4,"larebaja:2546",1
+"loratadina 10 mg","tfidf",5,"larebaja:3435",1
+"loratadina 10 mg","bm25",1,"larebaja:139685",1
+"loratadina 10 mg","bm25",2,"larebaja:1050",1
+"loratadina 10 mg","bm25",3,"larebaja:2546",1
+"loratadina 10 mg","bm25",4,"larebaja:3389",1
+"loratadina 10 mg","bm25",5,"cruzverde:COCV_30920",1
+"loratadina 10 mg","hibrida",1,"cruzverde:COCV_30920",1
+"loratadina 10 mg","hibrida",2,"larebaja:3435",1
+"loratadina 10 mg","hibrida",3,"larebaja:1050",1
+"loratadina 10 mg","hibrida",4,"cruzverde:COCV_75227",1
+"loratadina 10 mg","hibrida",5,"larebaja:2898",1
+"jbe para la tos","tfidf",1,"cruzverde:COCV_155565",1
+"jbe para la tos","tfidf",2,"farmatodo:218900010",1
+"jbe para la tos","tfidf",3,"larebaja:2108",0
+"jbe para la tos","tfidf",4,"larebaja:3928",1
+"jbe para la tos","tfidf",5,"cruzverde:COCV_388920",0
+"jbe para la tos","bm25",1,"cruzverde:COCV_155565",1
+"jbe para la tos","bm25",2,"farmatodo:218900010",1
+"jbe para la tos","bm25",3,"cruzverde:COCV_388920",0
+"jbe para la tos","bm25",4,"cruzverde:COCV_120908",1
+"jbe para la tos","bm25",5,"larebaja:2108",0
+"jbe para la tos","hibrida",1,"cruzverde:COCV_155565",1
+"jbe para la tos","hibrida",2,"cruzverde:COCV_388920",0
+"jbe para la tos","hibrida",3,"farmatodo:218900010",1
+"jbe para la tos","hibrida",4,"cruzverde:COCV_120908",1
+"jbe para la tos","hibrida",5,"cruzverde:COCV_63351",1
+"alegra fexofenadna 120","tfidf",1,"farmatodo:268900333",1
+"alegra fexofenadna 120","tfidf",2,"farmatodo:1002374",0
+"alegra fexofenadna 120","tfidf",3,"farmatodo:1000079",1
+"alegra fexofenadna 120","tfidf",4,"farmatodo:214600191",1
+"alegra fexofenadna 120","tfidf",5,"farmatodo:1032440",0
+"alegra fexofenadna 120","bm25",1,"farmatodo:268900333",1
+"alegra fexofenadna 120","bm25",2,"farmatodo:1032440",0
+"alegra fexofenadna 120","bm25",3,"farmatodo:1000079",1
+"alegra fexofenadna 120","bm25",4,"farmatodo:1002374",0
+"alegra fexofenadna 120","bm25",5,"farmatodo:1002375",0
+"alegra fexofenadna 120","hibrida",1,"farmatodo:268900333",1
+"alegra fexofenadna 120","hibrida",2,"farmatodo:1000079",1
+"alegra fexofenadna 120","hibrida",3,"farmatodo:1002374",0
+"alegra fexofenadna 120","hibrida",4,"larebaja:146310",1
+"alegra fexofenadna 120","hibrida",5,"larebaja:135957",1
+"acetilcisteina 600 x 10 sobres","tfidf",1,"farmatodo:1033216",1
+"acetilcisteina 600 x 10 sobres","tfidf",2,"farmatodo:235000241",1
+"acetilcisteina 600 x 10 sobres","tfidf",3,"larebaja:22755",1
+"acetilcisteina 600 x 10 sobres","tfidf",4,"larebaja:478",1
+"acetilcisteina 600 x 10 sobres","tfidf",5,"larebaja:129361",0
+"acetilcisteina 600 x 10 sobres","bm25",1,"farmatodo:203053591",0
+"acetilcisteina 600 x 10 sobres","bm25",2,"larebaja:22755",1
+"acetilcisteina 600 x 10 sobres","bm25",3,"farmatodo:1033216",1
+"acetilcisteina 600 x 10 sobres","bm25",4,"farmatodo:1000506",1
+"acetilcisteina 600 x 10 sobres","bm25",5,"farmatodo:1030753",0
+"acetilcisteina 600 x 10 sobres","hibrida",1,"larebaja:22755",1
+"acetilcisteina 600 x 10 sobres","hibrida",2,"farmatodo:1033216",1
+"acetilcisteina 600 x 10 sobres","hibrida",3,"larebaja:478",1
+"acetilcisteina 600 x 10 sobres","hibrida",4,"larebaja:5325",1
+"acetilcisteina 600 x 10 sobres","hibrida",5,"larebaja:129361",0
+"antigripal","tfidf",1,"larebaja:54103",1
+"antigripal","tfidf",2,"larebaja:22613",1
+"antigripal","tfidf",3,"larebaja:25508",1
+"antigripal","tfidf",4,"larebaja:42895",1
+"antigripal","tfidf",5,"farmatodo:1033712",1
+"antigripal","bm25",1,"larebaja:54103",1
+"antigripal","bm25",2,"larebaja:22613",1
+"antigripal","bm25",3,"larebaja:25508",1
+"antigripal","bm25",4,"larebaja:42895",1
+"antigripal","bm25",5,"farmatodo:1033712",1
+"antigripal","hibrida",1,"larebaja:54103",1
+"antigripal","hibrida",2,"larebaja:22613",1
+"antigripal","hibrida",3,"larebaja:25508",1
+"antigripal","hibrida",4,"larebaja:42895",1
+"antigripal","hibrida",5,"farmatodo:1033712",1
+"pax noche panela limon x 6 sobres","tfidf",1,"cruzverde:COCV_105031",1
+"pax noche panela limon x 6 sobres","tfidf",2,"farmatodo:1039797",1
+"pax noche panela limon x 6 sobres","tfidf",3,"cruzverde:COCV_96282",0
+"pax noche panela limon x 6 sobres","tfidf",4,"larebaja:24883",0
+"pax noche panela limon x 6 sobres","tfidf",5,"larebaja:24888",1
+"pax noche panela limon x 6 sobres","bm25",1,"cruzverde:COCV_105031",1
+"pax noche panela limon x 6 sobres","bm25",2,"cruzverde:COCV_96282",0
+"pax noche panela limon x 6 sobres","bm25",3,"farmatodo:1039797",1
+"pax noche panela limon x 6 sobres","bm25",4,"larebaja:24888",1
+"pax noche panela limon x 6 sobres","bm25",5,"larebaja:24883",0
+"pax noche panela limon x 6 sobres","hibrida",1,"cruzverde:COCV_105031",1
+"pax noche panela limon x 6 sobres","hibrida",2,"farmatodo:1039797",1
+"pax noche panela limon x 6 sobres","hibrida",3,"cruzverde:COCV_96282",0
+"pax noche panela limon x 6 sobres","hibrida",4,"larebaja:24888",1
+"pax noche panela limon x 6 sobres","hibrida",5,"cruzverde:COCV_126179",0
+"protector solar spf 50","tfidf",,,0
+"protector solar spf 50","bm25",,,0
+"protector solar spf 50","hibrida",,,0
+"algo para la nariz tapada","tfidf",1,"larebaja:1871",1
+"algo para la nariz tapada","tfidf",2,"cruzverde:COCV_139355",0
+"algo para la nariz tapada","tfidf",3,"cruzverde:COCV_42600",0
+"algo para la nariz tapada","tfidf",4,"cruzverde:COCV_96784",0
+"algo para la nariz tapada","tfidf",5,"cruzverde:COCV_388920",0
+"algo para la nariz tapada","bm25",1,"larebaja:1871",1
+"algo para la nariz tapada","bm25",2,"cruzverde:COCV_139355",0
+"algo para la nariz tapada","bm25",3,"cruzverde:COCV_96784",0
+"algo para la nariz tapada","bm25",4,"cruzverde:COCV_21392",0
+"algo para la nariz tapada","bm25",5,"cruzverde:COCV_388920",0
+"algo para la nariz tapada","hibrida",1,"larebaja:1871",1
+"algo para la nariz tapada","hibrida",2,"cruzverde:COCV_139355",0
+"algo para la nariz tapada","hibrida",3,"cruzverde:COCV_96784",0
+"algo para la nariz tapada","hibrida",4,"cruzverde:COCV_42600",0
+"algo para la nariz tapada","hibrida",5,"cruzverde:COCV_388920",0
