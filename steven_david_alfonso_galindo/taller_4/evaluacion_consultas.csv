@@ -1,0 +1,81 @@
+"consulta","estrategia","posicion","anuncio_id","relevante"
+"club de nuit iconic","tfidf",1,202,1
+"club de nuit iconic","tfidf",2,1024,1
+"club de nuit iconic","tfidf",3,4050,1
+"club de nuit iconic","tfidf",4,4392,0
+"club de nuit iconic","tfidf",5,875,0
+"club de nuit iconic","bm25",1,202,1
+"club de nuit iconic","bm25",2,1024,1
+"club de nuit iconic","bm25",3,4050,1
+"club de nuit iconic","bm25",4,4392,0
+"club de nuit iconic","bm25",5,127,0
+"loción light blue para caballero","tfidf",1,3166,1
+"loción light blue para caballero","tfidf",2,3648,1
+"loción light blue para caballero","tfidf",3,3168,1
+"loción light blue para caballero","tfidf",4,426,0
+"loción light blue para caballero","tfidf",5,3169,0
+"loción light blue para caballero","bm25",1,3166,1
+"loción light blue para caballero","bm25",2,428,1
+"loción light blue para caballero","bm25",3,3168,1
+"loción light blue para caballero","bm25",4,3648,1
+"loción light blue para caballero","bm25",5,226,1
+"dolce gabana ligth blue","tfidf",1,426,1
+"dolce gabana ligth blue","tfidf",2,3169,1
+"dolce gabana ligth blue","tfidf",3,3649,1
+"dolce gabana ligth blue","tfidf",4,3166,1
+"dolce gabana ligth blue","tfidf",5,3648,1
+"dolce gabana ligth blue","bm25",1,426,1
+"dolce gabana ligth blue","bm25",2,3169,1
+"dolce gabana ligth blue","bm25",3,427,0
+"dolce gabana ligth blue","bm25",4,3649,1
+"dolce gabana ligth blue","bm25",5,4236,1
+"good girl 50 ml","tfidf",1,2218,1
+"good girl 50 ml","tfidf",2,2217,0
+"good girl 50 ml","tfidf",3,2493,0
+"good girl 50 ml","tfidf",4,2324,0
+"good girl 50 ml","tfidf",5,2765,0
+"good girl 50 ml","bm25",1,2218,1
+"good girl 50 ml","bm25",2,2324,0
+"good girl 50 ml","bm25",3,2493,0
+"good girl 50 ml","bm25",4,2765,0
+"good girl 50 ml","bm25",5,3482,0
+"perfume unisex","tfidf",1,4103,1
+"perfume unisex","tfidf",2,4102,0
+"perfume unisex","tfidf",3,2865,1
+"perfume unisex","tfidf",4,4118,1
+"perfume unisex","tfidf",5,4119,1
+"perfume unisex","bm25",1,4103,1
+"perfume unisex","bm25",2,3120,1
+"perfume unisex","bm25",3,3254,1
+"perfume unisex","bm25",4,951,1
+"perfume unisex","bm25",5,952,1
+"versace eros parfum 100 ml","tfidf",1,278,1
+"versace eros parfum 100 ml","tfidf",2,2682,1
+"versace eros parfum 100 ml","tfidf",3,275,0
+"versace eros parfum 100 ml","tfidf",4,3867,0
+"versace eros parfum 100 ml","tfidf",5,731,0
+"versace eros parfum 100 ml","bm25",1,278,1
+"versace eros parfum 100 ml","bm25",2,277,0
+"versace eros parfum 100 ml","bm25",3,2682,1
+"versace eros parfum 100 ml","bm25",4,3256,0
+"versace eros parfum 100 ml","bm25",5,4226,1
+"bloqueador solar 50 ml","tfidf",1,600,0
+"bloqueador solar 50 ml","tfidf",2,1048,0
+"bloqueador solar 50 ml","tfidf",3,3577,0
+"bloqueador solar 50 ml","tfidf",4,3243,0
+"bloqueador solar 50 ml","tfidf",5,4055,0
+"bloqueador solar 50 ml","bm25",1,600,0
+"bloqueador solar 50 ml","bm25",2,1048,0
+"bloqueador solar 50 ml","bm25",3,3577,0
+"bloqueador solar 50 ml","bm25",4,3243,0
+"bloqueador solar 50 ml","bm25",5,4055,0
+"perfume con olor a vainilla","tfidf",1,1146,1
+"perfume con olor a vainilla","tfidf",2,844,1
+"perfume con olor a vainilla","tfidf",3,1537,1
+"perfume con olor a vainilla","tfidf",4,2496,1
+"perfume con olor a vainilla","tfidf",5,4207,1
+"perfume con olor a vainilla","bm25",1,1146,1
+"perfume con olor a vainilla","bm25",2,1537,1
+"perfume con olor a vainilla","bm25",3,844,1
+"perfume con olor a vainilla","bm25",4,2496,1
+"perfume con olor a vainilla","bm25",5,2651,0

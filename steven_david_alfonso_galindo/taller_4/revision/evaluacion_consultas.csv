@@ -1,0 +1,81 @@
+"consulta","estrategia","posicion","anuncio_id","relevante","comercio","nombre","puntaje","relevante_segun_cobertura","comentario"
+"club de nuit iconic","tfidf",1,202,1,"La Riviera","ARMAF, CLUB DE NUIT ICONIC EDP SP, C385-010, 105ML",0.7795,1,
+"club de nuit iconic","tfidf",2,1024,1,"Falabella","Perfume Club De Nuit Iconic 105ml spr edp Unisex",0.7542,1,
+"club de nuit iconic","tfidf",3,4050,1,"Farmatodo","Perfume Armaf Club De Nuit Iconic 105ml edp Unisex Armaf EDP x 1",0.6582,1,
+"club de nuit iconic","tfidf",4,4392,0,"Falabella","Perfume Club De Nuit 100ml edp Femme",0.6194,1,"Es Club de Nuit Femme, no Iconic."
+"club de nuit iconic","tfidf",5,875,0,"Falabella","Perfume Club De Nuit Intense Homme100ML EDT",0.5558,1,"Es Club de Nuit Intense Homme, no Iconic."
+"club de nuit iconic","bm25",1,202,1,"La Riviera","ARMAF, CLUB DE NUIT ICONIC EDP SP, C385-010, 105ML",14.3118,1,
+"club de nuit iconic","bm25",2,1024,1,"Falabella","Perfume Club De Nuit Iconic 105ml spr edp Unisex",13.4016,1,
+"club de nuit iconic","bm25",3,4050,1,"Farmatodo","Perfume Armaf Club De Nuit Iconic 105ml edp Unisex Armaf EDP x 1",11.2545,1,
+"club de nuit iconic","bm25",4,4392,0,"Falabella","Perfume Club De Nuit 100ml edp Femme",9.4794,1,"Es Club de Nuit Femme, no Iconic."
+"club de nuit iconic","bm25",5,127,0,"La Riviera","ARMAF, CLUB DE NUIT PRECIEUX EDP, C417-003, 55ML",8.8356,1,"Es Club de Nuit Précieux, no Iconic."
+"loción light blue para caballero","tfidf",1,3166,1,"Falabella","Perfume Hombre NUEVO Light Blue pour Homme 100 ml Eau de Toilette",0.8093,1,
+"loción light blue para caballero","tfidf",2,3648,1,"Falabella","Perfume Hombre Light Blue Pour Homme 50 ml Eau De Parfum",0.7897,1,"Light Blue pour Homme en EDP; la consulta no pide concentración."
+"loción light blue para caballero","tfidf",3,3168,1,"Falabella","Perfume Hombre NUEVO Light Blue pour Homme 50 ml Eau de Toilette",0.7823,1,
+"loción light blue para caballero","tfidf",4,426,0,"La Riviera","DOLCE & GABBANA, LIGHT BLUE EDT SPRAY, DGB-024, 100ML",0.6712,1,"No dice si es de hombre o de mujer. La Riviera escribe POUR HOMME en sus otros cuatro Light Blue de hombre y el código de barras de este es de la misma serie que su LB EDT 50ML (de mujer); el pour Homme nuevo de 100 ml tiene otro código (8057971188116). La página ya no existe en La Riviera."
+"loción light blue para caballero","tfidf",5,3169,0,"Falabella","Perfume Mujer NUEVO Light Blue 100 ml Eau de Toilette",0.6607,1,"Es el de mujer y la consulta pide para caballero."
+"loción light blue para caballero","bm25",1,3166,1,"Falabella","Perfume Hombre NUEVO Light Blue pour Homme 100 ml Eau de Toilette",12.581,1,
+"loción light blue para caballero","bm25",2,428,1,"La Riviera","DOLCE & GABBANA, LIGHT BLUE POUR HOMME EAU, DGB-023, 73ML",12.0717,1,"La foto de la página es Light Blue Pour Homme Eau de Toilette; ""EAU"" es el nombre cortado."
+"loción light blue para caballero","bm25",3,3168,1,"Falabella","Perfume Hombre NUEVO Light Blue pour Homme 50 ml Eau de Toilette",11.8976,1,
+"loción light blue para caballero","bm25",4,3648,1,"Falabella","Perfume Hombre Light Blue Pour Homme 50 ml Eau De Parfum",11.8976,1,"Light Blue pour Homme en EDP; la consulta no pide concentración."
+"loción light blue para caballero","bm25",5,226,1,"La Riviera","DOLCE & GABBANA, DG LIGHT BLUE POUR HOMME EDT, DGB-002, 75ML",11.3906,1,
+"dolce gabana ligth blue","tfidf",1,426,1,"La Riviera","DOLCE & GABBANA, LIGHT BLUE EDT SPRAY, DGB-024, 100ML",0.9788,1,
+"dolce gabana ligth blue","tfidf",2,3169,1,"Falabella","Perfume Mujer NUEVO Light Blue 100 ml Eau de Toilette",0.9635,1,
+"dolce gabana ligth blue","tfidf",3,3649,1,"Falabella","Perfume Mujer Light Blue 50 ml Eau De Parfum",0.9356,1,
+"dolce gabana ligth blue","tfidf",4,3166,1,"Falabella","Perfume Hombre NUEVO Light Blue pour Homme 100 ml Eau de Toilette",0.8783,1,
+"dolce gabana ligth blue","tfidf",5,3648,1,"Falabella","Perfume Hombre Light Blue Pour Homme 50 ml Eau De Parfum",0.8571,1,
+"dolce gabana ligth blue","bm25",1,426,1,"La Riviera","DOLCE & GABBANA, LIGHT BLUE EDT SPRAY, DGB-024, 100ML",17.6838,1,
+"dolce gabana ligth blue","bm25",2,3169,1,"Falabella","Perfume Mujer NUEVO Light Blue 100 ml Eau de Toilette",16.4828,1,
+"dolce gabana ligth blue","bm25",3,427,0,"La Riviera","DOLCE & GABBANA, LIGHT BLUE EDT SUMMER VIBES, DGB-038, 100ML",15.4346,1,"Summer Vibes es otra edición."
+"dolce gabana ligth blue","bm25",4,3649,1,"Falabella","Perfume Mujer Light Blue 50 ml Eau De Parfum",15.4346,1,
+"dolce gabana ligth blue","bm25",5,4236,1,"Farmatodo","Perfume Hombre Dolce&Gabbana NUEVO Light Blue pour Homme 100 ml EDT DOLCE&GABBANA BOTELLA x 100",15.0017,1,
+"good girl 50 ml","tfidf",1,2218,1,"Falabella","Perfume Mujer Good Girl 50 ml Eau de parfum",0.7901,1,
+"good girl 50 ml","tfidf",2,2217,0,"Falabella","Perfume Mujer Good Girl 80 ml Eau de parfum",0.6883,1,"Es de 80 ml, no de 50."
+"good girl 50 ml","tfidf",3,2493,0,"Falabella","Perfume Mujer Good Girl Blush 50 ml Eau de parfum",0.688,1,"Good Girl Blush es otro perfume."
+"good girl 50 ml","tfidf",4,2324,0,"Falabella","Perfume Mujer Very Good Girl 50 ml Eau de parfum",0.6773,1,"Very Good Girl es otro perfume."
+"good girl 50 ml","tfidf",5,2765,0,"Falabella","Perfume Mujer Good Girl Blush Elixir 50 ml Eau de parfum",0.6531,1,"Good Girl Blush Elixir es otro perfume."
+"good girl 50 ml","bm25",1,2218,1,"Falabella","Perfume Mujer Good Girl 50 ml Eau de parfum",11.8498,1,
+"good girl 50 ml","bm25",2,2324,0,"Falabella","Perfume Mujer Very Good Girl 50 ml Eau de parfum",11.1413,1,"Very Good Girl es otro perfume."
+"good girl 50 ml","bm25",3,2493,0,"Falabella","Perfume Mujer Good Girl Blush 50 ml Eau de parfum",11.1413,1,"Good Girl Blush es otro perfume."
+"good girl 50 ml","bm25",4,2765,0,"Falabella","Perfume Mujer Good Girl Blush Elixir 50 ml Eau de parfum",10.5127,1,"Good Girl Blush Elixir es otro perfume."
+"good girl 50 ml","bm25",5,3482,0,"Falabella","Perfume Mujer Good Girl Jasmine Absolute 50ml Eau de parfum",10.5127,1,"Good Girl Jasmine Absolute es otro perfume."
+"perfume unisex","tfidf",1,4103,1,"Farmatodo","PERFUME UNISEX AL HARAMAIN . x 100 ML",0.5433,1,"El anuncio dice unisex. Su página dice que es L'Aventure de Al Haramain y no dice otro género (Farmatodo lo pone en Hombre, pero ahí pone también perfumes que describe como unisex)."
+"perfume unisex","tfidf",2,4102,0,"Farmatodo","PERFUME UNISEX AL HARAMAIN FEMME x 100 ML",0.5205,1,"El nombre dice unisex, pero el perfume es L'Aventure Femme (de mujer): así lo describe su página, y Farmatodo lo pone en Mujer."
+"perfume unisex","tfidf",3,2865,1,"Falabella","Perfume Unisex 100 ml Eau de parfum",0.488,1,
+"perfume unisex","tfidf",4,4118,1,"Farmatodo","PERFUME UNISEX BHARARA EDP x 100 ML",0.4355,1,
+"perfume unisex","tfidf",5,4119,1,"Farmatodo","PERFUME UNISEX BHARARA EDP x 100 ML",0.4355,1,
+"perfume unisex","bm25",1,4103,1,"Farmatodo","PERFUME UNISEX AL HARAMAIN . x 100 ML",3.7359,1,"El anuncio dice unisex. Su página dice que es L'Aventure de Al Haramain y no dice otro género (Farmatodo lo pone en Hombre, pero ahí pone también perfumes que describe como unisex)."
+"perfume unisex","bm25",2,3120,1,"Falabella","Perfume Unisex Unisex Vibes Energy Drive 100 ml Eau de parfum",3.5716,1,
+"perfume unisex","bm25",3,3254,1,"Falabella","Perfume Unisex Shine Despite Everything Intense Unisex 100 ml Parfum",3.4192,1,
+"perfume unisex","bm25",4,951,1,"Falabella","Perfume Unisex - Lamar",3.4172,1,
+"perfume unisex","bm25",5,952,1,"Falabella","Perfume Unisex - Homme",3.4172,1,"El nombre dice Homme, pero la página de Falabella dice que es una fragancia unisex y su género es Unisex."
+"versace eros parfum 100 ml","tfidf",1,278,1,"La Riviera","VERSACE, EROS PARFUM, VSC-012, 100ML",1,1,
+"versace eros parfum 100 ml","tfidf",2,2682,1,"Falabella","Perfume para Hombre Eros Parfum 100 ml",0.8963,1,
+"versace eros parfum 100 ml","tfidf",3,275,0,"La Riviera","VERSACE, EROS EDT, V115-016, 100 ML",0.8793,1,"Es Eau de toilette, no Parfum."
+"versace eros parfum 100 ml","tfidf",4,3867,0,"Falabella","Perfume Eros Hombre 100 ml Eau de parfum",0.873,1,"Es Eau de parfum, no Parfum."
+"versace eros parfum 100 ml","tfidf",5,731,0,"La Riviera","VERSACE, VERSACE EROS FEMME EDP, E244-010, 100ML",0.8585,1,"Eros Femme es otro perfume."
+"versace eros parfum 100 ml","bm25",1,278,1,"La Riviera","VERSACE, EROS PARFUM, VSC-012, 100ML",15.4838,1,
+"versace eros parfum 100 ml","bm25",2,277,0,"La Riviera","VERSACE, EROS FLAME PARFUM NATURAL, V96-011, 100ML",13.2274,1,"Eros Flame es otro perfume."
+"versace eros parfum 100 ml","bm25",3,2682,1,"Falabella","Perfume para Hombre Eros Parfum 100 ml",13.2274,1,
+"versace eros parfum 100 ml","bm25",4,3256,0,"Falabella","Perfume Hombre Eros Najim 100 ml Parfum",13.2274,1,"Eros Najim es otro perfume."
+"versace eros parfum 100 ml","bm25",5,4226,1,"Farmatodo","Perfume para Hombre Versace Eros Parfum 100 ml VERSACE BOTELLA x ML",13.0794,1,
+"bloqueador solar 50 ml","tfidf",1,600,0,"La Riviera","RED SOLAR EDP SP, ALBANE NOBLE, R184-010, 100ML",0.5477,0,"La consulta no es de perfume: ningún resultado es relevante (este es el perfume Red Solar)."
+"bloqueador solar 50 ml","tfidf",2,1048,0,"Falabella","Perfume Red Solar 100ml edp Unisex",0.5311,0,
+"bloqueador solar 50 ml","tfidf",3,3577,0,"Falabella","Perfume Mujer Euphoria Solar 100 ml Parfum elixir",0.518,0,
+"bloqueador solar 50 ml","tfidf",4,3243,0,"Falabella","Perfume Mujer Fresia Solar 120ml 120ml Eau de parfum",0.3943,0,
+"bloqueador solar 50 ml","tfidf",5,4055,0,"Farmatodo","Perfume Albane Noble Red Solar 100ml edp Unisex Albane Noble EDP x 1",0.3803,0,
+"bloqueador solar 50 ml","bm25",1,600,0,"La Riviera","RED SOLAR EDP SP, ALBANE NOBLE, R184-010, 100ML",7.057,0,"La consulta no es de perfume: ningún resultado es relevante (este es el perfume Red Solar)."
+"bloqueador solar 50 ml","bm25",2,1048,0,"Falabella","Perfume Red Solar 100ml edp Unisex",6.5778,0,
+"bloqueador solar 50 ml","bm25",3,3577,0,"Falabella","Perfume Mujer Euphoria Solar 100 ml Parfum elixir",6.1595,0,
+"bloqueador solar 50 ml","bm25",4,3243,0,"Falabella","Perfume Mujer Fresia Solar 120ml 120ml Eau de parfum",5.7912,0,
+"bloqueador solar 50 ml","bm25",5,4055,0,"Farmatodo","Perfume Albane Noble Red Solar 100ml edp Unisex Albane Noble EDP x 1",5.1726,0,
+"perfume con olor a vainilla","tfidf",1,1146,1,"Falabella","OUD VAINILLA EXTRAIT DE PARFUM",0.481,0,
+"perfume con olor a vainilla","tfidf",2,844,1,"Falabella","Perfume Soft Musk Vainilla de 50 ml",0.4098,0,
+"perfume con olor a vainilla","tfidf",3,1537,1,"Falabella","Perfume Vainilla Anáhuac",0.3559,0,
+"perfume con olor a vainilla","tfidf",4,2496,1,"Falabella","Perfume Mujer Orientales Iris Vainilla 120 ml Eau de parfum",0.3226,0,
+"perfume con olor a vainilla","tfidf",5,4207,1,"Farmatodo","Perfume Shakira Dance Red Midnight EDT 80ml SHAKIRA Caja x 1",0.2369,1,"Su página dice que el fondo es de vainilla."
+"perfume con olor a vainilla","bm25",1,1146,1,"Falabella","OUD VAINILLA EXTRAIT DE PARFUM",6.9775,0,
+"perfume con olor a vainilla","bm25",2,1537,1,"Falabella","Perfume Vainilla Anáhuac",6.9775,0,
+"perfume con olor a vainilla","bm25",3,844,1,"Falabella","Perfume Soft Musk Vainilla de 50 ml",6.4691,0,
+"perfume con olor a vainilla","bm25",4,2496,1,"Falabella","Perfume Mujer Orientales Iris Vainilla 120 ml Eau de parfum",5.3087,0,
+"perfume con olor a vainilla","bm25",5,2651,0,"Falabella","J'adore l'Or - Perfume con notas florales",4.7365,0,"Su página lista flor de naranjo, jazmín y rosa; no tiene vainilla."
