@@ -4,7 +4,7 @@
 **Autor:** Cristian Camilo Prieto Zambrano.
 **Lenguaje:** R, con una aplicación Shiny.
 
-**Aplicación publicada:** <URL_APP_T4>
+**Aplicación publicada:** <https://capri7a-nutricion-clinica.share.connect.posit.cloud>
 
 El Taller 4 amplía la aplicación del Taller 2 (misma categoría, mismos tres comercios, misma base) con tres funciones construidas a partir del texto de los anuncios:
 
@@ -63,6 +63,8 @@ Verificables en la aplicación y detallados en el informe:
 4. **El texto de los sitios tiene errores que afectan la comparación:** Farmatodo publica líquidos en gramos ("Ensure … Botella x 220 gr"), un mismo EAN aparece en dos tamaños de Glucerna (237 y 273 mL) y Locatel dejó publicadas notas internas de edición ("[VALIDAR sabor: …]") en 7 descripciones.
 
 ## 5. Despliegue
+
+**Enlace:** <https://capri7a-nutricion-clinica.share.connect.posit.cloud>
 
 Posit Connect Cloud, plan gratuito, publicando desde GitHub la rama `entrega-parcial-04` (archivo `cristian_camilo_prieto_zambrano/Parciales/taller_4/app.R`). Los objetos de texto (`modelos_texto.rds` y las tablas de la base) van en el repositorio, así que la aplicación publicada no reconstruye nada al arrancar. `manifest.json` se regenera con el mismo comando del Taller 2 (sección A8). La credencial de Farmatodo es una variable secreta de la plataforma.
 

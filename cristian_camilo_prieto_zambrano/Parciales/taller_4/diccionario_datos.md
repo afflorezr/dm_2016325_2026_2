@@ -247,3 +247,73 @@ Una fila por ejecución y por anuncio ya visto en ese comercio hasta esa ejecuci
 | `estado` | — | `disponible` o `agotado` (según el sitio); `no_observado` (el anuncio no apareció en la ejecución: no se interpreta como agotado ni retirado); `sin_informacion` (observado sin dato de disponibilidad) |
 | `ultimo_precio` | COP | Último precio conocido hasta esa ejecución |
 | `fecha_ultimo_precio` | — | Fecha de ese precio |
+
+---
+
+## Tablas del Taller 4 (texto)
+
+Las construye `precalcular.R` (`Rscript precalcular.R`) a partir de `anuncios` (solo `excluido = 0`). Se reemplazan completas en cada reconstrucción y no modifican ninguna tabla de los talleres anteriores. Una fila por anuncio, salvo donde se indica.
+
+### `texto_anuncios`
+
+| Campo | Descripción |
+|---|---|
+| `id_anuncio` | Anuncio (clave hacia `anuncios`) |
+| `nombre_limpio`, `descripcion_limpia` | Nombre y descripción normalizados: sin HTML ni notas de edición, en minúsculas, sin tildes, con unidades estándar (`texto.R::normalizar`) |
+| `documento_bm25` | Texto de la estrategia A: nombre dos veces + descripción |
+| `documento_char` | Texto de la estrategia B: nombre + marca extraída |
+| `n_palabras` | Palabras de nombre + descripción, sin palabras vacías |
+| `tenia_html`, `tenia_nota_edicion` | 1 si el texto original traía HTML o una nota `[VALIDAR …]` del sitio |
+
+### `gazetteer_marcas` (una fila por variante)
+
+| Campo | Descripción |
+|---|---|
+| `variante` | Forma normalizada encontrada en el corpus |
+| `marca` | Forma canónica tras unificar con Levenshtein normalizada ≤ 0,15 |
+| `frecuencia` | Veces que aparece la variante entre las fuentes |
+
+### `atributos_texto`
+
+| Campo | Unidad | Descripción |
+|---|---|---|
+| `id_anuncio`, `nombre_norm` | — | Anuncio y nombre normalizado |
+| `marca`, `fabricante` | — | Marca comercial (gazetteer) y fabricante o laboratorio |
+| `contenido`, `unidad` | g / mL | Contenido de una unidad |
+| `n_unidades` | — | Unidades del empaque (1 si no es paquete; 1 en combos) |
+| `contenido_total` | g / mL | `contenido × n_unidades` (en combos, la suma de las partes si comparten unidad) |
+| `es_combo` | — | 1 si el anuncio junta presentaciones distintas (`850 g + 400 g`) |
+| `fuente_contenido` | — | `nombre`, `descripcion` o "(g leído como mL)" |
+| `sabor`, `linea` | — | Variante: sabor unificado y línea (Advance, DM, Senior, Peptigro…) |
+
+### `emparejamientos_auto` (una fila por par propuesto)
+
+| Campo | Descripción |
+|---|---|
+| `id_anuncio_a`, `id_anuncio_b`, `comercio_a`, `comercio_b` | Par de anuncios de comercios distintos (`a < b`) |
+| `puntaje` | Coseno de TF-IDF de n-gramas de caracteres del nombre |
+| `metodo` | Reglas y similitud usadas |
+| `estado` | `propuesta`, `validada` o `rechazada` (estas dos, de `pares_revisados.csv`) |
+| `fecha` | Momento de la reconstrucción |
+
+### `grupos_emparejados` (una fila por anuncio de cada grupo)
+
+Productos con emparejamientos validados en los tres comercios, que la canasta usa además de P01–P10.
+
+| Campo | Descripción |
+|---|---|
+| `id_grupo` | A01, A02, … |
+| `nombre` | Nombre más corto del grupo |
+| `id_anuncio`, `id_comercio` | Anuncio del grupo en cada comercio |
+
+### `temas` (una fila por tema) y `temas_anuncios`
+
+| Campo | Descripción |
+|---|---|
+| `grupo` | Número del tema (LSA + K-means, K = 9) |
+| `nombre` | Nombre asignado por el estudiante (`nombres_temas.csv`) |
+| `terminos` | Ocho términos más representativos |
+| `n_anuncios` | Anuncios en el tema |
+| `temas_anuncios.id_anuncio`, `temas_anuncios.grupo` | Tema de cada anuncio |
+
+Además, `modelos_texto.rds` guarda las matrices dispersas del buscador (BM25 y TF-IDF de n-gramas), el vocabulario para la corrección de consultas y los resúmenes del emparejamiento y de los temas.
