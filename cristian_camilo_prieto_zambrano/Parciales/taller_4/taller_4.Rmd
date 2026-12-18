@@ -1,0 +1,347 @@
+---
+title: "Taller 4 — Minería de texto sobre el comparador de precios"
+subtitle: "Minería de Datos (2016325) · Nutrición clínica: Locatel, Cruz Verde y Farmatodo"
+author: "Cristian Camilo Prieto Zambrano"
+date: "17 de diciembre de 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    self_contained: true
+    code_folding: hide
+    df_print: kable
+---
+
+```{r}
+#| label: setup
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+library(DBI)
+library(RSQLite)
+source("texto.R")
+source("precalcular.R")
+
+con <- dbConnect(SQLite(), "comparador_precios.sqlite")
+m   <- readRDS(ARCHIVO_MODELOS)
+an  <- dbGetQuery(con, "SELECT * FROM anuncios WHERE excluido = 0 ORDER BY id_anuncio")
+atr <- dbReadTable(con, "atributos_texto")
+ta  <- dbReadTable(con, "texto_anuncios")
+gz  <- dbReadTable(con, "gazetteer_marcas")
+fmt <- function(x, d = 0) format(round(x, d), big.mark = ".", decimal.mark = ",", nsmall = d)
+pct <- function(x, d = 1) paste0(fmt(100 * x, d), " %")
+```
+
+Este documento reproduce todo el Taller 4 a partir de la base `comparador_precios.sqlite` y de los objetos que construye `Rscript precalcular.R`. Todos los métodos viven en `texto.R`, el mismo módulo que usa la aplicación: lo que aquí se evalúa es lo que se despliega.
+
+# 1. El corpus
+
+La unidad de análisis es el **anuncio** (no la observación de precio): cada anuncio de la categoría es un documento, aunque se haya observado en varias ejecuciones.
+
+```{r}
+#| label: corpus
+tot <- dbGetQuery(con, "SELECT id_comercio, COUNT(*) AS total, SUM(excluido) AS excluidos,
+                        SUM(1 - excluido) AS en_categoria FROM anuncios GROUP BY id_comercio")
+long_nom <- nchar(an$nombre); long_desc <- nchar(separar_texto_original(an$texto_original)$descripcion)
+cbind(tot, nombre_prom = tapply(long_nom, an$id_comercio, mean)[tot$id_comercio] |> round(),
+      descripcion_prom = tapply(long_desc, an$id_comercio, mean)[tot$id_comercio] |> round())
+```
+
+- **Anuncios en la categoría:** `r nrow(an)`; **excluidos en talleres anteriores:** `r sum(tot$excluidos)` (quedan por fuera; el motivo de cada uno está en `anuncios.motivo_exclusion`).
+- **Campos de texto usados:** el nombre y la descripción, ambos contenidos en `texto_original` (`"<nombre> | <descripción>"`). Ningún sitio entrega ficha técnica aparte. El texto original no se modifica: las versiones procesadas están en la tabla `texto_anuncios`.
+- **Anuncios sin descripción o con texto muy corto:** `r sum(long_desc == 0)` sin descripción y `r sum(long_desc > 0 & long_desc < 60)` con menos de 60 caracteres. No se completan: se representan solo con el nombre, que en esta categoría trae casi siempre marca, línea, sabor y presentación.
+- **HTML:** `r sum(ta$tenia_html)` anuncios, todos de Locatel, guardan la descripción como HTML con entidades (`&aacute;`); se convierte a texto plano con `limpiar_html()`.
+- **Notas de edición del sitio:** `r sum(ta$tenia_nota_edicion)` descripciones de Locatel contienen notas internas como `[VALIDAR sabor: la ficha actual dice fresa]`. Se verificó en los JSON crudos del scraper (`raw/locatel/`) que vienen publicadas en el sitio; no son texto del producto y se eliminan de la versión limpia.
+- **Emojis:** 0. **Otros idiomas:** no se encontraron descripciones en otro idioma; aparecen préstamos del inglés como parte de los nombres comerciales (*drink*, *energy*, *advance*, *senior*), que se conservan porque identifican la línea. **Anuncios repetidos:** ningún comercio repite el mismo nombre; los "repetidos" reales son el mismo producto en distintos comercios, que es justamente lo que busca el emparejamiento.
+- **Desbalance de longitud:** la descripción de Locatel es unas diez veces más larga que la de los otros dos comercios. Esto pesa en todos los métodos que usan la descripción (sección 5).
+
+```{r}
+#| label: longitud
+#| fig-height: 3.2
+n_pal <- lengths(tokenizar(paste(ta$nombre_limpio, ta$descripcion_limpia)))
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+boxplot(n_pal ~ an$id_comercio, log = "y", xlab = "", ylab = "palabras (escala log)", main = "Nombre + descripción")
+hist(lengths(tokenizar(ta$nombre_limpio)), breaks = 20, main = "Solo nombre", xlab = "palabras", col = "grey85")
+par(op)
+```
+
+# 2. Procesamiento del texto (clase 22)
+
+## 2.1 Normalización y tokenización
+
+`normalizar()` aplica, en orden: eliminación de HTML y entidades; minúsculas; Unicode NFKD sin tildes (ninguna tilde distingue productos en esta categoría); estandarización de números y unidades (`400Gr`, `400 gr`, `400 gramos` → `400 g`; `1.000 ml` → `1000 ml`; `1,5 L` → `1.5 l`; `x3` → `x 3`; `10+` → `10plus`, porque *PediaSure 10+* es una línea); y reemplazo del resto de la puntuación por espacio. **Los números y unidades no se eliminan**: definen la presentación.
+
+La lista de palabras vacías se revisó a mano. Se **conservan** *sin* (sin azúcar, sin sabor), *con* (con fibra, con proteína), *para* (para diabetes) y *bajo/alto* (bajo en proteína), porque cambian el producto. No se aplica *stemming* ni lematización: los nombres son cortos y casi sin flexión, y el *stemmer* de Snowball parte marcas ("glucerna" → "glucern"); las variantes morfológicas útiles (*diabéticos* → *diabetes*) se resuelven con un tesauro corto en la consulta.
+
+```{r}
+#| label: vocab-pasos
+crudo <- paste(an$nombre, separar_texto_original(an$texto_original)$descripcion)
+v <- function(tk) length(unique(unlist(tk)))
+paso <- list(
+  "1. texto crudo, separado por espacios" = strsplit(crudo, "\\s+"),
+  "2. sin HTML ni notas de edición"        = strsplit(limpiar_html(crudo), "\\s+"),
+  "3. + minúsculas"                        = strsplit(tolower(limpiar_html(crudo)), "\\s+"),
+  "4. + sin tildes, unidades estándar, sin puntuación" = tokenizar(normalizar(crudo), FALSE),
+  "5. + palabras vacías revisadas"         = tokenizar(normalizar(crudo), TRUE))
+bm <- construir_bm25(paste(ta$nombre_limpio, ta$nombre_limpio, ta$descripcion_limpia))
+data.frame(Paso = c(names(paso), "6. + términos en ≥ 2 documentos (vocabulario de BM25)"),
+           Vocabulario = c(sapply(paso, v), length(bm$vocab)))
+```
+
+## 2.2 Extracción de atributos con reglas
+
+`extraer_atributos()` produce la tabla `atributos_texto` con: **marca** (y **fabricante** aparte: Cruz Verde publica "Abbott" como marca de Ensure, Glucerna y PediaSure), **contenido y unidad** normalizados a g o mL, **número de unidades** (`x 6 und`, `paca x4uni`, `botella x 8`, `pague 4 lleve 6` → 6, `740g X2`), **combos** (`850 g + 400 g`), **sabor** y **línea** (Advance, Base, DM, Net, Senior, Peptigro, 10+, Renal…). Si el nombre no trae el contenido, se busca en la descripción (`fuente_contenido` lo registra), y un líquido publicado en gramos (Farmatodo: "Ensure … Líquido Botella x 220 gr") se lee como mL.
+
+**Gazetteer de marcas.** Se construye del corpus: los valores del campo *marca* de los tres sitios más las marcas de la regla del Taller 2. Las variantes se unifican con distancia de Levenshtein normalizada, $d(a,b)/\max(|a|,|b|) \le 0{,}15$:
+
+```{r}
+#| label: gazetteer
+gz[gz$variante != gz$marca, c("variante", "marca", "frecuencia")]
+```
+
+El umbral se fijó en 0,15 porque con 0,25 se unían marcas **distintas**: *Prosure*–*ProSource* ($d=2$, 0,22) y *Fortini*–*Fortisip* ($d=2$, 0,25). Con 0,15 solo se unen errores de una letra en marcas largas (*Portisip* → *Fortisip*). En los nombres, un token de 6+ letras a distancia 1 de una marca también se reconoce (*prowey* → *prowhey*).
+
+**Evaluación contra una referencia revisada.** La referencia son (a) los 30 anuncios de los 10 comparables, cuyos atributos se fijaron a mano en la correspondencia de los talleres 1 y 2 (tabla `productos`), y (b) una muestra aleatoria de 30 anuncios no comparables (semilla 2016325), revisada a mano en `revision/revision_atributos.csv`.
+
+```{r}
+#| label: eval-atributos
+pr <- dbReadTable(con, "productos")
+cmp <- an[an$comparable == 1, c("id_anuncio", "id_producto")]
+ref_c <- merge(merge(cmp, pr, by = "id_producto"), atr, by = "id_anuncio", suffixes = c("_ref", ""))
+ok_c <- data.frame(
+  marca      = tolower(ref_c$marca_std) == ref_c$marca,
+  contenido  = abs(ref_c$contenido_ref - ref_c$contenido) < 0.5,
+  unidad     = ref_c$unidad_ref == ref_c$unidad,
+  n_unidades = ref_c$n_unidades_ref == ref_c$n_unidades,
+  sabor      = is.na(ref_c$sabor) | tolower(ref_c$variante) == ref_c$sabor)
+ok_c[is.na(ok_c)] <- FALSE
+ra <- read.csv("revision/revision_atributos.csv", encoding = "UTF-8")
+ra <- ra[ra$tipo == "muestra_aleatoria", ]
+ok_m <- data.frame(marca = ra$marca_ok, contenido = ra$contenido_ok, unidad = ra$unidad_ok,
+                   n_unidades = ra$n_unidades_ok, sabor = ra$sabor_ok) == 1
+exactitud <- data.frame(Atributo = names(ok_c),
+                        Comparables = pct(colMeans(ok_c)),
+                        `Muestra aleatoria` = pct(colMeans(ok_m, na.rm = TRUE)),
+                        Total = pct(colMeans(rbind(ok_c, ok_m), na.rm = TRUE)), check.names = FALSE)
+exactitud
+```
+
+```{r}
+#| label: errores-atributos
+err <- ra[rowSums(ok_m == 0, na.rm = TRUE) > 0, c("nombre", "marca_extraida", "contenido_extraido",
+                                                  "unidad_extraida", "n_unidades_extraido", "sabor_extraido",
+                                                  "valor_correcto_si_error")]
+err
+```
+
+En los comparables el sabor "no extraído" se cuenta como correcto cuando el nombre no lo menciona, porque la regla no puede inventarlo. La exactitud es alta porque los nombres de esta categoría son muy regulares (marca + línea + sabor + presentación), pero la muestra es pequeña (60 anuncios). Las reglas se ajustaron durante el desarrollo con errores observados en toda la categoría, y esos son los casos difíciles que quedan: combos de polvo + líquido (no hay un contenido único, así que quedan sin contenido ni precio por unidad), paquetes cuyo tamaño por unidad solo está en la ficha, líquidos publicados en gramos y nombres que omiten la línea.
+
+## 2.3 Corrección de la consulta
+
+`corregir_consulta()` corrige cada palabra frente al vocabulario del corpus con distancia de Levenshtein, con un número máximo de ediciones según la longitud (0 para ≤ 3 letras, 1 para 4–7, 2 para 8+); entre candidatos empatados gana el más frecuente. **No se corrigen** palabras que ya existen en el vocabulario, números y tokens con dígitos, unidades, marcas del gazetteer ni palabras cortas. Después se aplica un tesauro corto del dominio (*diabéticos* → *diabetes*, *adulto mayor* → *senior*, *pediátrica* → *niños*, *riñón* → *renal*).
+
+```{r}
+#| label: correccion
+q <- c("ensur advanse vainila", "glucerna liqido", "pediasur fresa", "prowey dm 850",
+       "formula para diabeticos", "suplemento para adulto mayor", "champu anticaspa 400")
+data.frame(Consulta = q, `Se buscó` = sapply(q, function(x)
+  corregir_consulta(x, m$vocab, m$gazetteer$variante)$corregida), check.names = FALSE, row.names = NULL)
+```
+
+En la aplicación se muestra "Se buscó: …" con un enlace para buscar el texto original sin corregir.
+
+# 3. Representación vectorial y buscador (clase 23)
+
+```{r}
+#| label: representaciones
+dens <- function(M) length(M@x) / prod(dim(M))
+data.frame(
+  Estrategia = c("A · BM25", "B · TF-IDF n-gramas de caracteres"),
+  Texto = c("nombre ×2 + descripción limpia", "nombre + marca extraída"),
+  Unidad = c("palabras", "n-gramas de 3 a 5 caracteres por palabra"),
+  Filtro = c("términos en ≥ 2 documentos", "n-gramas en ≥ 2 documentos"),
+  Dimension = c(paste(dim(m$bm25$X), collapse = " × "), paste(dim(m$char$M), collapse = " × ")),
+  `Distintas de cero` = pct(c(dens(m$bm25$X), dens(m$char$M)), 2), check.names = FALSE)
+```
+
+Las dos matrices son dispersas (`Matrix::dgCMatrix`) y nunca se convierten a densas.
+
+- **A · BM25 sobre palabras de nombre y descripción.** Aprovecha la descripción, que es donde está la *función* del producto (diabetes, renal, adulto mayor). Satura la frecuencia ($k_1=1{,}2$) y penaliza la longitud ($b=0{,}75$), lo que matiza —sin eliminar— el sesgo hacia Locatel. El nombre se repite dos veces para que pese más que el texto publicitario.
+- **B · TF-IDF de n-gramas de caracteres (3–5) con coseno, más atributos.** Sobre textos cortos tolera errores y formas de escribir (*prowey*, *400gr*, *capuccino*) sin depender de la corrección. Es **híbrida**: si la consulta trae una marca o una presentación reconocibles, suma 0,15 a los anuncios que coinciden en marca y 0,15 a los que coinciden en contenido y unidad.
+
+**Limitaciones para textos cortos.** Con 5–10 palabras por nombre, TF-IDF de palabras casi no repite términos (TF ≈ 1) y no distingue sinónimos; los n-gramas de caracteres premian el parecido de letras (*nutricion* aparece en casi todo), y ninguna representación léxica entiende la presentación sin reglas: por eso B usa los atributos.
+
+**Relevancia mínima.** Si ninguna palabra de la consulta (sin contar números) existe en el vocabulario, incluso después de corregirla, la aplicación responde que ningún anuncio es relevante: sin esa regla, "champu anticaspa 400" devolvía todo lo que dice "400".
+
+**Precálculo y tiempo de respuesta.** `precalcular.R` guarda las representaciones en `modelos_texto.rds` y las tablas en la base; la aplicación solo las lee.
+
+```{r}
+#| label: tiempos
+t <- sapply(c("A", "B"), function(e) system.time(for (i in 1:20) buscar("glucerna liquido vainilla", m, e, 10))[["elapsed"]] / 20 * 1000)
+t_pre <- system.time(precalcular(verbose = FALSE))[["elapsed"]]
+data.frame(Estrategia = names(t), `ms por consulta` = round(t, 1), check.names = FALSE)
+```
+
+Reconstruir todo tarda `r fmt(t_pre, 1)` s. Cuando el botón de actualización del Taller 2 agrega anuncios, al terminar llama `precalcular()` y la aplicación recarga los modelos.
+
+# 4. Emparejamiento automático entre comercios
+
+Para cada par de anuncios de comercios distintos, las **reglas** exigen: misma marca, misma unidad y contenido total, mismo número de unidades, mismo estado de combo, sabor compatible (igual o ausente en alguno) y línea compatible (una contenida en la otra: "Glucerna SR" frente a "Glucerna" se acepta; "Ensure Advance" frente a "Ensure Base", no). Entre los pares que cumplen, la **similitud** es el coseno de TF-IDF de n-gramas de caracteres del nombre, y para cada anuncio se propone el mejor candidato de cada otro comercio si supera el umbral. **No se usan** EAN, SKU, registro INVIMA, `id_producto` ni la correspondencia manual.
+
+## 4.1 Referencia y curva del umbral
+
+La referencia combina los pares de los 10 comparables (30 pares) y los pares de anuncios de comercios distintos que comparten EAN (solo Locatel y Farmatodo publican EAN). Se mide sobre los anuncios que están en la referencia.
+
+```{r}
+#| label: referencia
+cmpi <- which(an$comparable == 1)
+r1 <- do.call(rbind, lapply(split(an$id_anuncio[cmpi], an$id_producto[cmpi]), function(v) t(combn(v, 2))))
+e <- an[!is.na(an$ean) & an$ean != "", ]
+r2 <- do.call(rbind, lapply(split(e, e$ean), function(d) if (length(unique(d$id_comercio)) > 1) {
+  cb <- t(combn(d$id_anuncio, 2))
+  cb[d$id_comercio[match(cb[, 1], d$id_anuncio)] != d$id_comercio[match(cb[, 2], d$id_anuncio)], , drop = FALSE] }))
+ref <- unique(data.frame(id_anuncio_a = pmin(c(r1[, 1], r2[, 1]), c(r1[, 2], r2[, 2])),
+                         id_anuncio_b = pmax(c(r1[, 1], r2[, 1]), c(r1[, 2], r2[, 2]))))
+ids_ref <- unique(c(an$id_anuncio[cmpi], e$id_anuncio))
+atr_o <- atr[match(an$id_anuncio, atr$id_anuncio), ]
+M <- m$char$M[match(an$id_anuncio, m$ids), ]
+curva <- t(sapply(seq(0.2, 0.9, 0.05), function(u)
+  c(umbral = u, evaluar_pares(emparejar(atr_o, an$id_comercio, an$id_anuncio, M, u), ref, ids_ref))))
+curva <- as.data.frame(curva)
+```
+
+Pares de referencia: `r nrow(ref)` (`r nrow(r1)` de comparables y `r nrow(r2)` por EAN, con traslape).
+
+```{r}
+#| label: curva
+#| fig-height: 3.5
+matplot(curva$umbral, curva[, c("precision", "recall", "f1")], type = "l", lty = 1, lwd = 2,
+        col = c("#1F4E79", "#D9480F", "black"), xlab = "umbral de similitud", ylab = "", ylim = c(0, 1))
+abline(v = UMBRAL_EMPAREJAMIENTO, lty = 3)
+legend("bottomleft", c("precisión", "exhaustividad", "F1"), col = c("#1F4E79", "#D9480F", "black"), lwd = 2, bty = "n")
+curva[curva$umbral %in% c(0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7), c("umbral", "propuestos", "aciertos", "precision", "recall", "f1")]
+```
+
+**Umbral escogido: `r UMBRAL_EMPAREJAMIENTO`.** El F1 es máximo y estable entre 0,30 y 0,40, porque las reglas ya descartan casi todos los pares equivocados; se toma el extremo superior de esa meseta, que privilegia la precisión sin perder exhaustividad. Por encima de 0,45 se pierden pares correctos cuyo nombre se escribe muy distinto en cada comercio (Farmatodo antepone "Fórmula Nutricional …").
+
+**Revisión de la referencia.** Varios "errores" contra el EAN son errores de los sitios, no del método: un mismo EAN aparece en "Glucerna 273 ml" y "Glucerna 237 ml"; Farmatodo publica un Ensure líquido "x 220 gr"; y algunos EAN compartidos unen productos con distinto sabor o línea. La referencia se usa tal cual (sin corregirla a favor del método) y estos casos se discuten como límite de la evaluación.
+
+## 4.2 Toda la categoría y revisión manual
+
+```{r}
+#| label: resumen-emparejamiento
+r <- m$resumen_emparejamiento
+data.frame(Indicador = c("Pares propuestos", "Productos en los 3 comercios", "… nuevos (no comparables)",
+                         "Productos en al menos 2 comercios", "… nuevos", "Grupos con conflicto (2 anuncios de un comercio)"),
+           Valor = c(r$pares, r$grupos_3_comercios, r$nuevos_3_comercios, r$grupos_2_o_mas, r$nuevos_2_o_mas, r$grupos_conflicto))
+```
+
+Se revisaron a mano 36 pares propuestos que no están en la referencia de comparables (`pares_revisados.csv`): los 8 en que el EAN de los sitios no coincide, 14 cerca del umbral y 14 de puntaje alto. Uno (Nepro BP) quedó sin decidir porque uno de los dos anuncios no tiene URL en la base y no se pudo verificar; se excluye. Además se revisaron los 16 grupos nuevos de tres comercios (`revision/grupos_revision.csv`), que alimentan la canasta.
+
+```{r}
+#| label: revision-pares
+pv <- read.csv("pares_revisados.csv", encoding = "UTF-8")
+pv36 <- pv[pv$origen == "muestra" & pv$estado %in% c("validada", "rechazada"), ]
+tabla <- aggregate(cbind(validada = estado == "validada", n = 1) ~ grupo_revision, pv36, sum)
+tabla$precision <- pct(tabla$validada / tabla$n)
+rbind(tabla, data.frame(grupo_revision = "Total", validada = sum(tabla$validada), n = sum(tabla$n),
+                        precision = pct(sum(tabla$validada) / sum(tabla$n))))
+pv36[pv36$estado == "rechazada", c("nombre_a", "nombre_b", "puntaje", "motivo_si_rechazada")]
+```
+
+```{r}
+#| label: revision-grupos
+gr <- read.csv("revision/grupos_revision.csv", encoding = "UTF-8")
+gr <- gr[gr$estado_grupo %in% c("validado", "rechazado"), ]
+table(estado = gr$estado_grupo)
+gr[gr$estado_grupo == "rechazado", c("grupo", "nombre", "motivo_si_rechazado")]
+```
+
+Los grupos validados (`r sum(gr$estado_grupo == "validado")` de `r nrow(gr)`) entran a la canasta como productos A01, A02…: con ellos la canasta pasa de 10 a `r 10 + length(unique(dbGetQuery(con, "SELECT id_grupo FROM grupos_emparejados")$id_grupo))` productos comparables en los tres comercios.
+
+**¿Qué confunde el método?** Casi todos los rechazos son de **línea**: cuando un comercio omite la línea en el nombre ("Pediasure Vainilla 220 ml" frente a "Pediasure **Clinical**" o "**10+**"; "Ensure Vainilla" frente a "Ensure **Plus HN**"), la regla de línea compatible acepta el par porque una de las dos líneas falta. El método no se equivoca en el tamaño ni en el número de unidades, que las reglas controlan. Los pares cuyo EAN no coincide son mayoritariamente rechazados: ahí el EAN tenía razón. Un caso ilustra el problema de los nombres cortos: Farmatodo publica PediaSure **Peptigro** como "Fórmula Nutricional Pediasure … Niños 2-10 años", sin la palabra Peptigro (solo aparece en la URL), así que el método lo empareja con el PediaSure normal de Locatel del mismo sabor y tamaño; la revisión manual, abriendo las fichas, lo rechazó.
+
+# 5. Agrupación por temas
+
+Representación: TF-IDF de palabras de nombre + descripción **sin marcas, fabricantes, sabores, unidades ni plantillas de cada sitio**. Con las marcas, cualquier método agrupa por marca (un grupo Ensure, otro Glucerna…), que no es la estructura temática. Las **plantillas** son términos que aparecen en más del 10 % de los anuncios de un comercio y en menos del 2 % de los demás (`r length(m$temas$plantilla)` términos: el texto fijo de Cruz Verde "considera… formato… presentación" y frases publicitarias de Locatel). Método: LSA (SVD truncada, 30 dimensiones) y K-means sobre los vectores LSA normalizados (equivale a usar coseno).
+
+```{r}
+#| label: k-temas
+#| fig-height: 3.2
+tt <- quitar_terminos(tokens_tema(paste(ta$nombre_limpio, ta$descripcion_limpia), gz), m$temas$plantilla)
+Xt <- tfidf_palabras(tt)
+ks <- 4:14
+sil <- sapply(ks, function(k) { f <- ajustar_temas(Xt, k); silueta_media(f$Z, f$grupo) })
+plot(ks, sil, type = "b", pch = 19, xlab = "K", ylab = "silueta media")
+abline(v = K_TEMAS, lty = 3)
+```
+
+La silueta es baja en todo el rango (textos cortos y temas que se solapan) y crece casi sin parar con K, así que **no marca un máximo**. Se escogió **K = `r K_TEMAS`** por interpretación: con K menor se mezclan pediatría y adulto mayor; con K mayor se parten temas en grupos de una sola marca. NMF con el mismo K y el mismo TF-IDF dio grupos casi iguales; se prefirió K-means porque asigna cada anuncio a un solo grupo (lo necesitan el filtro de la aplicación y la tabla cruzada) y tiene la silueta como criterio.
+
+```{r}
+#| label: temas
+temas <- dbReadTable(con, "temas")
+tm <- dbReadTable(con, "temas_anuncios")
+ej <- sapply(temas$grupo, function(g) paste(head(an$nombre[match(tm$id_anuncio[tm$grupo == g], an$id_anuncio)], 2), collapse = " · "))
+data.frame(Tema = temas$nombre, Anuncios = temas$n_anuncios, `Términos más representativos` = temas$terminos,
+           Ejemplos = ej, check.names = FALSE)
+```
+
+## 5.1 Temas frente a las subcategorías de los comercios
+
+```{r}
+#| label: cruce
+d <- merge(tm, an[, c("id_anuncio", "id_comercio", "subcategoria")], by = "id_anuncio")
+d$tema <- temas$nombre[match(d$grupo, temas$grupo)]
+table(Tema = d$tema, Comercio = d$id_comercio)
+for (cm in sort(unique(d$id_comercio))) {
+  cat("\n**", cm, "**\n", sep = "")
+  print(knitr::kable(as.data.frame.matrix(table(d$subcategoria[d$id_comercio == cm], d$tema[d$id_comercio == cm]))))
+}
+```
+
+Lectura: las subcategorías de los sitios **no son comparables entre sí y son mucho más gruesas que los temas**. Cruz Verde publica toda la categoría bajo una sola subcategoría; Farmatodo solo distingue Adultos y Niños, y Locatel separa suplementos "nutricionales", "complementos" y cereales. Los temas hacen visible lo que esas subcategorías esconden: diabetes, adulto mayor, recuperación muscular, bebidas listas para tomar. Donde sí hay correspondencia, coincide: en Farmatodo, "Niños" concentra las fórmulas pediátricas. Pero no del todo: algunos complementos infantiles quedan en "Adultos", y Locatel reparte las fórmulas para diabetes entre "suplementos", "complementos" y "nutricionales". Hay un grupo que **no coincide con ninguna subcategoría ni con una función**: el de la plantilla descriptiva de Locatel, formado casi solo por anuncios de Locatel cuya descripción comparte un texto publicitario genérico. El filtro de plantillas no lo elimina del todo porque Locatel usa varias plantillas distintas. Es un límite real de trabajar con descripciones escritas por cada comercio.
+
+# 6. Evaluación del buscador
+
+**Criterio de relevancia (escrito antes de revisar):** un anuncio es relevante si un consumidor que escribió la consulta lo aceptaría como respuesta: es del tipo o función pedidos; si la consulta nombra marca, línea, sabor o tamaño, el anuncio los cumple; un combo que contiene la presentación pedida cuenta como relevante; en consultas generales basta la función.
+
+```{r}
+#| label: eval-buscador
+ev <- read.csv("evaluacion_consultas.csv", encoding = "UTF-8")
+ev$relevante <- suppressWarnings(as.integer(ev$relevante))
+res <- do.call(rbind, lapply(split(ev, list(ev$consulta, ev$estrategia), drop = TRUE), function(x) {
+  x <- x[order(x$posicion), ]
+  rel <- x$relevante[!is.na(x$posicion)]
+  data.frame(consulta = x$consulta[1], estrategia = x$estrategia[1],
+             p5 = if (length(rel) == 0) NA else sum(rel, na.rm = TRUE) / 5,
+             rr = if (length(rel) == 0 || !any(rel == 1, na.rm = TRUE)) 0 else 1 / which(rel == 1)[1])
+}))
+orden <- unique(ev$consulta)
+ancho <- reshape(res, idvar = "consulta", timevar = "estrategia", direction = "wide")
+ancho <- ancho[match(orden, ancho$consulta), ]
+names(ancho) <- c("Consulta", "P@5 A", "RR A", "P@5 B", "RR B")
+ancho
+con_res <- res[!is.na(res$p5), ]
+data.frame(Estrategia = c("A · BM25", "B · n-gramas + atributos"),
+           `Precision@5` = round(tapply(con_res$p5, con_res$estrategia, mean), 3),
+           `MRR@5` = round(tapply(con_res$rr, con_res$estrategia, mean), 3), check.names = FALSE)
+```
+
+La consulta fuera de la categoría ("champu anticaspa 400") no devuelve resultados en ninguna estrategia, que es lo correcto; por eso no entra en los promedios.
+
+**Comparación consulta por consulta.** Las dos estrategias empatan en las consultas literales, con errores de digitación, con presentación y generales: la corrección de la consulta resuelve los errores para A, y los n-gramas los toleran por sí solos en B. En la consulta específica ("prowhey dm vainilla 400 g") ninguna estrategia trata el tamaño como condición estricta: ambas aciertan las primeras posiciones y luego suben la misma línea en otros tamaños (850 g, 200 mL). La diferencia está en las consultas de **función** ("nutricion renal", "suplemento para adulto mayor"): A gana porque la función está escrita en la descripción y B solo ve el nombre. B tiene la ventaja de no depender de la corrección ni del vocabulario exacto, pero en este corpus eso no se tradujo en mejores métricas.
+
+**Un resultado irrelevante en detalle.** En "nutricion renal", B pone primero "Alimento Nutricional **Monogen** Nutricia Lata x 400 gr", un producto para trastornos del metabolismo de las grasas. Llega primero porque los n-gramas de "nutricion" coinciden con "**Nutri**cia" y "**Nutricion**al", y "renal" solo aporta los n-gramas *ren*, *ena*, *nal* —este último también en "nutriciona**l**"—, de modo que el parecido de letras domina sobre el término que de verdad define la consulta. BM25, en cambio, da un IDF alto a "renal" (aparece en pocos documentos) y sus primeros cinco resultados son productos renales. Conclusión: B es mejor para encontrar *un producto*; A, para encontrar *un tipo de producto*. La aplicación permite verlas lado a lado.
+
+# 7. Pruebas y consideraciones computacionales
+
+- `tests/` conserva las 78 pruebas del Taller 2 y agrega 5 archivos (`test-10` a `test-14`) con 29 verificaciones: normalización de HTML, tildes y mayúsculas; paquete múltiple "Pack x 3 de 200 g" → 600 g y 3 unidades; corrección de "antikaspa" y "solr" sin corregir una marca ni un número; documento con los términos de la consulta en la primera posición; y rechazo de "Pantene 400 ml" frente a "Pantene 700 ml". Usan un corpus de ejemplo, no la base. Se ejecutan con `testthat::test_dir("tests")`.
+- Matrices dispersas en todo el flujo; la única matriz densa es la similitud 259 × 259 del emparejamiento (0,5 MB). `modelos_texto.rds` pesa `r fmt(file.size(ARCHIVO_MODELOS) / 1024)` KB y la base `r fmt(file.size("comparador_precios.sqlite") / 1024^2, 1)` MB. Sin API de pago ni servicios externos.
+
+# 8. Declaración de uso de IA
+
+Se usó únicamente Claude (Anthropic) como asistente de programación y redacción. Las decisiones de diseño (estrategias, umbrales, número de temas) se discutieron y aprobaron por el estudiante, y **todas las revisiones manuales** —las marcas de relevancia de `evaluacion_consultas.csv`, los pares de `pares_revisados.csv`, los grupos de `revision/grupos_revision.csv` y los atributos de `revision/revision_atributos.csv`— las hizo el estudiante; el asistente solo señaló inconsistencias frente al criterio escrito; el estudiante decidió cuáles corregir (4 marcas, listadas en `revision/correcciones_aceptadas.txt`).
+
+```{r}
+#| include: false
+dbDisconnect(con)
+```

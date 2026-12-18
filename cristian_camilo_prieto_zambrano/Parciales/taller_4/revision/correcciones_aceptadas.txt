@@ -1,0 +1,4 @@
+evaluacion_consultas: 'glucerna liquido vainilla' B4 (Glucerna Sabor Vainilla X 850g): 1 -> 0
+evaluacion_consultas: 'glucerna liquido vainilla' B5 (Glucerna Vainilla Polvo x 400 gr): 1 -> 0
+evaluacion_consultas: 'prowhey dm vainilla 400 g' B4 (Prowhey Kalori Sabor Vainilla X 400G): 1 -> 0
+pares_revisados: Ensure Advance Fresa X 220Ml / ...Fresa Con Proteina + HMB Liquido x 220 ml: rechazada -> validada (Ensure Advance siempre trae HMB; igual que el par en vainilla)
