@@ -1,0 +1,643 @@
+---
+title: "Taller 4 · Minería de texto en el comparador de precios"
+subtitle: "Medicamentos para alergias y síntomas respiratorios · Farmatodo, Cruz Verde y La Rebaja"
+author: "Roger González Sánchez"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "Código"
+    theme: flatly
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: preparacion
+#| code-summary: "Carga de la base, del módulo texto.R y de los objetos precalculados"
+suppressMessages({
+  source("db.R", encoding = "UTF-8")
+  source("texto.R", encoding = "UTF-8")
+  source("analisis.R", encoding = "UTF-8")
+})
+if (!file.exists(RUTA_RESULTADOS) || !file.exists(RUTA_INDICE)) {
+  stop("No se encontraron los objetos precalculados en objetos/.")
+}
+con <- abrir_conexion(RUTA_BD)
+res <- readRDS(RUTA_RESULTADOS)
+indice <- readRDS(RUTA_INDICE)
+corpus <- db_leer_tabla(con, "corpus_texto")
+atr <- db_leer_tabla(con, "atributos_texto")
+emp <- db_leer_tabla(con, "emparejamientos_auto")
+temas <- db_temas(con)
+anuncios <- db_anuncios_texto(con)
+
+num <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+pct <- function(x, d = 1) paste0(num(100 * x, d), " %")
+tabla <- function(d, caption = NULL, digits = 3) {
+  knitr::kable(d, caption = caption, digits = digits, row.names = FALSE,
+               format.args = list(big.mark = ".", decimal.mark = ","))
+}
+# Lee los CSV de revisión aunque se hayan guardado desde Excel en español (";", coma decimal, BOM)
+leer_rev <- function(ruta) {
+  if (!file.exists(ruta)) return(NULL)
+  primera <- readLines(ruta, n = 1, warn = FALSE, encoding = "UTF-8")
+  lector <- if (lengths(regmatches(primera, gregexpr(";", primera))) >
+                lengths(regmatches(primera, gregexpr(",", primera)))) utils::read.csv2 else utils::read.csv
+  lector(ruta, stringsAsFactors = FALSE, fileEncoding = "UTF-8-BOM", na.strings = c("", "NA"))
+}
+n_com <- table(corpus$comercio)
+```
+
+
+# Introducción
+
+En los talleres 1 y 2 la comparación de precios se apoyó en 8 productos emparejados a mano entre Farmatodo, Cruz Verde y La Rebaja. En este taller la aplicación usa el texto de los `r num(nrow(corpus))` anuncios de la categoría para tres cosas nuevas:
+
+1. **Buscador** en lenguaje natural, con corrección de errores de digitación y precio por unidad de contenido (pestaña *Buscador*).
+2. **Emparejamiento automático** del mismo producto entre comercios (pestaña *Equivalentes* y la *Canasta*).
+3. **Agrupación por temas** sin usar las categorías de los sitios (pestaña *Temas* y filtro *Tema* del panel lateral).
+
+Las funcionalidades del Taller 2 (resumen, gráficos, tabla de productos, cambios de precio, canasta y actualización) se conservan.
+
+# El corpus
+
+La unidad de análisis es el **anuncio** (comercio + SKU). Cada anuncio es un documento, aunque se haya observado en varias ejecuciones; su texto es el de la observación más reciente. No se hicieron ejecuciones nuevas del scraper.
+
+```{r}
+#| label: corpus-comercio
+#| code-summary: "Anuncios por comercio y campos de texto usados"
+d <- do.call(rbind, lapply(split(corpus, corpus$comercio), function(x) data.frame(
+  Comercio = x$comercio[1], Anuncios = nrow(x),
+  `Con presentación` = sum(!is.na(x$presentacion)),
+  `Con descripción útil` = sum(x$sin_descripcion == 0),
+  `Con principio activo (ficha)` = sum(!is.na(x$principio_activo)),
+  `Con proveedor (ficha)` = sum(!is.na(x$proveedor)),
+  `Observaciones de precio` = sum(x$n_observaciones), check.names = FALSE)))
+tabla(rbind(d, data.frame(Comercio = "Total", t(colSums(d[, -1])), check.names = FALSE)),
+      "Anuncios por comercio y campos de texto disponibles")
+tabla(as.data.frame(table(`Campos usados` = corpus$campos_usados, Comercio = corpus$comercio)) |>
+        (\(x) x[x$Freq > 0, ])() |> setNames(c("Campos usados", "Comercio", "Anuncios")),
+      "Combinación de campos que forma el documento de cada anuncio")
+```
+
+**Campos de texto.** El documento del buscador une el nombre, la presentación (solo La Rebaja la publica aparte), la descripción cuando aporta información, el principio activo (ficha de La Rebaja) y el proveedor o laboratorio (fichas de Farmatodo y La Rebaja). **Cruz Verde solo tiene el nombre**: su servicio no entrega descripción ni ficha. Del texto se excluyen a propósito el código de barras (EAN), el registro sanitario INVIMA, los códigos internos (SKU, *Refkit*) y las categorías del sitio (Departamento, Clase, Subclase, ruta de categorías): los primeros contienen la respuesta del emparejamiento y las categorías del sitio son justamente lo que se compara con los temas en la sección 7.
+
+```{r}
+#| label: excluidos
+#| code-summary: "Anuncios excluidos de la categoría por el filtro de los talleres anteriores"
+ex <- res$excluidos
+if (is.null(ex) || nrow(ex) == 0) {
+  cat("No se calculó el conteo de excluidos (se corrió construir_objetos.R con --rapido).\n")
+} else {
+  tabla(ex[order(ex$comercio, ex$decision, -ex$anuncios), c("comercio", "decision", "motivo", "anuncios")],
+        paste("Decisión del filtro de la categoría (Taller 1) sobre los anuncios de la ejecución", ex$id_ejecucion[1]))
+}
+```
+
+```{r}
+#| label: excluidos-texto
+#| echo: false
+n_excl <- if (!is.null(ex) && nrow(ex) > 0) sum(ex$anuncios[ex$decision == "excluido"], na.rm = TRUE) else NA
+```
+
+`r if (!is.na(n_excl)) paste0("En la última ejecución completa en línea el filtro de los talleres anteriores dejó por fuera **", num(n_excl), " anuncios** (lista negra, exclusiones complementarias y sin coincidencia con la lista blanca). Esos anuncios no están en la base y no forman parte del corpus.") else ""`
+
+## Calidad del texto
+
+```{r}
+#| label: calidad
+#| code-summary: "Textos cortos, sin descripción, HTML, emojis, otros idiomas y repetidos"
+cal <- do.call(rbind, lapply(split(corpus, corpus$comercio), function(x) data.frame(
+  Comercio = x$comercio[1], Anuncios = nrow(x),
+  `Sin descripción útil` = sum(x$sin_descripcion == 1),
+  `Descripción genérica repetida` = sum(x$descripcion_repetida == 1),
+  `Descripción igual al nombre` = sum(x$descripcion_igual_nombre == 1),
+  `Texto corto (< 5 tokens)` = sum(x$texto_corto == 1),
+  `Con HTML` = sum(x$tenia_html == 1), `Con emojis` = sum(x$tiene_emoji == 1),
+  `Con palabras en inglés` = sum(x$palabras_ingles > 0),
+  `Repetidos en el comercio (mismo nombre y presentación)` = sum(x$repetido_en_comercio == 1),
+  check.names = FALSE)))
+tabla(cal, "Problemas del texto por comercio (número de anuncios)")
+ing <- unlist(tokenizar(corpus$doc_busqueda, "unicode"))
+ing <- sort(table(ing[ing %in% PALABRAS_INGLES]), decreasing = TRUE)
+```
+
+- **Sin descripción o texto muy corto.** La descripción se considera útil solo si no es un texto genérico que se repite en `r 5` o más anuncios (por ejemplo, la advertencia «ES UN MEDICAMENTO. NO EXCEDER SU CONSUMO…» de Farmatodo), si no repite el nombre (en La Rebaja suele ser igual al nombre) y si tiene al menos 15 caracteres. Cuando no es útil, el anuncio se representa solo con su nombre (y presentación). **No se completa ningún texto** con contenido inventado.
+- **HTML.** `r sum(corpus$tenia_html)` anuncios traen etiquetas o entidades HTML (`<p>`, `&oacute;`, `&nbsp;`) en la descripción; se convierten a texto plano con `quitar_html_t4()`. El texto original de la tabla `observaciones` no se modifica: las versiones procesadas están en `corpus_texto`.
+- **Emojis y otros idiomas.** `r sum(corpus$tiene_emoji)` anuncios con emojis. No hay anuncios escritos en otro idioma: las palabras en inglés que aparecen (`r paste(names(ing), collapse = ", ")`) son parte de nombres comerciales (Kids, Drops, Fast, Quickgels). Se dejan como están; *kids* se trata como sinónimo de pediátrico.
+- **Repetidos.** `r sum(corpus$repetido_en_comercio)` anuncios comparten nombre y presentación con otro SKU del mismo comercio (sobre todo en La Rebaja, por ejemplo el mismo producto en caja y en sobre suelto con el mismo nombre). No se eliminan: son SKU distintos con precio propio.
+
+## Longitud de los documentos y vocabulario
+
+```{r}
+#| label: longitud
+#| fig-cap: "Distribución del número de tokens por documento (después de la normalización completa)"
+#| fig-height: 3.6
+op <- par(mar = c(4, 7, 1, 1))
+boxplot(n_tokens ~ comercio, data = corpus, horizontal = TRUE, las = 1, xlab = "Tokens por documento",
+        ylab = "", col = c("#2E8B5755", "#1B6CA855", "#D1495B55"))
+par(op)
+lon <- do.call(rbind, lapply(split(corpus, corpus$comercio), function(x) data.frame(
+  Comercio = x$comercio[1], Mínimo = min(x$n_tokens), Mediana = stats::median(x$n_tokens),
+  Media = mean(x$n_tokens), Máximo = max(x$n_tokens), `Caracteres (mediana)` = stats::median(x$n_caracteres),
+  check.names = FALSE)))
+tabla(lon, "Longitud de los documentos", digits = 1)
+voc_final <- res$vocabulario_pasos$vocabulario[res$vocabulario_pasos$paso == "stemming"]
+```
+
+Los documentos son cortos: la mediana es de `r num(stats::median(corpus$n_tokens))` tokens y el vocabulario final tiene `r num(voc_final)` términos distintos. Cruz Verde, con solo el nombre, tiene los documentos más cortos.
+
+**Cómo afectan los textos cortos a los métodos.** Con 5 a 15 palabras por anuncio casi todos los términos aparecen una sola vez en el documento, así que la frecuencia del término aporta poco y el peso lo define el IDF: una marca rara pesa mucho y una palabra de empaque («caja», «frasco») casi nada. Una sola palabra distinta («noche», «forte», «400 ml») cambia el producto, lo que obliga a conservar números, unidades y algunas palabras vacías. Las matrices son muy dispersas (sección 5.1), la similitud coseno entre dos nombres depende de pocas coincidencias y es frágil frente a abreviaturas y erratas; por eso se agregan n-gramas de caracteres. En el clustering, los documentos cortos producen centroides poco definidos y siluetas bajas.
+
+# Procesamiento del texto
+
+## Normalización y tokenización
+
+`normalizar_texto_t4(x, hasta = paso)` aplica los pasos en orden. Cada paso responde a un problema del corpus:
+
+| Paso | Qué hace | Por qué |
+|---|---|---|
+| `html` | Quita etiquetas y decodifica entidades (`&oacute;` → ó, `&#243;` → ó, `&nbsp;` → espacio) | 31 descripciones de Farmatodo vienen en HTML |
+| `minusculas` | Todo a minúsculas | «LORATADINA» y «Loratadina» son la misma palabra |
+| `unicode` | µg → mcg y µl → ul **antes** de quitar tildes; NFKC; tildes y ñ a ASCII | Sin el primer reemplazo, «50µl» quedaba «50l» (50 litros). Los usuarios escriben sin tildes |
+| `puntuacion` | Quita signos, pero conserva decimales (`0,05` → `0.05`), `%`, `/` y `+` entre números | Definen la concentración: «8mg/5ml», «(500+2+10)mg», «0,05 %» |
+| `numeros_unidades` | Separa letras y números pegados y une cada número con su unidad: «400 ML» → `400ml`, «1,5 L» → `1500ml`, «x 3» → `x3`, «200 gr» → `200g` | La presentación es un solo token y la consulta «400 ml» coincide con «400ML». Los litros y kilos se pasan a mL y g |
+| `sinonimos` | Abreviaturas y erratas del corpus a una forma: tab/comp/tabletas → `tableta`, cap/caps → `capsula`, sob → `sobre`, jbe → `jarabe`, niños/kids/infantil → `pediatrico`, paracetamol → `acetaminofen`, guayacolato → `guaifenesina`, cetrizina → `cetirizina` | Los comercios escriben lo mismo de varias formas y los usuarios abrevian |
+| `stopwords` | Quita palabras vacías de una lista **revisada** | Ver abajo |
+| `stemming` | Quita plurales simples (`gotas` → `gota`, `inhaladores` → `inhalador`); no toca tokens con números ni palabras terminadas en *-is* (dosis, rinitis) | Un stemmer completo (Snowball) recorta marcas y principios activos; para nombres de productos basta con unir singular y plural |
+
+: Pasos de la normalización {tbl-colwidths="[16,44,40]"}
+
+**Lista de stopwords revisada.** Se parte de las palabras vacías comunes del español (de, la, el, los, y, en, por, x…) y se **sacan** de la lista las que cambian el producto: `r paste(PALABRAS_PROTEGIDAS, collapse = ", ")`. Por ejemplo, «jarabe **sin** azúcar» y «jarabe **con** azúcar» son productos distintos; «Dolex Gripa **Noche**» y «Dolex Gripa **Día**» también; la letra «d» distingue «Allegra **D**» de «Allegra». No se lematiza: no hay un lematizador del español en los paquetes del proyecto y, para nombres de productos, el stemming de plurales da el mismo efecto sin recortar marcas. Los n-gramas se construyen en la representación (bigramas de palabras y n-gramas de 3 a 5 caracteres, sección 5.1).
+
+```{r}
+#| label: vocabulario-pasos
+#| code-summary: "Efecto de cada paso sobre el tamaño del vocabulario"
+vp <- res$vocabulario_pasos
+vp$cambio <- c(NA, diff(vp$vocabulario))
+vp$cambio_pct <- c(NA, round(100 * diff(vp$vocabulario) / head(vp$vocabulario, -1), 1))
+tabla(setNames(vp, c("Paso", "Vocabulario", "Tokens", "Tokens por documento", "Cambio en el vocabulario", "Cambio (%)")),
+      "Vocabulario del documento del buscador después de cada paso (acumulado)", digits = 1)
+```
+
+```{r}
+#| label: ejemplos-normalizacion
+#| code-summary: "Ejemplos: texto original y texto normalizado"
+set.seed(4)
+ej <- corpus[c(which(corpus$tenia_html == 1)[1], sample(which(corpus$tenia_html == 0), 5)), ]
+tabla(data.frame(Comercio = ej$comercio, Original = substr(ej$doc_busqueda, 1, 120),
+                 Normalizado = substr(ej$texto_normalizado, 1, 120)), "Ejemplos de normalización completa")
+```
+
+Los pasos que más reducen el vocabulario son los de minúsculas y tildes (mismas palabras escritas distinto) y el de puntuación; el paso de números y unidades puede **aumentarlo** un poco porque «120ml» y «60ml» quedan como tokens distintos, que es lo que se busca: son presentaciones distintas.
+
+## Extracción de atributos con reglas
+
+`extraer_atributos()` aplica a **todos** los anuncios reglas con expresiones regulares y un gazetteer de marcas. Los resultados están en la tabla nueva `atributos_texto`; los campos `marca_estandarizada`, `contenido_num` y `unidad_medida` de los talleres anteriores no se tocan.
+
+- **Marca o laboratorio.** Gazetteer construido con el corpus: los diccionarios del Taller 1 (`MARCAS_COMERCIALES` y `LABORATORIOS`, con sus expresiones regulares), la primera palabra del nombre cuando no es un principio activo ni un descriptor («**Rinolast** Fexofenadina…», «**Acemuk** 200 mg…») y los proveedores de la ficha técnica sin la razón social («TECNOQUIMICAS S.A.S» → tecnoquimicas). Se busca primero una marca comercial en el nombre, luego un laboratorio en el nombre, luego el proveedor y, al final, la marca que el Taller 1 tomó del campo de marca del sitio (único dato de marca de Cruz Verde aparte del nombre). En genéricos la marca es el laboratorio («Loratadina **MK**»).
+- **Contenido y unidad**, normalizados a mL, g o unidad: primero se quitan las concentraciones (`8mg/5ml`, `500 + 2 + 10mg`); luego se reconocen paquetes múltiples («pack x3», «2 frascos de 120 ml» = 240 mL, «2 cajas x 50 g» = 100 g), dosis de inhaladores («x 200 dosis»), conteos de formas («caja x 30 tabletas», «tabletas x 30», «6 sobres de 15 g» = 6 sobres) y, por último, volúmenes o pesos.
+- **Número de unidades** del paquete: tabletas, cápsulas o sobres; número de envases en paquetes de líquidos o cremas; 1 para un frasco o un inhalador.
+- **Variante**: concentración (conjunto de números de potencia), sabor (limón, panela, miel, cereza…), población (pediátrico o adulto), y marcadores de línea (noche, día, forte, plus, max, D, duo…). También se guarda el **principio activo** reconocido.
+
+```{r}
+#| label: gazetteer
+#| code-summary: "Fuentes del gazetteer y variantes unificadas con Levenshtein"
+gzf <- res$gazetteer_fuentes
+tabla(setNames(gzf[gzf$Freq > 0, ], c("Fuente", "Tipo", "Entradas")), "Entradas del gazetteer por fuente")
+fus <- res$fusiones
+if (nrow(fus) > 0) {
+  tabla(setNames(fus[, c("forma", "clave_canonica", "regla", "distancia", "similitud")],
+                 c("Forma encontrada", "Forma canónica", "Regla", "Distancia de Levenshtein", "Similitud")),
+        "Variantes de escritura unificadas")
+}
+```
+
+**Unificación de variantes.** Dos formas de una marca (sin espacios, tildes ni signos) se unen si la similitud $1 - \frac{\text{Levenshtein}(a, b)}{\max(|a|, |b|)}$ es al menos **0,88** y ambas tienen 6 letras o más, o si una es prefijo de la otra y la más corta tiene 7 letras o más (proveedores truncados: «tecnoqui eticos», «procaps farma»). El umbral se fijó revisando los casos cercanos: con 0,85 se unían «Brontol» y «Bronxol», que son productos distintos (similitud 0,857); con 0,88 se unen «Conogestex»/«Congestex» (errata del sitio) y «Tecnoquimica»/«Tecnoquimicas». Las palabras de menos de 6 letras no se unen por Levenshtein: en marcas cortas («Pax», «Zas», «Fexy») una letra de diferencia ya es otra marca.
+
+```{r}
+#| label: cobertura-atributos
+#| code-summary: "Cobertura de la extracción por comercio"
+cob_a <- do.call(rbind, lapply(split(atr, atr$comercio), function(x) data.frame(
+  Comercio = x$comercio[1], Anuncios = nrow(x), Marca = pct(mean(!is.na(x$marca))),
+  `Marca desde el nombre` = pct(mean(x$marca_fuente %in% "nombre")),
+  Contenido = pct(mean(!is.na(x$contenido_valor))), `Concentración` = pct(mean(!is.na(x$concentracion) & nzchar(x$concentracion))),
+  `Principio activo` = pct(mean(!is.na(x$principio_activo) & nzchar(x$principio_activo))),
+  `Variante (alguna)` = pct(mean(!is.na(x$variante))), check.names = FALSE)))
+tabla(cob_a, "Porcentaje de anuncios con cada atributo extraído")
+tabla(as.data.frame(table(Unidad = atr$contenido_unidad, Tipo = atr$tipo_unidad, useNA = "ifany")) |>
+        (\(x) x[x$Freq > 0, ])() |> setNames(c("Unidad", "Tipo de unidad", "Anuncios")),
+      "Unidades normalizadas")
+```
+
+### Evaluación contra una referencia revisada a mano
+
+La referencia (`revision/referencia_atributos.csv`) tiene los `r length(db_referencia_comparables(con)$id_anuncio)` anuncios de los productos comparables y una muestra aleatoria (semilla 2026) de 30 anuncios que no son comparables. Cada valor extraído se comparó con el nombre y la presentación publicados y se corrigieron los que estaban mal.
+
+```{r}
+#| label: exactitud-atributos
+#| code-summary: "Exactitud de cada atributo"
+ref_a <- leer_rev(file.path("revision", "referencia_atributos.csv"))
+ex_a <- if (is.null(ref_a)) data.frame() else exactitud_atributos(ref_a, atr)
+if (nrow(ex_a) == 0) {
+  cat("La referencia de atributos no tiene filas revisadas.", fill = TRUE)
+} else {
+  acc <- aggregate(acierto ~ atributo + tipo_muestra, data = ex_a, FUN = mean)
+  acc_t <- aggregate(acierto ~ atributo, data = ex_a, FUN = mean)
+  acc_t$tipo_muestra <- "todos"
+  acc <- rbind(acc, acc_t[, names(acc)])
+  w <- reshape(acc, idvar = "atributo", timevar = "tipo_muestra", direction = "wide")
+  names(w) <- sub("acierto.", "", names(w), fixed = TRUE)
+  w[, -1] <- lapply(w[, -1, drop = FALSE], pct)
+  tabla(w, paste0("Exactitud por atributo (", length(unique(ex_a$id_anuncio)), " anuncios revisados)"))
+  err <- ex_a[ex_a$acierto == 0, c("atributo", "nombre", "referencia", "extraido")]
+  tabla(head(err[order(err$atributo), ], 25), "Errores de la extracción (hasta 25)")
+}
+```
+
+```{r}
+#| label: errores-atributos-texto
+#| echo: false
+n_err <- if (nrow(ex_a) > 0) table(ex_a$atributo[ex_a$acierto == 0]) else integer(0)
+```
+
+`r if (nrow(ex_a) > 0) paste0("Los errores se concentran en: ", paste(names(n_err), n_err, sep = " (", collapse = "), "), "). ") else ""`Los errores esperables, por cómo están escritos los anuncios, son: **(1)** presentaciones sin número de unidades en el nombre de Cruz Verde («Noraver Gripa Capsula Sobre Por 2»), **(2)** anuncios cuyo nombre y presentación se contradicen (La Rebaja: «PAX NOCHE LIMON CJA X 6 SOBRES» con presentación «CAJA X 24 UND»), **(3)** marcas que solo aparecen en un comercio y no están en el gazetteer, y **(4)** variantes implícitas que el texto no dice («Alerfast 60mg/25mg» es la versión D aunque el nombre no lo diga).
+
+**Errores más frecuentes.** El contenido y el número de unidades quedaron bien en los 54 anuncios revisados; la marca falló en 1 (98 %) y la variante en 2 (96 %). Los tres errores salen de información que el texto no da o de letras sueltas:
+
+1. **Marca tomada del campo del sitio.** En «Fexofenadina 180Mg Tableta Recubierta Caja X 10 Hetero» (Cruz Verde) el laboratorio aparece al final del nombre y no está en el gazetteer: no es una semilla del Taller 1, no es la primera palabra y Cruz Verde no publica proveedor. La regla cae al último recurso, la marca que reporta el sitio (Seven). Se corregiría agregando al gazetteer los laboratorios que aparecen al final de los nombres.
+2. **Letras sueltas.** En «Afrin Solución Nasal 0.05% F15Ml» la F de *frasco* va pegada al número; al separar letras y números queda el token `f`, que está en la lista de modificadores por productos como Noxpirin F o Fluzetrin F, y se lee como variante. Al revés, en «Fluenz T …» la T sí es una variante y no está en la lista. Las letras sueltas (d, f, t) son la principal fuente de error de la variante: habría que reconocerlas solo cuando van justo después de la marca.
+
+## Corrección de la consulta
+
+`corregir_tokens()` compara cada palabra de la consulta con el vocabulario del corpus (palabras del paso `sinonimos`, con su número de documentos) usando la distancia de Levenshtein (`utils::adist`). Se acepta la palabra más cercana a distancia 1 si la palabra tiene 4 o 5 letras, o a distancia 2 si tiene 6 o más; si hay empate, gana la que aparece en más anuncios.
+
+Para **no corregir palabras válidas, marcas ni números**: no se corrige una palabra que ya está en el vocabulario del corpus, que es una marca o laboratorio del gazetteer (aunque no esté en el corpus), que contiene dígitos («400», «x10», «120ml»), que tiene menos de 4 letras, que es una palabra vacía o que está en una lista de palabras comunes del español que no aparecen en los anuncios (remedio, nariz, tapada, dolor…). Sin esta lista, «nariz» se cambiaría por la palabra del corpus más parecida. La aplicación muestra «Se buscó: …» con la consulta corregida y un enlace para **buscar el texto original**.
+
+```{r}
+#| label: correccion
+#| code-summary: "Ejemplos de corrección"
+tabla(setNames(res$correccion, c("Consulta escrita", "Se buscó", "Cambios (distancia)")),
+      "Corrección de consultas con el vocabulario del corpus")
+```
+
+# Representación vectorial y buscador
+
+## Representación
+
+```{r}
+#| label: representaciones
+#| code-summary: "Dimensión, vocabulario, filtrado y proporción de entradas distintas de cero"
+rp <- res$representaciones
+rp$proporcion_no_cero <- pct(rp$proporcion_no_cero, 2)
+tabla(setNames(rp, c("Representación", "Documentos", "Dimensión", "Entradas no cero", "Proporción no cero",
+                     "Términos por documento", "Filtrado por frecuencia")),
+      "Representaciones del buscador (matrices dispersas dgCMatrix)")
+```
+
+- **TF-IDF de palabras**: unigramas y bigramas del texto normalizado; peso $(1 + \log tf) \cdot \left(\log\frac{1 + N}{1 + df} + 1\right)$ y filas con norma 1. Los unigramas no se filtran por frecuencia porque una marca que aparece en un solo anuncio es lo más informativo de la consulta; los bigramas sí (aparecer en al menos 2 documentos), porque un bigrama que aparece una vez solo agrega dimensiones.
+- **BM25** sobre unigramas, con $k_1 = `r indice$k1`$ y $b = `r indice$b`$.
+- **TF-IDF de n-gramas de caracteres** (3 a 5 letras de cada token, con espacio al inicio y al final), con filtro de frecuencia documental mínima de 2.
+
+**Ventajas y limitaciones con textos cortos.** Las tres son dispersas (menos del 1 % de entradas distintas de cero en las de palabras) y caben de sobra en memoria. Las de palabras son exactas e interpretables, pero no saben que «jbe» y «jarabe» o «alegra» y «allegra» son lo mismo si no se normalizan antes; con textos tan cortos, una palabra que no coincide deja al documento sin puntaje. Los n-gramas de caracteres toleran erratas, plurales y palabras pegadas, a cambio de más dimensiones y de parecidos espurios («sol» de *solar* con «sol» de *solución*). Ninguna capta sinónimos que no comparten letras («nariz tapada» y «descongestionante»), por eso se agregó la tabla de sinónimos.
+
+## Estrategias de recuperación
+
+Se implementaron tres estrategias con métodos de las clases 22 y 23 (no se usan embeddings ni servicios externos):
+
+1. **TF-IDF palabras + coseno** (`tfidf`): la consulta se vectoriza con el mismo vocabulario e IDF; puntaje = coseno.
+2. **BM25** (`bm25`): $\sum_{t \in q} \text{idf}(t) \cdot \frac{tf_{t,d} (k_1 + 1)}{tf_{t,d} + k_1 (1 - b + b \cdot |d| / \overline{|d|})}$. Difiere de la anterior en el mecanismo de ranking: satura la frecuencia y normaliza por la longitud del documento.
+3. **Híbrida** (`hibrida`): $0{,}6 \cdot$ coseno de n-gramas de caracteres $+\ 0{,}4 \cdot$ BM25 normalizado (dividido por el máximo de la consulta) $+\ 0{,}10$ si la marca reconocida en la consulta coincide con la del anuncio $+\ 0{,}15$ si el contenido reconocido en la consulta (por ejemplo «120 ml» o «x 10 sobres») coincide con el del anuncio. Combina la tolerancia a erratas con la coincidencia de los atributos extraídos. Los pesos se fijaron antes de la evaluación y no se ajustaron con las consultas de la sección 8.
+
+Un anuncio se considera relevante para la aplicación si su puntaje supera `r UMBRAL_RELEVANCIA[["tfidf"]]` (TF-IDF), es mayor que 0 (BM25) o supera `r UMBRAL_RELEVANCIA[["hibrida"]]` (híbrida, que además exige al menos una palabra en común o una similitud de caracteres de 0,3). Si ninguno pasa, la aplicación responde «Ningún anuncio es relevante».
+
+## Integración en la aplicación, tiempo de respuesta y actualización
+
+La pestaña **Buscador** tiene el campo de búsqueda, la elección de estrategia (una, o dos lado a lado), el número de resultados (5, 10 o 20) y los filtros del panel lateral del Taller 2 (comercio, subcategoría, marca, precio, promoción, comparables y el nuevo filtro de tema). Cada resultado muestra la posición, el puntaje, el comercio, el nombre original, la marca y la presentación extraídas, el último precio observado con su fecha, el precio por unidad de contenido y el enlace. Entre los resultados relevantes (puntaje de al menos la mitad del primero) se marca con ★ el menor precio **por cada unidad** (por mL, por tableta, por sobre…), sin comparar un precio por mL con uno por tableta. Si la consulta está vacía, tiene caracteres no permitidos o ningún anuncio es relevante, la aplicación lo dice.
+
+```{r}
+#| label: tiempos
+#| code-summary: "Tiempo de respuesta de una consulta"
+tm <- unlist(res$tiempo_consulta_ms)
+estr <- sub("^\\S+ ", "", names(tm))
+tabla(do.call(rbind, lapply(split(tm, estr), function(x) data.frame(Mediana_ms = stats::median(x), Maximo_ms = max(x))))
+      |> (\(x) cbind(Estrategia = rownames(x), x))(),
+      "Tiempo por consulta (ms; promedio de 5 repeticiones de cada consulta de la sección 8)", digits = 2)
+tam <- file.info(c(RUTA_INDICE, RUTA_BD))$size / 1024^2
+```
+
+Una consulta tarda unos `r num(stats::median(tm), 1)` ms en esta máquina: solo se multiplica una matriz dispersa ya calculada por el vector de la consulta. **Los objetos se precalculan** con `construir_objetos.R`: el índice (`objetos/indice_texto.rds`, `r num(tam[1], 2)` MB) y las tablas de la base. La aplicación lo carga una vez y vuelve a leerlo solo si el archivo cambia.
+
+**Actualización con anuncios nuevos.** El botón *Actualizar precios* del Taller 2 corre el scraper en otro proceso. Al terminar, si entró algún anuncio nuevo, ese mismo proceso llama `construir_objetos(completo = FALSE)`, que reconstruye el corpus, los atributos, el índice, los emparejamientos y los temas en unos segundos, conservando los estados revisados a mano. La app detecta el índice nuevo (consulta su fecha cada 10 s) y lo usa sin reiniciarse. Si solo cambiaron precios, no hace falta reconstruir nada: los precios se leen de la base en cada búsqueda.
+
+# Emparejamiento automático de productos entre comercios
+
+Para cada par de anuncios de comercios distintos, el método (`pares_candidatos()` y `proponer_pares()` en `texto.R`):
+
+1. **Exige la misma presentación con reglas sobre los atributos extraídos**: misma marca (o laboratorio), mismo contenido (tolerancia de 2 %) y unidad, mismo número de unidades en paquetes de líquidos o cremas, principios activos compatibles (comparten al menos uno, si ambos lo dicen), concentración compatible (un conjunto de números contiene al otro: un comercio puede no publicar la concentración, pero si ambos la publican no pueden diferir), sabor compatible, población que no se contradiga (pediátrico frente a adulto) y los mismos marcadores de variante (noche, día, forte, plus, max, D…).
+2. **Mide la similitud textual** del nombre y la presentación: $`r res$alfa` \cdot$ coseno de TF-IDF de n-gramas de caracteres $+ `r 1 - res$alfa` \cdot$ coseno de TF-IDF de palabras.
+3. **Propone** el par si la similitud supera el umbral y cada anuncio es el más parecido del otro en ese comercio (mejor mutuo), lo que da a lo sumo un equivalente por comercio.
+
+**Restricción.** El EAN, el registro INVIMA, el SKU, el identificador de los comparables y la correspondencia manual **no entran al método**: se excluyeron del texto (sección 2) y solo se usan en `referencia_emparejamiento` para evaluar.
+
+```{r}
+#| label: motivos
+#| code-summary: "Por qué se descartan los pares de la misma marca"
+mot <- res$motivos
+tabla(setNames(mot[order(-mot$Freq), ], c("Resultado de las reglas", "Pares de la misma marca")),
+      paste("Pares de anuncios de comercios distintos con la misma marca:", num(res$n_pares_misma_marca)))
+```
+
+## Evaluación del emparejamiento
+
+**Referencia.** (1) Los 8 comparables en los 3 comercios en la última ejecución completa: `r res$referencia$n_comparables` pares positivos. Se usó esa ejecución porque en las corridas parciales del 11/10 el marcado del Taller 1 eligió por un momento la loratadina de Genfar en Farmatodo y la de MK en los otros dos comercios, que no es la misma presentación. (2) El EAN: Farmatodo lo tiene en la ficha (`r res$referencia$n_ean_farmatodo` anuncios) y La Rebaja en las copias crudas de `raw/` (`r res$referencia$n_ean_larebaja` anuncios; campo `items[].ean` de VTEX); Cruz Verde no lo publica. Hay `r res$referencia$n_ean` pares Farmatodo–La Rebaja con el mismo EAN. **Revisión de la referencia:** `r res$referencia$n_ean_repetidos` códigos se repiten dentro de un mismo comercio (por ejemplo, la caja y el sobre suelto de La Rebaja con el mismo EAN), así que no identifican una sola presentación; esos pares quedan fuera y se usan `r res$referencia$n_ean_en_uso`. Otros pares con el mismo EAN tienen contenidos distintos en el texto (VapoRub «2 cajas x 50 g» frente a «pote x 100 g»): se conservan en la referencia y se discuten abajo.
+
+La **precisión** se calcula sobre los pares propuestos que se pueden juzgar con la referencia: los que involucran un anuncio comparable o dos anuncios con EAN. La **exhaustividad** es la proporción de pares de referencia que el método propone.
+
+```{r}
+#| label: curva-umbral
+#| fig-cap: "Precisión, exhaustividad y F1 según el umbral de similitud"
+#| fig-height: 4
+cu <- res$curva
+plot(cu$umbral, cu$precision, type = "b", pch = 16, col = "#1B6CA8", ylim = c(0, 1),
+     xlab = "Umbral de similitud", ylab = "Valor")
+lines(cu$umbral, cu$exhaustividad, type = "b", pch = 17, col = "#D1495B")
+lines(cu$umbral, cu$f1, type = "b", pch = 15, col = "#2E8B57")
+abline(v = res$umbral, lty = 2)
+legend("bottomleft", c("Precisión", "Exhaustividad", "F1"), col = c("#1B6CA8", "#D1495B", "#2E8B57"),
+       pch = c(16, 17, 15), bty = "n")
+cu_t <- cu
+cu_t[, c("precision", "exhaustividad", "f1")] <- lapply(cu_t[, c("precision", "exhaustividad", "f1")], round, 3)
+tabla(setNames(cu_t, c("Umbral", "Propuestos", "Evaluables", "Verdaderos positivos", "Precisión", "Exhaustividad", "F1")),
+      "Curva del umbral")
+fila_u <- cu[cu$umbral == res$umbral, ]
+```
+
+**Umbral elegido: `r res$umbral`**, con precisión `r num(fila_u$precision, 3)`, exhaustividad `r num(fila_u$exhaustividad, 3)` y F1 `r num(fila_u$f1, 3)`. La regla de elección (`elegir_umbral()`) toma el umbral **más alto** cuyo F1 está a menos de 0,01 del máximo: entre umbrales casi iguales en F1 se prefiere el más exigente, porque un emparejamiento equivocado en la canasta es peor que uno que falta. La curva es casi plana en los umbrales bajos porque las reglas de atributos y el mejor mutuo ya descartan la mayoría de los pares falsos; el texto decide sobre todo entre variantes de la misma marca y el mismo contenido.
+
+```{r}
+#| label: no-recuperados
+#| code-summary: "Pares de la referencia que el método no propone, por motivo"
+nr <- res$pares_no_recuperados
+if (nrow(nr) > 0) {
+  tabla(setNames(as.data.frame(table(nr$motivo)), c("Motivo", "Pares")) |> (\(x) x[order(-x$Pares), ])(),
+        paste("Pares de referencia no recuperados:", nrow(nr)))
+  nr2 <- head(nr[order(nr$motivo), ], 12)
+  nn <- setNames(corpus$nombre, corpus$id_anuncio)
+  tabla(data.frame(A = unname(nn[nr2$id_a]), B = unname(nn[nr2$id_b]), Fuente = nr2$fuente, Motivo = nr2$motivo),
+        "Ejemplos de pares de referencia no recuperados")
+}
+```
+
+Los pares de referencia que se pierden caen casi siempre en **contenido distinto o desconocido**: un comercio publica la caja y el otro el blíster con el mismo EAN, o el nombre no dice el tamaño. Las reglas hacen lo correcto con lo que dice el texto; el error está en el anuncio o en el EAN.
+
+## Aplicación a toda la categoría
+
+```{r}
+#| label: cobertura
+#| code-summary: "Productos disponibles en varios comercios según los pares propuestos"
+cb <- res$cobertura
+nuevos <- cb[!cb$incluye_comparable & cb$consistente, ]
+tabla(data.frame(
+  Medida = c("Pares propuestos", "Productos (componentes) en al menos dos comercios",
+             "Productos en los tres comercios", "  de ellos con los tres pares propuestos",
+             "Productos nuevos (sin los 8 comparables) en al menos dos comercios",
+             "Productos nuevos en los tres comercios"),
+  Valor = c(res$n_propuestos, sum(cb$consistente & cb$n_comercios >= 2), sum(cb$consistente & cb$n_comercios == 3),
+            sum(cb$triangulo), sum(nuevos$n_comercios >= 2), sum(nuevos$n_comercios == 3))),
+  "Cobertura del emparejamiento automático")
+tabla(as.data.frame(table(`Comercio A` = emp$comercio_a, `Comercio B` = emp$comercio_b, Estado = emp$estado)) |>
+        (\(x) x[x$Freq > 0, ])() |> setNames(c("Comercio A", "Comercio B", "Estado", "Pares")),
+      "Pares en emparejamientos_auto por estado")
+```
+
+Con el emparejamiento automático la comparación deja de limitarse a 8 productos: **`r sum(nuevos$n_comercios == 3)` productos nuevos** quedan disponibles en los tres comercios y `r sum(nuevos$n_comercios >= 2)` en al menos dos.
+
+## Revisión a mano de pares propuestos
+
+```{r}
+#| label: revision-pares
+#| code-summary: "Precisión estimada con la revisión a mano"
+pr <- leer_rev("pares_revisados.csv")
+if (is.null(pr) || all(is.na(pr$correcto))) {
+  cat("No hay pares revisados.", fill = TRUE)
+} else {
+  pr_ok <- pr[!is.na(pr$correcto), ]
+  rp <- do.call(rbind, lapply(split(pr_ok, pr_ok$tipo_muestra), function(x) data.frame(
+    Muestra = x$tipo_muestra[1], Pares = nrow(x), Correctos = sum(x$correcto), `Proporción correcta` = pct(mean(x$correcto)),
+    check.names = FALSE)))
+  tabla(rp, "Pares revisados a mano por tipo de muestra")
+  prop_rev <- pr_ok[pr_ok$propuesto == 1, ]
+  pp <- mean(prop_rev$correcto)
+  tabla(head(pr_ok[pr_ok$correcto == 0, c("tipo_muestra", "nombre_a", "nombre_b", "puntaje", "comentario")], 20),
+        "Pares revisados que NO son el mismo producto")
+}
+```
+
+`r if (!is.null(pr) && any(!is.na(pr$correcto))) paste0("Sobre los ", nrow(prop_rev), " pares propuestos revisados fuera de la referencia de comparables, la precisión estimada es **", pct(pp), "**. La muestra no es aleatoria: sobrerrepresenta los pares cercanos al umbral y los desacuerdos con el EAN, que son los difíciles, así que esta precisión es una cota pesimista.") else ""`
+
+La muestra revisada tiene los 10 pares de **puntaje más alto** fuera de la referencia, los 10 **más cercanos al umbral**, los pares en los que **el método y el EAN no coinciden** (el método propone un par con EAN distinto), algunos pares con el mismo EAN que el método **no** propuso y cuatro productos completos en los tres comercios, cuyos pares validados entran a la canasta.
+
+**Qué confunde el método.** De los 36 pares propuestos revisados fuera de la referencia de comparables, 35 son el mismo producto (precisión estimada de 97 %): 10 de 10 con puntaje alto, 10 de 10 cerca del umbral, 10 de 10 en productos completos en los tres comercios y 5 de 6 donde el EAN no coincide.
+
+- **El único error** une el Afrin de adultos (0,05 %) de Farmatodo con las gotas pediátricas de La Rebaja. Farmatodo no dice «adultos» y La Rebaja no publica la concentración, así que ni la regla de población ni la de concentración ven la contradicción. Como el emparejamiento es uno a uno, ese error además deja por fuera el par correcto: el Afrin 0,025 % de Farmatodo con las gotas pediátricas, que sí comparten EAN.
+- **Pares correctos que no se proponen.** De los 5 pares con el mismo EAN que el método no propuso, 4 son el mismo producto. Se pierden porque un comercio tiene dos anuncios del mismo producto (Next GL Gripa x 8 aparece dos veces en Farmatodo y el mejor mutuo elige uno solo) o porque el contenido se publica en unidades distintas (el spray de fluticasona de Novamed es «1 und» en Farmatodo y «8 ml» en La Rebaja). En la curva, 11 de los pares de referencia no recuperados eran compatibles con las reglas pero no quedaron como mejor mutuo o estaban bajo el umbral.
+- **El EAN tampoco es una referencia perfecta.** En 5 de los 6 pares propuestos con EAN distinto el producto es el mismo: el VapoRub de 12 g y el de 100 g cambian de EAN, probablemente por el envase (frasco, lata o pote). Y un par con el mismo EAN no es la misma presentación: «2 cajas x 50 g» frente al pote de 100 g.
+
+En resumen, el método confunde variantes que uno de los dos comercios no escribe (adultos o pediátrico, concentración, sabor) y supone que cada comercio tiene un solo anuncio por producto.
+
+## Integración en la aplicación
+
+Al seleccionar un anuncio (pestaña **Equivalentes**, o haciendo clic en un resultado del Buscador) la aplicación muestra sus equivalentes propuestos en los otros comercios con el puntaje, el último precio, el precio por unidad y el estado (`propuesta`, `validada` o `rechazada`). Los botones permiten validar o rechazar un par. Los pares de los 8 comparables quedan validados por la correspondencia manual; los revisados a mano toman el estado de `revision/pares_revisados.csv`. Los productos con los tres pares validados aparecen en la **Canasta** como «Emparejado: …» y se suman con la misma función `calcular_canasta()` del Taller 2.
+
+```{r}
+#| label: canasta-ampliada
+#| code-summary: "Canasta ampliada con los productos validados en los tres comercios"
+pv <- db_pares_validados(con)
+g <- grupos_validados(pv, sort(unique(corpus$comercio)))
+ej_c <- dbGetQuery(con, "SELECT id_ejecucion FROM v_ejecuciones WHERE estado = 'COMPLETA' AND n_comercios >= 3
+                         ORDER BY fecha_inicio DESC LIMIT 1")$id_ejecucion
+if (nrow(g) > 0 && length(ej_c) == 1) {
+  g$sku_comercio <- corpus$sku_comercio[match(g$id_anuncio, corpus$id_anuncio)]
+  g$nombre <- ave(corpus$nombre[match(g$id_anuncio, corpus$id_anuncio)], g$id_grupo, FUN = function(z) z[1])
+  precios <- db_precios_canasta_emparejados(con, ej_c, g)
+  k <- calcular_canasta(precios, data.frame(id_comparable = unique(g$id_grupo), cantidad = 1))
+  tabla(data.frame(Comercio = k$por_comercio$comercio, Completa = k$por_comercio$completa,
+                   Total = k$por_comercio$total, Faltan = k$por_comercio$faltan),
+        paste0("Canasta con los ", length(unique(g$id_grupo)), " productos validados en los tres comercios (una unidad, ejecución ", ej_c, ")"))
+} else {
+  cat("Todavía no hay productos con los tres pares validados (incluye los 8 comparables si el método los propuso).\n")
+}
+```
+
+# Agrupación de la categoría por temas
+
+Se usó **k-means esférico** (k-means con similitud coseno sobre filas de norma 1) sobre el TF-IDF de unigramas del nombre, la presentación y el principio activo, sin números ni palabras de empaque (caja, frasco, tableta…), con frecuencia documental mínima de 3 y máxima del 50 %: `r res$vocab_temas` términos. No se usan las categorías de los sitios ni el proveedor. Se implementó en `texto.R` (`kmeans_esferico()`) para trabajar con la matriz dispersa sin convertirla a densa; solo los `r res$k_temas` centroides son densos.
+
+```{r}
+#| label: silueta
+#| fig-cap: "Silueta promedio (distancia coseno) según el número de grupos"
+#| fig-height: 3.5
+s <- res$silueta
+plot(s$k, s$silueta, type = "b", pch = 16, xlab = "Número de grupos (k)", ylab = "Silueta promedio")
+abline(v = res$k_temas, lty = 2)
+tabla(setNames(s, c("k", "Silueta", "Objetivo (suma de cosenos al centroide)")), "Selección del número de grupos", digits = 4)
+```
+
+**Número de temas: k = `r res$k_temas`**, el de mayor silueta promedio en el rango de 4 a 15 (cada k con 8 inicios aleatorios; el modelo final con 15). Con textos tan cortos la silueta es baja en todos los k (los anuncios de un tema comparten pocas palabras), así que el criterio se complementa con la interpretabilidad: los términos de cada grupo deben describir un tipo de producto.
+
+```{r}
+#| label: temas
+#| code-summary: "Términos más representativos, ejemplos y nombre de cada tema"
+tt <- temas
+med <- vapply(tt$id_tema, function(k) stats::median(anuncios$precio_cop[anuncios$id_tema %in% k], na.rm = TRUE), numeric(1))
+tabla(data.frame(Tema = tt$id_tema, Nombre = tt$nombre, Anuncios = tt$n_anuncios, `Precio mediano (COP)` = round(med),
+                 `Términos más representativos` = tt$terminos, Ejemplos = gsub(" || ", " · ", tt$ejemplos, fixed = TRUE),
+                 check.names = FALSE), "Temas encontrados")
+```
+
+Los nombres de los temas se asignaron a partir de sus términos más representativos y de los anuncios de ejemplo.
+
+## Comparación con las subcategorías de los comercios
+
+```{r}
+#| label: cruce
+#| results: asis
+#| code-summary: "Tabla cruzada tema x subcategoría de cada comercio"
+for (com in sort(unique(anuncios$comercio))) {
+  d <- anuncios[anuncios$comercio == com & !is.na(anuncios$id_tema), ]
+  x <- as.data.frame.matrix(table(d$categoria_comercio, paste0("T", d$id_tema)))
+  x <- x[, order(as.integer(sub("T", "", names(x)))), drop = FALSE]
+  print(tabla(cbind(`Subcategoría` = rownames(x), x), paste("Anuncios de", com, "por subcategoría del sitio y tema")))
+  cat("\n\n")
+}
+pureza <- do.call(rbind, lapply(split(anuncios[!is.na(anuncios$id_tema), ], anuncios$comercio[!is.na(anuncios$id_tema)]), function(d) {
+  t <- table(d$categoria_comercio, d$id_tema)
+  data.frame(Comercio = d$comercio[1], Subcategorias = nrow(t),
+             `Pureza de los temas` = pct(sum(apply(t, 2, max)) / sum(t)),
+             `Pureza de las subcategorías` = pct(sum(apply(t, 1, max)) / sum(t)), check.names = FALSE)
+}))
+tabla(pureza, "Pureza: proporción de anuncios en la celda mayoritaria de su tema (o de su subcategoría)")
+```
+
+La **pureza de un tema** es la proporción de sus anuncios que cae en la subcategoría más frecuente del comercio dentro de ese tema; la **pureza de una subcategoría**, la proporción que cae en su tema más frecuente. Las diferencias más claras que hay que mirar en las tablas: Farmatodo organiza por clase farmacológica y por si requiere fórmula (RX u OTC), La Rebaja mezcla subcategorías terapéuticas con «medicamentos con fórmula médica» y «genéricos», y Cruz Verde solo tiene tres categorías amplias (gripa y tos, sistema respiratorio, alergias), así que un tema suyo se reparte en pocas columnas.
+
+**Número de grupos.** La silueta sube de forma continua con k (0,08 con 4 grupos, 0,19 con 13 y 0,20 con 14 y 15): con nombres tan cortos, los grupos más compactos son los de un solo principio activo. Entre 14 y 15 la silueta casi no cambia (0,1997 frente a 0,2001) y con 15 ya aparecen grupos definidos por el laboratorio más que por el tipo de producto (tema 2, Faes y Boehringer; tema 12, Novamed y Deslodex), así que no se probaron más grupos: un k mayor partiría los temas por marca.
+
+**Dónde coinciden y dónde no.**
+
+- **Farmatodo** clasifica por clase terapéutica y por condición de venta (OTC o RX), y varias clases coinciden con los temas: los antigripales con acetaminofén (tema 4) y con ibuprofeno (tema 8) están casi todos en Antigripales OTC (25 y 14), los inhaladores (tema 5) en Antiasmáticos (27 de 30) y los jarabes para la tos (tema 13) en Tto tos OTC (20). Pero reparte un mismo tipo de producto entre clases: la fexofenadina (tema 15) está en Antihistamínicos (15), Rinitis OTC (3), Antiasmáticos (3), Rinitis RX (1) y Antigripales OTC (1), y los productos Vick (tema 7) en cinco clases (Garganta, Rinitis OTC, Tos OTC, Aparato P/Salud y Market Place). También hay anuncios en clases ajenas a la categoría, como un antihistamínico en Antibióticos sistémicos.
+- **La Rebaja** mezcla dos criterios: subcategorías terapéuticas (Antigripales adultos, Mucolíticos, Antiséptico oral) y la condición de venta: Medicamentos con fórmula médica reúne 142 anuncios de 10 temas distintos (inhaladores, montelukast, antihistamínicos, corticoides nasales). Las pastillas para la garganta (tema 14) quedan en Antiséptico oral (15) junto con los Vick Drops.
+- **Cruz Verde** pone 134 de sus 173 anuncios en Gripa y tos, incluidos 24 de los temas de loratadina, cetirizina, desloratadina, levocetirizina y fexofenadina; en Alergias solo hay 2. Los 37 anuncios sin categoría son los que el scraper encontró por búsqueda de términos.
+- **Temas sin subcategoría equivalente:** el tema 1 (gotas nasales y montelukast) y el 12 (sprays nasales, Deslodex y Novamed) juntan productos por palabras compartidas como nasal, spray o el laboratorio; el tema 2 lo definen dos laboratorios (Faes y Boehringer); y el tema 7 (Vick) es de marca, mientras los comercios reparten esos productos entre garganta, tos y descongestionantes.
+
+En la aplicación los temas se usan como **filtro** del panel lateral (Resumen, Gráficos, Productos y Buscador) y la pestaña **Temas** tiene un gráfico interactivo con la composición por comercio y el precio mediano de cada tema, y estas tablas cruzadas.
+
+# Evaluación del buscador
+
+**Criterio de relevancia (escrito antes de revisar los resultados).** Un anuncio es relevante para una consulta si un consumidor que escribió esa consulta lo aceptaría como respuesta: es el producto, principio activo o tipo de producto pedido y, si la consulta dice marca, variante o presentación, coincide en eso. Un producto parecido pero de otra presentación o concentración pedida explícitamente no es relevante. Para cada consulta se escribió antes un criterio concreto:
+
+```{r}
+#| label: consultas
+consultas <- utils::read.csv("consultas_evaluacion.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
+tabla(setNames(consultas, c("Id", "Tipo", "Consulta", "Criterio de relevancia")), "Consultas de evaluación")
+```
+
+Para cada consulta y estrategia se revisaron a mano los 5 primeros resultados. Como la relevancia de un anuncio para una consulta no depende de la estrategia, cada par consulta–anuncio se marcó una sola vez en `revision/juicios_relevancia.csv`; `construir_objetos.R` arma con esas marcas `evaluacion_consultas.csv` (columnas `consulta`, `estrategia`, `posicion`, `id_anuncio`, `relevante`). Si una estrategia devuelve menos de 5 resultados, los puestos vacíos cuentan como no relevantes en Precision@5.
+
+```{r}
+#| label: metricas
+#| code-summary: "Precision@5, MRR@5 y nDCG@5"
+ev <- utils::read.csv("evaluacion_consultas.csv", stringsAsFactors = FALSE, encoding = "UTF-8", na.strings = c("", "NA"))
+faltan_marcas <- sum(is.na(ev$relevante))
+if (faltan_marcas > 0) {
+  cat("Hay", faltan_marcas, "resultados sin marca de relevancia.", fill = TRUE)
+  m <- NULL
+} else {
+  m <- metricas_busqueda(ev)
+  rs <- resumen_metricas(m)
+  tabla(setNames(rs, c("Estrategia", "Consultas", "Precision@5", "MRR@5", "nDCG@5")), "Resultados promedio por estrategia")
+  w <- reshape(m[, c("consulta", "estrategia", "precision_5", "rr_5")], idvar = "consulta", timevar = "estrategia",
+               direction = "wide")
+  tabla(w, "Precision@5 (precision_5) y rango recíproco (rr_5) por consulta y estrategia")
+}
+```
+
+`r if (!is.null(m)) { rs2 <- rs[order(-rs$mrr_5, -rs$precision_5), ]; paste0("La estrategia con mejor MRR@5 es **", rs2$estrategia[1], "** (MRR@5 = ", num(rs2$mrr_5[1], 3), ", Precision@5 = ", num(rs2$precision_5[1], 3), "), seguida de ", paste0(rs2$estrategia[-1], " (", num(rs2$mrr_5[-1], 3), ")", collapse = " y "), ".") } else ""`
+
+**Comparación consulta por consulta.** Lo que se espera por la construcción de cada estrategia, y que la tabla anterior permite verificar: en la consulta literal (Q1) y en la de marca, variante y presentación (Q6) las tres estrategias deberían acertar, porque los términos aparecen tal cual. La consulta con errores (Q3) favorece a la híbrida: la corrección arregla «fexofenadna», pero si una palabra queda mal escrita solo los n-gramas de caracteres la rescatan. En la consulta con presentación (Q4) la híbrida suma el bono de contenido para «x 10 sobres» y debería subir las cajas de 10 sobre las de 30. En la consulta general (Q5) BM25 y TF-IDF devuelven muchos anuncios con «antigripal» en el nombre, todos relevantes. La consulta fuera de la categoría (Q7) mide que la aplicación diga «ningún anuncio es relevante»: Precision@5 vale 0 para todas, pero la respuesta correcta es la vacía. La consulta coloquial (Q8, «nariz tapada») es la difícil: ninguna representación sabe que «nariz tapada» significa descongestionante nasal.
+
+```{r}
+#| label: error-detalle
+#| code-summary: "Un resultado irrelevante en las primeras posiciones, explicado"
+if (!is.null(m)) {
+  irr <- ev[!is.na(ev$id_anuncio) & ev$relevante == 0, ]
+  irr <- irr[order(irr$posicion, irr$estrategia != "hibrida"), ][1, ]
+  if (nrow(irr) == 1 && !is.na(irr$id_anuncio)) {
+    prep <- preparar_consulta(irr$consulta, indice)
+    j <- match(irr$id_anuncio, indice$ids)
+    toks_doc <- tokenizar(corpus$doc_busqueda[match(irr$id_anuncio, corpus$id_anuncio)], "stemming")[[1]]
+    h <- componentes_hibrida(prep, indice)[j, ]
+    tabla(data.frame(
+      Dato = c("Consulta", "Se buscó (tokens)", "Estrategia", "Posición", "Anuncio", "Tokens del anuncio",
+               "Tokens en común", "Coseno n-gramas de caracteres", "BM25 (normalizado)", "Bono marca", "Bono contenido",
+               "Puntaje TF-IDF"),
+      Valor = c(irr$consulta, paste(prep$tokens, collapse = " "), irr$estrategia, irr$posicion,
+                corpus$nombre[match(irr$id_anuncio, corpus$id_anuncio)], paste(toks_doc, collapse = " "),
+                paste(intersect(prep$tokens, toks_doc), collapse = " "), round(h$char, 3), round(h$bm25_norm, 3),
+                h$bonus_marca, h$bonus_contenido, round(puntaje_tfidf(prep$tokens, indice)[j], 3))),
+      "Resultado irrelevante mejor ubicado y los componentes de su puntaje")
+  }
+}
+```
+
+**Por qué quedó primero.** Con BM25, el primer resultado de «acetilcisteina 600 x 10 sobres» es «Solo Online Fluimucil Sob 600 Mg 600» (Farmatodo), un sobre suelto que no es relevante. La consulta normalizada queda `acetilcisteina 600 x10 sobre` y el anuncio `solo online fluimucil sobre 600mg 600 axxa virtual`. Solo comparten dos tokens: `sobre` (IDF 2,15, aparece en muchos anuncios) y `600` (IDF 6,27). El `600` suelto es raro porque la normalización une el número con su unidad: los anuncios relevantes dicen `600mg`, que es otro token, y la consulta no traía «mg». Este anuncio es de los pocos con un `600` sin unidad (el nombre lo repite al final) y además es corto, así que BM25 lo favorece por la normalización de longitud. `acetilcisteina` no aparece porque el anuncio dice Fluimucil, y `x10` tampoco porque es un sobre.
+
+La estrategia híbrida no comete el error (su primer resultado es relevante): los n-gramas de caracteres de «600» también coinciden con «600mg» en los demás anuncios y el bono de contenido (+0,15) premia a las cajas de 10 sobres. Para corregirlo en BM25 y TF-IDF habría que indexar también el número sin unidad de cada token número-unidad (`600mg` además como `600`) y agregar sinónimos de marca a principio activo (Fluimucil = acetilcisteína).
+
+# Pruebas automáticas
+
+`tests/test_texto.R` agrega siete pruebas con `testthat`, todas con textos pequeños de ejemplo (no usan la base):
+
+1. normalización de un texto con HTML, tildes y mayúsculas, sin perder números ni unidades (y conservando «sin» y «para»);
+2. extracción del contenido en paquetes múltiples: «Pack x 3 de 200 g» da 600 g y 3 unidades, «2 unidades de 400 g» da 800 g;
+3. corrección de «loratadna» y no corrección de una marca del gazetteer («gripax») ni de un número («400»);
+4. en un corpus de tres documentos, el que contiene los términos de la consulta queda primero en las tres estrategias;
+5. el emparejamiento rechaza «Shampoo Pantene Restauración x 400 ml» frente a «… 700 ml» y acepta el de 400 ml;
+6. unificación de variantes de una marca con Levenshtein sin unir «Brontol» y «Bronxol»;
+7. el menor precio por unidad se marca sin mezclar unidades.
+
+Las pruebas del Taller 2 siguen en `tests/` (se corrigió `abrir_conexion()` para aceptar el argumento `crear` que ya usaba `helper-cargar.R`). Se corren con `Rscript -e 'testthat::test_dir("tests")'`.
+
+# Consideraciones computacionales
+
+```{r}
+#| label: computacional
+arch <- c(RUTA_BD, RUTA_INDICE, RUTA_RESULTADOS)
+tabla(data.frame(Archivo = arch, `Tamaño (MB)` = round(file.info(arch)$size / 1024^2, 2), check.names = FALSE),
+      "Tamaño de los objetos (ninguno supera 100 MB)")
+tabla(data.frame(Paso = names(res$tiempos), Segundos = unlist(res$tiempos)), "Tiempo de construcción por paso", digits = 2)
+```
+
+- Todas las matrices de texto son dispersas (`dgCMatrix` del paquete Matrix). Solo son densos los centroides de k-means (k × vocabulario) y la matriz documento-documento que se usa para la silueta (`r nrow(corpus)` × `r nrow(corpus)`, menos de 10 MB; para corpus de más de 1.500 documentos `silueta_coseno()` toma una muestra).
+- El vocabulario se limita con los filtros de frecuencia de la sección 5.1; el emparejamiento solo calcula la similitud de los `r num(res$n_pares_misma_marca)` pares de la misma marca (no de los `r num(sum(combn(as.numeric(n_com), 2, prod)))` pares posibles entre comercios), por bloques de 4.000.
+- No se usan API de pago ni servicios externos: todo corre con R, Matrix y stringi.
+- Los objetos se guardan en `.rds` y en tablas SQLite.
+
+# Declaración de uso de inteligencia artificial
+
+Herramientas usadas: Kiro (agente de programación con modelos Claude de Anthropic).
+
+```{r}
+#| label: cierre
+#| include: false
+cerrar_conexion(con)
+```
