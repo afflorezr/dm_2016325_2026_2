@@ -1,0 +1,13 @@
+{
+  "huella": "2af644e81443415f9ec89f3cadbaff326e02a00d718b069b5452d26d8d3b8ff1",
+  "anuncios": 140,
+  "version": "1.1",
+  "umbral": 0.3,
+  "grupos": 8,
+  "minimos": {
+    "palabras": 0.01,
+    "caracteres": 0.21
+  },
+  "segundos": 4.788347759999851,
+  "fecha": "2026-12-17T18:22:01-05:00"
+}

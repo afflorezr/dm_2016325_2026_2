@@ -1,0 +1,23 @@
+grupo_id,tema,comercio,anuncios,precio_medio_cop,sin_precio
+0,Monitores de presión y equipos Omron,Farmaprime,1,183500.0,0
+0,Monitores de presión y equipos Omron,Farmaweb,1,183800.0,0
+0,Monitores de presión y equipos Omron,Habib,11,255009.0909090909,0
+1,Tiras y paquetes de glucometría,Farmaprime,11,88018.18181818182,0
+1,Tiras y paquetes de glucometría,Farmaweb,5,109180.0,0
+1,Tiras y paquetes de glucometría,Habib,15,99620.0,0
+2,Termómetros digitales,Farmaprime,14,12300.0,0
+2,Termómetros digitales,Farmaweb,5,28080.0,0
+2,Termómetros digitales,Habib,8,66137.5,0
+3,Equipos infantiles y productos Icom,Farmaprime,9,47088.88888888889,0
+3,Equipos infantiles y productos Icom,Farmaweb,1,15900.0,0
+3,Equipos infantiles y productos Icom,Habib,3,14900.0,0
+4,Oxímetros de dedo y equipos pediátricos,Habib,7,96200.0,0
+5,Oxímetros de pulso,Farmaprime,4,79375.0,0
+5,Oxímetros de pulso,Farmaweb,1,86700.0,0
+5,Oxímetros de pulso,Habib,3,94066.66666666667,0
+6,Tensiómetros digitales de brazo y muñeca,Farmaprime,8,148025.0,0
+6,Tensiómetros digitales de brazo y muñeca,Farmaweb,7,156966.66666666666,1
+6,Tensiómetros digitales de brazo y muñeca,Habib,11,200945.45454545456,0
+7,Glucómetros e insumos Mediclas,Farmaprime,4,71350.0,0
+7,Glucómetros e insumos Mediclas,Farmaweb,5,70260.0,0
+7,Glucómetros e insumos Mediclas,Habib,6,62366.666666666664,0
