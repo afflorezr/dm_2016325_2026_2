@@ -3,7 +3,7 @@
 **Asignatura:** Minería de Datos (Código: 2016325) — Semestre 2026-2  
 **Institución:** Universidad Nacional de Colombia — Sede Bogotá  
 **Estudiante:** Sebastián Sepúlveda Valenzuela  
-**Enlace a la Aplicación Publicada:** `<<PENDIENTE URL STREAMLIT COMMUNITY CLOUD>>`  
+**Enlace a la Aplicación Publicada:** [https://comparador-taller4-sebastian.streamlit.app/](https://comparador-taller4-sebastian.streamlit.app/)  
 
 ---
 
@@ -157,7 +157,7 @@ sebastian_sepulveda_valenzuela/
    - **Branch:** `taller4`
    - **Main file path:** `sebastian_sepulveda_valenzuela/taller_4/app.py`
    - **Python version (Advanced settings):** `3.11`
-4. Desplegar y actualizar el enlace en la cabecera de este `README.md`.
+4. Aplicación desplegada y verificada en [https://comparador-taller4-sebastian.streamlit.app/](https://comparador-taller4-sebastian.streamlit.app/).
 
 ---
 
