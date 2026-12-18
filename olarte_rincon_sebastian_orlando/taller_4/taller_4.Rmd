@@ -1,0 +1,159 @@
+---
+title: "Búsqueda y comparación de medicamentos dermatológicos"
+subtitle: "Minería de Datos · 2016325 · Taller 4"
+author: "Sebastián Orlando Olarte Rincón · Universidad Nacional de Colombia"
+date: "17 de diciembre de 2026"
+lang: es
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
+    theme: readable
+    mathjax: null
+    self_contained: true
+---
+
+<style>body{font-size:16px;line-height:1.55} h1,h2{color:#10545a} table{font-size:14px} td{overflow-wrap:anywhere} .main-container{max-width:1300px!important} h2{margin-top:2em}</style>
+
+```{r setup,include=FALSE}
+knitr::opts_chunk$set(message=FALSE,warning=FALSE,fig.width=9,fig.height=4,dpi=120)
+source("texto.R",encoding="UTF-8")
+source("modelo.R",encoding="UTF-8")
+con <- DBI::dbConnect(RSQLite::SQLite(),"comparador_precios.sqlite",flags=RSQLite::SQLITE_RO)
+o <- readRDS("indice.rds"); d <- o$d; m <- o$m
+stopifnot(identical(corpus(con)$id,d$id))
+tab <- function(x) knitr::kable(x,digits=4,row.names=FALSE)
+leer <- function(f) read.csv(f,fileEncoding="UTF-8",stringsAsFactors=FALSE)
+a <- leer("evaluacion_consultas.csv")
+r <- leer("pares_revisados.csv")
+ref <- leer("referencia_atributos.csv")
+```
+
+## Resultados principales
+
+El comparador ordena 464 anuncios. BM25 ubica las tres ofertas correctas de Virex de 15 g entre los primeros cinco resultados. TF-IDF encuentra dos. La diferencia importa cuando se quiere comparar el mismo envase en las tres droguerías. Un resultado parecido todavía puede tener otra cantidad. Por ello la aplicación separa el ranking de las equivalencias.
+
+Las etiquetas de relevancia, la referencia de atributos y los juicios de pares se prepararon con asistencia de IA mediante inspección de los textos. **`r if(all(vapply(list(a,r,ref),function(x) "origen" %in% names(x) && all(x$origen=="Revisión humana"),TRUE))) "Las tres tablas registran 150 confirmaciones humanas. Tras la auditoría se corrigieron cuatro etiquetas de relevancia con autorización del estudiante, conservando los criterios definidos antes del ranking." else "Falta completar la validación humana. Las métricas que dependen de esos juicios son provisionales."`** La referencia histórica de comparables y los EAN se analizan por separado.
+
+## Relación con las clases 22 y 23
+
+La clase 22 orienta la normalización, las expresiones regulares, el diccionario de laboratorios y la corrección por distancia de edición. La clase 23 aporta la matriz documento-término dispersa, TF-IDF, coseno y BM25. Se comparan los dos rankings con las mismas consultas y juicios. La clasificación de las droguerías se reserva para interpretar los grupos.
+
+## Corpus y cobertura
+
+Se mantuvo la inclusión de la base del Taller 2. La clave combina droguería y anuncio. La vista del último precio aporta la fecha real de cada oferta. Se conserva la última observación aunque el anuncio falte en otra ejecución. La fecha puede variar entre filas. Los precios faltantes por unidad quedan vacíos.
+
+```{r corpus}
+ex <- DBI::dbGetQuery(con,"SELECT comercio_id,count(*) excluidos FROM (SELECT comercio_id,producto_comercio_id FROM anuncios GROUP BY 1,2 HAVING MAX(incluido_categoria)=0) GROUP BY 1")
+DBI::dbDisconnect(con)
+tab(merge(ex,aggregate(cbind(anuncios=rep(1,nrow(d)),sin_descripcion=!nzchar(descripcion_original),con_ficha=nzchar(ficha_tecnica_original),cortos=lengths(tokens(normalizar(producto_original)))<4,sin_pum=is.na(pum))~comercio_id+comercio,d,sum)))
+tab(data.frame(html=sum(grepl("<[^>]+>",d$bruto)),json=sum(grepl("^\\s*[\\[{]",d$ficha_tecnica_original)),emojis=sum(stringi::stri_detect_regex(d$bruto,"\\p{Extended_Pictographic}")),nombres_repetidos=sum(duplicated(d$producto_original)),indicios_ingles=sum(grepl("\\b(cream|ointment|skin|lotion|with|for)\\b",tolower(d$bruto)))))
+long <- t(sapply(split(nchar(d$bruto),d$comercio),quantile))
+tab(data.frame(comercio=rownames(long),long,check.names=FALSE))
+boxplot(nchar(bruto)~comercio,d,col="#8ecfc2",ylab="Caracteres por documento",xlab="")
+```
+
+La Rebaja carece de descripción en sus 292 anuncios. En ese comercio una ficha como la de Virex permite distinguir 15 y 30 g aun cuando el título omite el contenido. Se conserva cada nombre repetido si cambia la clave. Un título de menos de cuatro tokens permanece en el índice y se apoya en los campos disponibles. La detección de inglés es exploratoria y no permite asignar idioma a nombres comerciales. Los textos originales permanecen en SQLite.
+
+## Del texto a los atributos
+
+Se convierte HTML y JSON a texto plano y se retiran códigos. Para buscar se combinan título, presentación, descripción, principio activo, laboratorio y cantidad recuperada de la ficha o el anuncio. La ficha completa puede repetir instrucciones y registros sanitarios, por lo que solo se toma de ella la expresión de contenido. Para emparejar se usan título y atributos derivados. Las tablas históricas quedan intactas.
+
+```{r vocabulario}
+vocab <- function(t) length(setdiff(unique(unlist(t)),""))
+etapas <- list(original=d$bruto,plano=plano(d$bruto),unicode_y_minusculas=limpio(d$bruto),unidades_y_puntuacion=normalizar(d$bruto))
+v <- c(sapply(etapas,function(x)vocab(strsplit(x,"[[:space:]]+"))),sin_particulas=vocab(tokens(normalizar(d$bruto))),indice=length(m$v))
+tab(data.frame(etapa=names(v),vocabulario=v,cambio=c(NA,diff(v))))
+```
+
+Se separan números y unidades, se unifican gr y gramos, se preservan decimales y se convierten litros y kilogramos a mL y g. Tres frascos de 100 mL representan 300 mL. Una dosis en mg no determina el peso del envase. La expresión regular busca primero cantidad y unidad, y recupera el multiplicador de paquetes. Si no se identifica una medida válida, no se calcula el precio unitario. Se mantienen «sin», «con» y «para». Se usan unigramas porque son frecuentes las inversiones de orden. Se evita reducir a raíces nombres comerciales cortos y concentraciones.
+
+El diccionario se forma con los laboratorios observados, eliminando sufijos societarios. Las formas con frecuencia mínima dos sirven de referencia para variantes raras de siete o más caracteres. Se acepta distancia de Levenshtein dividida por longitud máxima de hasta 0,12 para limitar fusiones. Esta regla es conservadora y no demuestra identidad comercial. Se reconocen concentración y forma como componentes de variante.
+
+```{r atributos}
+set.seed(20261217)
+ix <- c(which(d$comparable==1),sample(which(d$comparable==0),30))
+stopifnot(setequal(ref$id,d$id[ix]))
+pred <- d[match(ref$id,d$id),]
+campos <- c("lab","total","unidad","paquete","conc","forma")
+tab(do.call(rbind,lapply(campos,function(k){
+ u <- as.character(ref[[k]]); v <- as.character(pred[[k]])
+ ok <- !is.na(u)&nzchar(u)
+ data.frame(atributo=k,evaluables=sum(ok),aciertos=sum(u[ok]==v[ok],na.rm=TRUE),exactitud=sum(u[ok]==v[ok],na.rm=TRUE)/sum(ok),cobertura_corpus=mean(!is.na(d[[k]])))
+})))
+```
+
+Se excluyen del denominador las referencias desconocidas. Una predicción ausente cuenta como fallo si el atributo es verificable. La expresión «1 GR» de Valaciclovir describe la dosis y la caja tiene 21 tabletas. Se recupera la cantidad, pero el extractor pierde esa concentración. En Simpiox reduce 6 mg/mL a 6 mg, y el error ortográfico «Ungüuento» de Nixoderm dificulta extraer la forma. La referencia procede de 24 anuncios homologados y 30 adicionales seleccionados sin reemplazo.
+
+## Recuperación de información
+
+La corrección compara con el vocabulario mediante distancia de edición. Ante empates conserva la palabra. Se protegen marcas, números, términos conocidos y tokens cortos. Se permiten uno o dos cambios desde cinco u ocho caracteres, respectivamente. La interfaz permite desactivar la corrección. La abreviatura crm se normaliza a crema y se expande la consulta general a cinco términos definidos en el protocolo.
+
+```{r representacion}
+tab(data.frame(documentos=nrow(m$tf),terminos=ncol(m$tf),densidad=Matrix::nnzero(m$tf)/prod(dim(m$tf)),unicos=sum(m$df==1),correccion=corregir("acicloivr",m$v,o$protegidas)))
+tab(data.frame(motor=c("TF-IDF","BM25"),ms=sapply(c("TF-IDF","BM25"),function(z)1000*system.time(for(i in 1:100) orden(buscar(o,"aciclovir genfar 15 g",z)))[["elapsed"]]/100)))
+```
+
+Las matrices dispersas conservan términos desde un documento para no perder marcas raras. TF-IDF usa frecuencia natural e IDF suavizado log((N+1)/(df+1))+1 y normaliza documentos y consulta con norma euclidiana. BM25 usa k1 de 1,5 y b de 0,75. La saturación reduce el beneficio de repetir una palabra en varias columnas. El tiempo corresponde al ranking local con índice cargado, sin red ni renderizado. Al finalizar una captura en línea se reconstruyen los objetos y se invalida la caché. El script de reconstrucción permite repetirlo desde SQLite.
+
+### Protocolo y resultados por consulta
+
+Las ocho consultas y los criterios se fijaron en consultas.csv antes de examinar el ranking. Un acierto requiere todos los detalles indicados. El corte de evaluación conserva cinco posiciones incluso con puntaje cero para documentar la ausencia de coincidencias. La interfaz oculta los puntajes cero. Los empates se resuelven por el orden estable del corpus.
+
+```{r consultas}
+tab(leer("consultas.csv"))
+b <- ranking_eval(o)
+stopifnot(all(b$id_anuncio==a$id_anuncio),all(b$consulta==a$consulta),all(b$estrategia==a$estrategia),all(a$posicion==b$posicion),all(a$relevante %in% 0:1))
+res <- do.call(rbind,lapply(split(a,list(a$consulta,a$estrategia)),function(z){
+ h <- z$posicion[z$relevante==1]
+ data.frame(consulta=z$consulta[1],motor=z$estrategia[1],P5=sum(z$relevante)/5,RR5=if(length(h))1/min(h) else 0)
+}))
+tab(reshape(res,idvar="consulta",timevar="motor",direction="wide"))
+tab(aggregate(cbind(P5,RR5)~motor,res,mean))
+```
+
+Los dos motores recuperan cinco aciertos en la consulta literal, la abreviada, el error tipográfico y la general. La normalización común explica el empate en la abreviatura y en el error. En Virex, TF-IDF sitúa el ungüento de 30 g en tercer lugar porque comparte la marca y la unidad. BM25 coloca allí el de 15 g de Cafam. En la consulta específica, TF-IDF devuelve Cicloferin en la tercera posición aunque el laboratorio solicitado es Genfar. BM25 recupera la tercera presentación correcta. Ambos fallan en Caladryl de 250 mL porque los anuncios recuperados comparten el nombre pero tienen otro volumen. La consulta de aceite no tiene coincidencias. Por definición aporta cero a ambas métricas incluso si la aplicación se abstiene correctamente. El MRR promedia el inverso de la primera posición relevante, de modo que no refleja diferencias posteriores. Se deja BM25 como opción inicial. Ocho consultas permiten comparar casos concretos y no estiman el comportamiento de todos los compradores.
+
+## Emparejamiento
+
+El bloqueo exige comercios diferentes, raíz inicial del nombre, marca o laboratorio compatible, cantidad, unidad, multiplicador y modificadores como NF, Max y labial. Se emplean marcas explícitas como Virex y Caladryl cuando el laboratorio varía. Una contradicción observada en forma o concentración descarta el par. Un dato desconocido permite una propuesta pendiente de verificación. El coseno usa los títulos depurados y atributos repetidos para dar peso a la presentación. La decisión se registra en emparejamientos_auto. El EAN, la homologación, el registro INVIMA y el SKU no alimentan el puntaje.
+
+```{r pares}
+tab(evaluar(o))
+tab(data.frame(pares_adicionales=nrow(r),aceptados=sum(r$estado=="validada"),precision_revision=mean(r$estado=="validada"),minimo=min(r$puntaje),maximo=max(r$puntaje)))
+p <- o$p
+nuevos <- subset(p,score>=umbral & !d$comparable[i] & !d$comparable[j])
+stopifnot(!anyDuplicated(c(nuevos$i,nuevos$j)))
+tab(data.frame(propuestos_en_dos=nrow(nuevos),confirmados_por_persona=sum(nuevos$estado=="validada"),nuevos_en_tres=nrow(triadas(d,p[p$score>=umbral,]))/3))
+```
+
+La referencia combina 24 pares positivos de ocho productos y nueve coincidencias de EAN entre Cafam y La Rebaja, cinco de ellas ya homologadas. El universo evaluable se restringe a pares entre comparables o con EAN disponible en ambos anuncios. Las diferencias de código son negativos provisionales. Los pares sin etiqueta no se cuentan como falsos positivos. El par omitido es Caladerm de 120 mL, descrito como loción y suspensión. Se conserva la discrepancia en lugar de forzar una unión. El umbral 0,65 está en la meseta de F1 y conserva el par de Acid Mantle de 60 g con similitud 0,736. Con 0,95 se pierden variantes legítimas de escritura. Es una evaluación de desarrollo sobre la misma referencia usada para elegir el corte.
+
+Se examinaron las 16 propuestas adicionales, incluidas las cercanas al corte y las de similitud alta. El estudiante confirmó el emparejamiento del acetato de aluminio de 120 mL. La ficha de Cafam no confirma la variante Winthrop ni el pH 4,5, de modo que la decisión conserva incertidumbre documental. La coincidencia de volumen no resuelve esa ambigüedad. Si se aplica una regla estricta y se rechaza ese único par, la proporción de aciertos sería 15/16 (93,75 %). Al ser pares disjuntos representan 16 candidatos distintos. Ninguno amplía todavía las ocho presentaciones disponibles en los tres comercios. Para agregar una nueva se exigen los tres enlaces validados.
+
+## Estructura temática
+
+Se retiraron medidas, envases y términos de una sola letra y se conservaron tokens de al menos tres documentos. Se proyecta TF-IDF mediante una matriz gaussiana de 32 columnas con semilla 432. El resultado reducido se normaliza y se aplica K-means con 20 arranques. La silueta se calcula sobre las coordenadas reducidas. Las categorías comerciales intervienen únicamente después del ajuste.
+
+```{r grupos}
+tab(o$g$sil)
+plot(o$g$sil,type="b",pch=19,col="#12645f",xlab="Número de grupos",ylab="Silueta media")
+tab(o$g$info)
+subcat <- ifelse(d$comercio_id==3,ifelse(grepl("ANTIPRURIGINOSO",d$subcategoria_estandar),"Antipruriginoso",ifelse(grepl("QUERATOLITICO",d$subcategoria_estandar),"Queratolítico","Fórmula médica")),d$comercio)
+cr <- table(d$tema,subcat)
+tab(data.frame(tema=rownames(cr),as.data.frame.matrix(cr),check.names=FALSE))
+tab(d[d$producto_comun_id=="P07",c("comercio","producto_original","subcategoria_estandar","tema")])
+```
+
+La mayor silueta se alcanza en el extremo de la cuadrícula, con 20 grupos y 0,258. Es una separación modesta. Los nombres proceden de los dos términos de mayor peso medio y expresan asociaciones léxicas. Grupos mixtos como ivermectina y Virex muestran el límite de la proyección y de los textos breves. No representan equivalencia terapéutica.
+
+Cafam y Cruz Verde registran una única subcategoría estandarizada, Dermatológicos, aunque se distinguen 14 y 8 anuncios de acetato de aluminio respectivamente. La Rebaja concentra 287 de 292 anuncios en fórmula médica. El clotrimazol de La Santé aparece con esa ruta frente a Dermatológicos en los otros dos sitios. El tema clotrimazol y crema atraviesa los tres comercios, con 7, 13 y 12 anuncios. La clasificación comercial no separa ese conjunto. La interfaz permite filtrar por grupo y consultar mediana y tamaño por comercio.
+
+## Reproducción
+
+Ejecutar reconstruir.R antes de renderizar este archivo. El informe comprueba la correspondencia de las etiquetas con el ranking del corte entregado. Si cambia el catálogo deben revisarse los juicios afectados antes de publicar nuevas métricas.
+
+```{r sesion}
+sessionInfo()
+```
