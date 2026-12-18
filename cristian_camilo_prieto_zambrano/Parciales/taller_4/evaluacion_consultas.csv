@@ -1,0 +1,73 @@
+tipo,consulta,consulta_corregida,estrategia,posicion,id_anuncio,comercio,nombre,puntaje,relevante
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,A,1,415,cruzverde,Glucerna Vainilla Liquido 220 Ml Caja Por 6 Unidades,7.164,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,A,2,786,farmatodo,Oferta Glucerna Vainilla Liquido Abbott Paca x 8 Botellas,7.13,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,A,3,318,locatel,Glucerna Liquido Vainilla X 237Ml,7.087,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,A,4,89,locatel,Glucerna Liquido Vainilla 237Ml X 6Und,7.041,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,A,5,648,farmatodo,Fórmula para Diabetes Glucerna Sabor Vainilla Liquido Caja x 6 Botellas de 237ml c/u,6.815,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,B,1,318,locatel,Glucerna Liquido Vainilla X 237Ml,1.068,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,B,2,89,locatel,Glucerna Liquido Vainilla 237Ml X 6Und,0.986,1
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,B,3,149,locatel,Glucerna Liquido Fresa X 237Ml,0.954,0
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,B,4,35,locatel,Glucerna Sabor Vainilla X 850g,0.892,0
+1 literal,glucerna liquido vainilla,glucerna liquido vainilla,B,5,696,farmatodo,Glucerna Vainilla Polvo x 400 gr,0.884,0
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,A,1,408,cruzverde,Nutren Senior Vainilla Tarro X 370Gr,7.79,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,A,2,227,locatel,Complemento Alimenticio Nutren Senior 740g X2,7.734,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,A,3,137,locatel,Nutren Senior Vainilla Lata X 370G,7.107,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,A,4,288,locatel,Oferta Nutren Senior Mix Frutas 200ml Pague 4 Lleve 6,6.774,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,A,5,114,locatel,Nutren Senior Sabor Vainilla X 740G,4.851,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,B,1,227,locatel,Complemento Alimenticio Nutren Senior 740g X2,0.628,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,B,2,702,farmatodo,Complemento Nutricional Klim Nutriadvance Lata x 800 gr,0.512,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,B,3,723,farmatodo,Complemento Nutricional Argiment Sabor Naranja Sobre x 42.7 gr,0.478,0
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,B,4,711,farmatodo,Complemento Nutricional Renament Frambuesa Sobre x 46 gr,0.408,1
+2 sinonimo/abreviatura,suplemento para adulto mayor,complemento para senior,B,5,654,farmatodo,Complemento Nutricional Pediasure 10+ Sabor Vainilla Lata x 850 gr,0.407,0
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,A,1,731,farmatodo,Ensure Advance 400 gr + Ensure Advance Líquido sabor Vainilla Oferta x 2 und,7.213,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,A,2,407,cruzverde,Ensure Advance Vainilla Con Proteina + Hmb Polvo 400G,7.029,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,A,3,409,cruzverde,Ensure Advance Vainilla Con Proteina Liquido 220 Ml Caja Por 6 Unidades,7.002,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,A,4,404,cruzverde,Ensure Advance Vainilla Con Proteina + Hmb Polvo 850G,6.947,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,A,5,639,farmatodo,Ensure Advance Vainilla Con Proteina + HMB Liquido Botella x 220 ml,6.865,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,B,1,390,locatel,Ensure Advance Vainilla X 220ml,1.061,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,B,2,191,locatel,Ensure Advance Vainilla Tarro X 400Gr,0.976,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,B,3,21,locatel,Ensure Advance Vainilla Tarro X 850Gr,0.957,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,B,4,731,farmatodo,Ensure Advance 400 gr + Ensure Advance Líquido sabor Vainilla Oferta x 2 und,0.925,1
+3 errores de digitacion,ensur advanse vainila,ensure advance vainilla,B,5,17,locatel,Oferta Ensure Advance Vainilla X 850G + 400G,0.903,1
+4 con presentacion,ensure 850 g,ensure 850 g,A,1,400,cruzverde,Promo Ensure Advance Lata X 850G + Lata X 400G,8.008,1
+4 con presentacion,ensure 850 g,ensure 850 g,A,2,404,cruzverde,Ensure Advance Vainilla Con Proteina + Hmb Polvo 850G,7.997,1
+4 con presentacion,ensure 850 g,ensure 850 g,A,3,401,cruzverde,Ensure Advance Fresa Con Proteina + Hmb Polvo 850G,7.967,1
+4 con presentacion,ensure 850 g,ensure 850 g,A,4,17,locatel,Oferta Ensure Advance Vainilla X 850G + 400G,7.79,1
+4 con presentacion,ensure 850 g,ensure 850 g,A,5,644,farmatodo,Ensure Advance Vainilla Con Proteína + HMB Polvo x 850 gr,7.282,1
+4 con presentacion,ensure 850 g,ensure 850 g,B,1,93,locatel,Ensure Advance Fresa X 850g,1.025,1
+4 con presentacion,ensure 850 g,ensure 850 g,B,2,21,locatel,Ensure Advance Vainilla Tarro X 850Gr,0.998,1
+4 con presentacion,ensure 850 g,ensure 850 g,B,3,404,cruzverde,Ensure Advance Vainilla Con Proteina + Hmb Polvo 850G,0.881,1
+4 con presentacion,ensure 850 g,ensure 850 g,B,4,644,farmatodo,Ensure Advance Vainilla Con Proteína + HMB Polvo x 850 gr,0.88,1
+4 con presentacion,ensure 850 g,ensure 850 g,B,5,401,cruzverde,Ensure Advance Fresa Con Proteina + Hmb Polvo 850G,0.859,1
+5 general (subcategoria),formula pediatrica,formula ninos,A,1,675,farmatodo,Fórmula Nutricional Pediasure Fresa Niños 2-10 años Tarro x 400 gr,5.257,1
+5 general (subcategoria),formula pediatrica,formula ninos,A,2,652,farmatodo,Fórmula Nutricional Pediasure Vainilla Niños 2-10 años Tarro x 850 gr,5.1,1
+5 general (subcategoria),formula pediatrica,formula ninos,A,3,657,farmatodo,Fórmula Nutricional Pediasure Sabor Vainilla Niños 2-10 años Lata x 400 gr,5.055,1
+5 general (subcategoria),formula pediatrica,formula ninos,A,4,661,farmatodo,Fórmula Nutricional Pediasure Sabor Vainilla Niños 2-10 años Líquido Lata x 1600 gr,5.055,1
+5 general (subcategoria),formula pediatrica,formula ninos,A,5,665,farmatodo,Fórmula Nutricional Pediasure Sabor Fresa Niños 2-10 años Lata x 850 gr,5.055,1
+5 general (subcategoria),formula pediatrica,formula ninos,B,1,657,farmatodo,Fórmula Nutricional Pediasure Sabor Vainilla Niños 2-10 años Lata x 400 gr,0.521,1
+5 general (subcategoria),formula pediatrica,formula ninos,B,2,652,farmatodo,Fórmula Nutricional Pediasure Vainilla Niños 2-10 años Tarro x 850 gr,0.517,1
+5 general (subcategoria),formula pediatrica,formula ninos,B,3,675,farmatodo,Fórmula Nutricional Pediasure Fresa Niños 2-10 años Tarro x 400 gr,0.509,1
+5 general (subcategoria),formula pediatrica,formula ninos,B,4,661,farmatodo,Fórmula Nutricional Pediasure Sabor Vainilla Niños 2-10 años Líquido Lata x 1600 gr,0.508,1
+5 general (subcategoria),formula pediatrica,formula ninos,B,5,665,farmatodo,Fórmula Nutricional Pediasure Sabor Fresa Niños 2-10 años Lata x 850 gr,0.505,1
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,A,1,396,cruzverde,Prowhey Dm Polvo Suspensión Oral Tarro X 400Gr Vainilla,12.762,1
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,A,2,715,farmatodo,Prowhey DM Vainilla x 400 gramos Boydorr,12.26,1
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,A,3,424,cruzverde,Prowhey Dm Vainilla Tarro X 850G,10.113,0
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,A,4,46,locatel,Prowhey Dm Sabor Vainilla x 400G,9.586,1
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,A,5,430,cruzverde,Prowhey Dm Tetrapack Por 200Ml Vainilla,9.473,0
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,B,1,46,locatel,Prowhey Dm Sabor Vainilla x 400G,1.215,1
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,B,2,715,farmatodo,Prowhey DM Vainilla x 400 gramos Boydorr,1.049,1
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,B,3,115,locatel,Prowhey Dm Sabor Vainilla X 200ml,0.953,0
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,B,4,188,locatel,Prowhey Kalori Sabor Vainilla X 400G,0.937,0
+6 especifica marca+variante+presentacion,prowhey dm vainilla 400 g,prowhey dm vainilla 400 g,B,5,43,locatel,Prowhey Dm Sabor Vainilla X 850G,0.934,0
+7 fuera de la categoria,champu anticaspa 400,champu anticaspa 400,A,,,,(sin resultados relevantes),,
+7 fuera de la categoria,champu anticaspa 400,champu anticaspa 400,B,,,,(sin resultados relevantes),,
+8 una estrategia falla,nutricion renal,nutricion renal,A,1,704,farmatodo,Prowhey Renal Crónico Sabor Vainilla Caramelo x 900 gr Boydorr,6.498,1
+8 una estrategia falla,nutricion renal,nutricion renal,A,2,142,locatel,Prowhey Renal Crónico Sabor Vainilla X 900G,5.69,1
+8 una estrategia falla,nutricion renal,nutricion renal,A,3,334,locatel,Nepro Liquido Renal Bajo En Proteina Bp X 237Ml,5.106,1
+8 una estrategia falla,nutricion renal,nutricion renal,A,4,420,cruzverde,Prowhey Renal Cronico Polvo Suspensión Oral Tarro X 378Gr Vainilla Caramelo,5.034,1
+8 una estrategia falla,nutricion renal,nutricion renal,A,5,435,cruzverde,Prowhey Renal Crónico Polvo Oral Lata Sabor Vainilla-Caramelo X 900Gr,4.92,1
+8 una estrategia falla,nutricion renal,nutricion renal,B,1,729,farmatodo,Alimento Nutricional Monogen Nutricia Lata x 400 gr,0.452,0
+8 una estrategia falla,nutricion renal,nutricion renal,B,2,711,farmatodo,Complemento Nutricional Renament Frambuesa Sobre x 46 gr,0.408,1
+8 una estrategia falla,nutricion renal,nutricion renal,B,3,702,farmatodo,Complemento Nutricional Klim Nutriadvance Lata x 800 gr,0.372,0
+8 una estrategia falla,nutricion renal,nutricion renal,B,4,788,farmatodo,Nepro Ap Nuitrición Renal Alto En Proteina Liquido Vainilla Abbott Tarro x 237 Ml,0.351,1
+8 una estrategia falla,nutricion renal,nutricion renal,B,5,142,locatel,Prowhey Renal Crónico Sabor Vainilla X 900G,0.273,1
