@@ -116,4 +116,4 @@ Cada conclusión se puede comprobar en la aplicación publicada.
 
 ## Declaración de uso de inteligencia artificial
 
-Herramientas usadas: Kiro (agente de programación con modelos Claude de Anthropic). El detalle del uso se envió por correo al profesor.
+Herramientas usadas: Kiro (agente de programación con modelos Claude de Anthropic).
