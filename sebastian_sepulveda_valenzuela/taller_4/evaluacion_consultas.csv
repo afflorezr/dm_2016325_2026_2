@@ -1,136 +1,136 @@
 consulta,estrategia,posicion,anuncio_id,relevante
-lavaplatos axion limon,tfidf,1,10609,
-lavaplatos axion limon,tfidf,2,2,
-lavaplatos axion limon,tfidf,3,2254,
-lavaplatos axion limon,tfidf,4,2200,
-lavaplatos axion limon,tfidf,5,10467,
-lavaplatos axion limon,bm25,1,2254,
-lavaplatos axion limon,bm25,2,10609,
-lavaplatos axion limon,bm25,3,438,
-lavaplatos axion limon,bm25,4,212,
-lavaplatos axion limon,bm25,5,2469,
-lavaplatos axion limon,hibrida,1,2254,
-lavaplatos axion limon,hibrida,2,2163,
-lavaplatos axion limon,hibrida,3,10631,
-lavaplatos axion limon,hibrida,4,10609,
-lavaplatos axion limon,hibrida,5,2483,
-jabon en polvo,tfidf,1,209,
-jabon en polvo,tfidf,2,43,
-jabon en polvo,tfidf,3,9572,
-jabon en polvo,tfidf,4,11,
-jabon en polvo,tfidf,5,9035,
-jabon en polvo,bm25,1,209,
-jabon en polvo,bm25,2,43,
-jabon en polvo,bm25,3,11,
-jabon en polvo,bm25,4,2162,
-jabon en polvo,bm25,5,1348,
-jabon en polvo,hibrida,1,43,
-jabon en polvo,hibrida,2,209,
-jabon en polvo,hibrida,3,11,
-jabon en polvo,hibrida,4,1348,
-jabon en polvo,hibrida,5,2162,
-detrgente liquido arial,tfidf,1,9979,
-detrgente liquido arial,tfidf,2,9816,
-detrgente liquido arial,tfidf,3,2519,
-detrgente liquido arial,tfidf,4,10115,
-detrgente liquido arial,tfidf,5,1218,
-detrgente liquido arial,bm25,1,9348,
-detrgente liquido arial,bm25,2,9320,
-detrgente liquido arial,bm25,3,2243,
-detrgente liquido arial,bm25,4,2387,
-detrgente liquido arial,bm25,5,9816,
-detrgente liquido arial,hibrida,1,9348,
-detrgente liquido arial,hibrida,2,9320,
-detrgente liquido arial,hibrida,3,10083,
-detrgente liquido arial,hibrida,4,9979,
-detrgente liquido arial,hibrida,5,9242,
-limpiapisos 2 litros,tfidf,1,7116,
-limpiapisos 2 litros,tfidf,2,3813,
-limpiapisos 2 litros,tfidf,3,4662,
-limpiapisos 2 litros,tfidf,4,2600,
-limpiapisos 2 litros,tfidf,5,2427,
-limpiapisos 2 litros,bm25,1,10329,
-limpiapisos 2 litros,bm25,2,3813,
-limpiapisos 2 litros,bm25,3,7116,
-limpiapisos 2 litros,bm25,4,6922,
-limpiapisos 2 litros,bm25,5,10309,
-limpiapisos 2 litros,hibrida,1,7220,
-limpiapisos 2 litros,hibrida,2,9207,
-limpiapisos 2 litros,hibrida,3,1305,
-limpiapisos 2 litros,hibrida,4,3813,
-limpiapisos 2 litros,hibrida,5,6922,
-ambientadores,tfidf,1,124,
-ambientadores,tfidf,2,357,
-ambientadores,tfidf,3,374,
-ambientadores,tfidf,4,377,
-ambientadores,tfidf,5,386,
-ambientadores,bm25,1,1603,
-ambientadores,bm25,2,1498,
-ambientadores,bm25,3,124,
-ambientadores,bm25,4,386,
-ambientadores,bm25,5,377,
-ambientadores,hibrida,1,1603,
-ambientadores,hibrida,2,1498,
-ambientadores,hibrida,3,1682,
-ambientadores,hibrida,4,1591,
-ambientadores,hibrida,5,1838,
-fabuloso lavanda 1000 ml,tfidf,1,2266,
-fabuloso lavanda 1000 ml,tfidf,2,8970,
-fabuloso lavanda 1000 ml,tfidf,3,9094,
-fabuloso lavanda 1000 ml,tfidf,4,9287,
-fabuloso lavanda 1000 ml,tfidf,5,8878,
-fabuloso lavanda 1000 ml,bm25,1,2266,
-fabuloso lavanda 1000 ml,bm25,2,9287,
-fabuloso lavanda 1000 ml,bm25,3,9094,
-fabuloso lavanda 1000 ml,bm25,4,8970,
-fabuloso lavanda 1000 ml,bm25,5,2382,
-fabuloso lavanda 1000 ml,hibrida,1,2266,
-fabuloso lavanda 1000 ml,hibrida,2,9287,
-fabuloso lavanda 1000 ml,hibrida,3,2382,
-fabuloso lavanda 1000 ml,hibrida,4,9407,
-fabuloso lavanda 1000 ml,hibrida,5,58,
-arroz diana 500 g,tfidf,1,895,
-arroz diana 500 g,tfidf,2,1308,
-arroz diana 500 g,tfidf,3,256,
-arroz diana 500 g,tfidf,4,1777,
-arroz diana 500 g,tfidf,5,14,
-arroz diana 500 g,bm25,1,895,
-arroz diana 500 g,bm25,2,14,
-arroz diana 500 g,bm25,3,256,
-arroz diana 500 g,bm25,4,83,
-arroz diana 500 g,bm25,5,1308,
-arroz diana 500 g,hibrida,1,895,
-arroz diana 500 g,hibrida,2,256,
-arroz diana 500 g,hibrida,3,9393,
-arroz diana 500 g,hibrida,4,14,
-arroz diana 500 g,hibrida,5,1308,
-limpiador de pisos sin cloro,tfidf,1,7572,
-limpiador de pisos sin cloro,tfidf,2,8830,
-limpiador de pisos sin cloro,tfidf,3,8831,
-limpiador de pisos sin cloro,tfidf,4,3831,
-limpiador de pisos sin cloro,tfidf,5,1978,
-limpiador de pisos sin cloro,bm25,1,8831,
-limpiador de pisos sin cloro,bm25,2,8830,
-limpiador de pisos sin cloro,bm25,3,2572,
-limpiador de pisos sin cloro,bm25,4,9425,
-limpiador de pisos sin cloro,bm25,5,9193,
-limpiador de pisos sin cloro,hibrida,1,8831,
-limpiador de pisos sin cloro,hibrida,2,8830,
-limpiador de pisos sin cloro,hibrida,3,2572,
-limpiador de pisos sin cloro,hibrida,4,9425,
-limpiador de pisos sin cloro,hibrida,5,9706,
-suavizante 1 litro,tfidf,1,9227,
-suavizante 1 litro,tfidf,2,9252,
-suavizante 1 litro,tfidf,3,9253,
-suavizante 1 litro,tfidf,4,1054,
-suavizante 1 litro,tfidf,5,7685,
-suavizante 1 litro,bm25,1,9253,
-suavizante 1 litro,bm25,2,9227,
-suavizante 1 litro,bm25,3,9252,
-suavizante 1 litro,bm25,4,1054,
-suavizante 1 litro,bm25,5,7685,
-suavizante 1 litro,hibrida,1,7221,
-suavizante 1 litro,hibrida,2,7222,
-suavizante 1 litro,hibrida,3,1054,
-suavizante 1 litro,hibrida,4,7219,
-suavizante 1 litro,hibrida,5,9252,
+lavaplatos axion limon,tfidf,1,10609,1
+lavaplatos axion limon,tfidf,2,2,1
+lavaplatos axion limon,tfidf,3,2254,1
+lavaplatos axion limon,tfidf,4,2200,1
+lavaplatos axion limon,tfidf,5,10467,1
+lavaplatos axion limon,bm25,1,2254,1
+lavaplatos axion limon,bm25,2,10609,1
+lavaplatos axion limon,bm25,3,438,1
+lavaplatos axion limon,bm25,4,212,1
+lavaplatos axion limon,bm25,5,2469,1
+lavaplatos axion limon,hibrida,1,2254,1
+lavaplatos axion limon,hibrida,2,2163,1
+lavaplatos axion limon,hibrida,3,10631,1
+lavaplatos axion limon,hibrida,4,10609,1
+lavaplatos axion limon,hibrida,5,2483,1
+jabon en polvo,tfidf,1,209,1
+jabon en polvo,tfidf,2,43,1
+jabon en polvo,tfidf,3,9572,1
+jabon en polvo,tfidf,4,11,1
+jabon en polvo,tfidf,5,9035,1
+jabon en polvo,bm25,1,209,1
+jabon en polvo,bm25,2,43,1
+jabon en polvo,bm25,3,11,1
+jabon en polvo,bm25,4,2162,1
+jabon en polvo,bm25,5,1348,1
+jabon en polvo,hibrida,1,43,1
+jabon en polvo,hibrida,2,209,1
+jabon en polvo,hibrida,3,11,1
+jabon en polvo,hibrida,4,1348,1
+jabon en polvo,hibrida,5,2162,1
+detrgente liquido arial,tfidf,1,9979,1
+detrgente liquido arial,tfidf,2,9816,1
+detrgente liquido arial,tfidf,3,2519,1
+detrgente liquido arial,tfidf,4,10115,1
+detrgente liquido arial,tfidf,5,1218,1
+detrgente liquido arial,bm25,1,9348,1
+detrgente liquido arial,bm25,2,9320,1
+detrgente liquido arial,bm25,3,2243,1
+detrgente liquido arial,bm25,4,2387,1
+detrgente liquido arial,bm25,5,9816,1
+detrgente liquido arial,hibrida,1,9348,1
+detrgente liquido arial,hibrida,2,9320,1
+detrgente liquido arial,hibrida,3,10083,1
+detrgente liquido arial,hibrida,4,9979,1
+detrgente liquido arial,hibrida,5,9242,1
+limpiapisos 2 litros,tfidf,1,7116,0
+limpiapisos 2 litros,tfidf,2,3813,0
+limpiapisos 2 litros,tfidf,3,4662,1
+limpiapisos 2 litros,tfidf,4,2600,1
+limpiapisos 2 litros,tfidf,5,2427,1
+limpiapisos 2 litros,bm25,1,10329,0
+limpiapisos 2 litros,bm25,2,3813,0
+limpiapisos 2 litros,bm25,3,7116,0
+limpiapisos 2 litros,bm25,4,6922,0
+limpiapisos 2 litros,bm25,5,10309,0
+limpiapisos 2 litros,hibrida,1,7220,0
+limpiapisos 2 litros,hibrida,2,9207,1
+limpiapisos 2 litros,hibrida,3,1305,1
+limpiapisos 2 litros,hibrida,4,3813,0
+limpiapisos 2 litros,hibrida,5,6922,0
+ambientadores,tfidf,1,124,1
+ambientadores,tfidf,2,357,0
+ambientadores,tfidf,3,374,1
+ambientadores,tfidf,4,377,1
+ambientadores,tfidf,5,386,1
+ambientadores,bm25,1,1603,1
+ambientadores,bm25,2,1498,1
+ambientadores,bm25,3,124,1
+ambientadores,bm25,4,386,1
+ambientadores,bm25,5,377,1
+ambientadores,hibrida,1,1603,1
+ambientadores,hibrida,2,1498,1
+ambientadores,hibrida,3,1682,1
+ambientadores,hibrida,4,1591,1
+ambientadores,hibrida,5,1838,1
+fabuloso lavanda 1000 ml,tfidf,1,2266,1
+fabuloso lavanda 1000 ml,tfidf,2,8970,1
+fabuloso lavanda 1000 ml,tfidf,3,9094,1
+fabuloso lavanda 1000 ml,tfidf,4,9287,1
+fabuloso lavanda 1000 ml,tfidf,5,8878,1
+fabuloso lavanda 1000 ml,bm25,1,2266,1
+fabuloso lavanda 1000 ml,bm25,2,9287,1
+fabuloso lavanda 1000 ml,bm25,3,9094,1
+fabuloso lavanda 1000 ml,bm25,4,8970,1
+fabuloso lavanda 1000 ml,bm25,5,2382,1
+fabuloso lavanda 1000 ml,hibrida,1,2266,1
+fabuloso lavanda 1000 ml,hibrida,2,9287,1
+fabuloso lavanda 1000 ml,hibrida,3,2382,1
+fabuloso lavanda 1000 ml,hibrida,4,9407,1
+fabuloso lavanda 1000 ml,hibrida,5,58,1
+arroz diana 500 g,tfidf,1,895,0
+arroz diana 500 g,tfidf,2,1308,0
+arroz diana 500 g,tfidf,3,256,0
+arroz diana 500 g,tfidf,4,1777,0
+arroz diana 500 g,tfidf,5,14,0
+arroz diana 500 g,bm25,1,895,0
+arroz diana 500 g,bm25,2,14,0
+arroz diana 500 g,bm25,3,256,0
+arroz diana 500 g,bm25,4,83,0
+arroz diana 500 g,bm25,5,1308,0
+arroz diana 500 g,hibrida,1,895,0
+arroz diana 500 g,hibrida,2,256,0
+arroz diana 500 g,hibrida,3,9393,0
+arroz diana 500 g,hibrida,4,14,0
+arroz diana 500 g,hibrida,5,1308,0
+limpiador de pisos sin cloro,tfidf,1,7572,0
+limpiador de pisos sin cloro,tfidf,2,8830,1
+limpiador de pisos sin cloro,tfidf,3,8831,1
+limpiador de pisos sin cloro,tfidf,4,3831,0
+limpiador de pisos sin cloro,tfidf,5,1978,1
+limpiador de pisos sin cloro,bm25,1,8831,1
+limpiador de pisos sin cloro,bm25,2,8830,1
+limpiador de pisos sin cloro,bm25,3,2572,0
+limpiador de pisos sin cloro,bm25,4,9425,1
+limpiador de pisos sin cloro,bm25,5,9193,0
+limpiador de pisos sin cloro,hibrida,1,8831,1
+limpiador de pisos sin cloro,hibrida,2,8830,1
+limpiador de pisos sin cloro,hibrida,3,2572,0
+limpiador de pisos sin cloro,hibrida,4,9425,1
+limpiador de pisos sin cloro,hibrida,5,9706,0
+suavizante 1 litro,tfidf,1,9227,1
+suavizante 1 litro,tfidf,2,9252,1
+suavizante 1 litro,tfidf,3,9253,1
+suavizante 1 litro,tfidf,4,1054,1
+suavizante 1 litro,tfidf,5,7685,0
+suavizante 1 litro,bm25,1,9253,1
+suavizante 1 litro,bm25,2,9227,1
+suavizante 1 litro,bm25,3,9252,1
+suavizante 1 litro,bm25,4,1054,1
+suavizante 1 litro,bm25,5,7685,0
+suavizante 1 litro,hibrida,1,7221,0
+suavizante 1 litro,hibrida,2,7222,0
+suavizante 1 litro,hibrida,3,1054,1
+suavizante 1 litro,hibrida,4,7219,0
+suavizante 1 litro,hibrida,5,9252,1

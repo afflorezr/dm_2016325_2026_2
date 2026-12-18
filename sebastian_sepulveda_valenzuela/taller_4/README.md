@@ -129,16 +129,22 @@ sebastian_sepulveda_valenzuela/
 
 ## 5. Hallazgos (máximo 1 página, ≥3 conclusiones verificables en la app)
 
-> *Sección reservada para completar y aprobar con los números definitivos una vez finalizada la revisión manual de `referencia_atributos.csv`, `pares_revisados.csv` y `evaluacion_consultas.csv`.*
+### Hallazgo 1 — Buscador ponderado por campos: corrección del sesgo de longitud y ventaja de la estrategia Híbrida en alcance
+*Verificable en **Buscador** (`paginas/buscador.py`) y `taller_4.ipynb` (Secciones 5 y 8).*
+- Al ponderar los campos (`1,0 × texto_corto + 0,30 × descripción_nueva`, `b = 0,40` en corto), se eliminó el sesgo de longitud que inicialmente relegaba a Jumbo fuera del top 10 y colocaba 9 de 10 resultados en Éxito: los 3 anuncios del comparable *Axion limón 750 ml* pasaron a ocupar las **posiciones 1–3** en las tres estrategias.
+- En la evaluación manual de **9 consultas × top 5 × 3 estrategias (135 juicios)**, la estrategia **Híbrida** gana claramente en las **7 consultas dentro del alcance** (**Precision@5 = 0,8571**, **MRR@5 = 0,9286**, **nDCG@5 = 0,9516**) frente a **TF-IDF** (0,8571 / 0,8333 / 0,8908) y **BM25** (0,8000 / 0,8571 / 0,8525), y también lidera sobre las **8 consultas principales** (**P@5 = 0,7500**, **MRR@5 = 0,8125**, **nDCG@5 = 0,8326**). Al incluir la consulta #9 adicional (`suavizante 1 litro`, categoría excluida con remanentes), **TF-IDF** lidera en P@5 (**0,7556**) y nDCG@5 (**0,8039**), y **BM25** en MRR@5 (**0,7778**).
+- La corrección ortográfica (`detrgente liquido arial` → `detergente liquido ariel`) y la expansión de sinónimos (`jabon en polvo`) alcanzan **P@5 = 1,00** y **nDCG@5 = 1,00** en las tres estrategias, con latencias de búsqueda de pocos milisegundos gracias a los índices sparse en caché (`@st.cache_resource`).
 
-### Hallazgo 1 — [Por completar tras evaluación del buscador (Fase 7)]
-- *Métricas verificables en `paginas/buscador.py` y `taller_4.ipynb`:* Precision@5, MRR@5, nDCG@5, corrección del sesgo de longitud por campos (`lavaplatos axion limon 750 ml` en posiciones 1–3 en los 3 comercios) y tiempos de respuesta en ms.
+### Hallazgo 2 — Extracción confiable de atributos, emparejamiento sin EAN y ampliación real de la canasta
+*Verificable en **Emparejamiento** (`paginas/emparejamiento.py`) y **Canasta** (`paginas/canasta.py`).*
+- Sobre los **64 anuncios** de `referencia_atributos.csv`, las reglas + gazetteer logran **100,0 %** de exactitud en `n_unidades` (64/64), **95,31 %** en `contenido` y `unidad` (61/64), **93,75 %** en `marca` (60/64) y **81,25 %** en `variante` (52/64).
+- El método de emparejamiento (`char_wb` 3–5 + reglas duras a `umbral = 0,45`, sin leer EAN ni SKU) propone **947 pares** entre comercios. En la revisión manual de **40 pares** (`pares_revisados.csv`), la precisión fue **100,0 % (15/15)** en los 5 tríos de puntaje alto, **60,0 % (9/15)** cerca del umbral y **40,0 % (4/10)** donde difiere el EAN (**70,0 % global**, 28/40). Además, **21/21 pares con EAN coincidente (100 %)** fueron correctos y **7/19 pares sin coincidencia de EAN (36,8 %)** también resultaron equivalentes reales, confirmando que la evaluación contra EAN es una cota inferior conservadora.
+- Tras sincronizar las validaciones en SQLite (**47 pares validados**: 19 del Taller 1 + 28 del Taller 4; 12 rechazados), la pestaña **Canasta** suma **5 productos nuevos validados en los 3 comercios** (*Axion limón 720 ml*, *Límpido limón 1800 ml*, *Woolite ropa oscura 900 ml*, *Fabuloso lavanda 500 ml* y *Clorox gel magia floral 500 ml*). Con los 8 canónicos + los 3 nuevos con precio simultáneo en la última sesión (11 productos), la canasta óptima combinada cuesta **$134.625 COP** frente a **$142.335 COP** en Olímpica (mejor comercio único), un ahorro de **$7.710 COP (5,42 %)**.
 
-### Hallazgo 2 — [Por completar tras validación de emparejamientos (Fase 5)]
-- *Métricas verificables en `paginas/emparejamiento.py` y `paginas/canasta.py`:* ampliación de productos comparables en los 3 comercios (+171 nuevos además de los 8 canónicos), precisión contra EAN vs. precisión manual en `pares_revisados.csv`, y efecto de las reglas duras frente a la línea base solo similitud (`+28,8 pp` en precisión).
-
-### Hallazgo 3 — [Por completar con temas y divergencias taxonómicas (Fase 6)]
-- *Métricas verificables en `paginas/temas.py`:* agrupación jerárquica de 2 niveles en 21 familias funcionales, divergencias de clasificación entre comercios (*Lavalozas* y *Ambientadores* en Olímpica vs. Jumbo/Éxito) y diferencias de precio unitario mediano por tema (separado por `mL` y `g`).
+### Hallazgo 3 — Clustering jerárquico de 2 niveles y divergencias taxonómicas entre supermercados
+*Verificable en **Temas** (`paginas/temas.py`) y `taller_4.ipynb` (Sección 7).*
+- El clustering jerárquico de 2 niveles (LSA 120 componentes, 53,3 % de varianza explicada; K-means Nivel 1 `k = 13` + Nivel 2 `k_sub = 5` en los dos grupos > 1.000 anuncios) organiza los **6.828 anuncios en alcance** en **21 familias funcionales** interpretables, separando *Ambientadores y aromatizantes* (299 anuncios), *Limpiapisos* (288), *Blanqueadores y desinfectantes con cloro* (267), *Quitamanchas de ropa* (142) y *Ceras y brilladores para pisos* (124).
+- La tabla cruzada tema vs. subcategoría original evidencia divergencias taxonómicas sistemáticas entre cadenas: en *Ambientadores y aromatizantes* (299), Jumbo (131) y Éxito (43) los clasifican en ambientadores mientras Olímpica mezcla 100 anuncios en *Cuidado De Superficies*; en *Lavalozas líquidos y en crema* (366), Olímpica agrupa 29 anuncios en *Cuidado De Superficies* frente a *Lavalozas* en Éxito (295) y Jumbo (35); y en *Limpiapisos* (288), cada cadena usa una etiqueta distinta (*Jabones, detergentes y limpiadores* en Éxito, *Cuidado De Superficies* en Olímpica y *Desinfectantes* en Jumbo). Esto justifica el buscador y el descubrimiento de temas basados en texto por encima de los filtros de categoría originales.
 
 ---
 
