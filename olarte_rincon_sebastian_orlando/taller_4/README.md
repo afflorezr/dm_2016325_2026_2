@@ -2,7 +2,7 @@
 
 Sebastián Orlando Olarte Rincón · Minería de Datos 2016325 · Universidad Nacional de Colombia
 
-**Aplicación del Taller 4** · Pendiente de despliegue. La versión anterior está en [Taller 2](https://6mqo1q-sebastian0orlando-olarte0rincon.shinyapps.io/observatorio-precios-dermatologicos/).
+**Aplicación del Taller 4** · [Abrir aplicación publicada](https://6mqo1q-sebastian0orlando-olarte0rincon.shinyapps.io/dermatologia-taller-4/).
 
 ## Ejecución
 
