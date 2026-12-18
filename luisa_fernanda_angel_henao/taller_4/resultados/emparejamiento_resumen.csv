@@ -1,0 +1,11 @@
+"indicador","valor"
+"umbral elegido",0.65
+"umbral sin variante",0.75
+"pares propuestos",822
+"productos propuestos en las tres tiendas (un anuncio por tienda)",1
+"productos propuestos en al menos dos tiendas (un anuncio por tienda)",421
+"pares validados",22
+"pares rechazados",17
+"productos validados en las tres tiendas",1
+"productos validados en al menos dos tiendas",20
+"productos validados descartados por duplicidad",0

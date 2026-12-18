@@ -1,0 +1,6 @@
+"estrategia","consultas_evaluadas","consultas_totales","precision_at_5","mrr_at_5","ndcg_at_5"
+"tfidf_palabras",8,8,0.65,0.688,0.704
+"bm25",8,8,0.65,0.688,0.704
+"tfidf_caracteres",8,8,0.6,0.625,0.625
+"lsa",8,8,0.725,0.775,0.794
+"hibrida",8,8,0.65,0.75,0.75

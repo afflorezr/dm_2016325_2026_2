@@ -1,0 +1,41 @@
+"consulta_id","tipo","consulta","estrategia","resultados","etiquetas_pendientes","precision_at_5","rr_at_5","ndcg_at_5"
+1,"términos literales","pestañina essence","tfidf_palabras",5,0,1,1,1
+1,"términos literales","pestañina essence","bm25",5,0,1,1,1
+1,"términos literales","pestañina essence","tfidf_caracteres",5,0,1,1,1
+1,"términos literales","pestañina essence","lsa",5,0,1,1,1
+1,"términos literales","pestañina essence","hibrida",5,0,1,1,1
+2,"sinónimo o abreviatura","bloqueador solar","tfidf_palabras",5,0,0,0,0
+2,"sinónimo o abreviatura","bloqueador solar","bm25",5,0,0,0,0
+2,"sinónimo o abreviatura","bloqueador solar","tfidf_caracteres",3,0,0,0,0
+2,"sinónimo o abreviatura","bloqueador solar","lsa",5,0,0.6,1,0.967
+2,"sinónimo o abreviatura","bloqueador solar","hibrida",5,0,0,0,0
+3,"errores de digitación","pestaina essense","tfidf_palabras",5,0,1,1,1
+3,"errores de digitación","pestaina essense","bm25",5,0,1,1,1
+3,"errores de digitación","pestaina essense","tfidf_caracteres",5,0,1,1,1
+3,"errores de digitación","pestaina essense","lsa",5,0,1,1,1
+3,"errores de digitación","pestaina essense","hibrida",5,0,1,1,1
+4,"presentación","base 15 g","tfidf_palabras",5,0,0.2,0.5,0.631
+4,"presentación","base 15 g","bm25",5,0,0.2,0.5,0.631
+4,"presentación","base 15 g","tfidf_caracteres",5,0,0,0,0
+4,"presentación","base 15 g","lsa",5,0,0.2,0.2,0.387
+4,"presentación","base 15 g","hibrida",5,0,0.2,1,1
+5,"subcategoría general","sombras de ojos","tfidf_palabras",5,0,1,1,1
+5,"subcategoría general","sombras de ojos","bm25",5,0,1,1,1
+5,"subcategoría general","sombras de ojos","tfidf_caracteres",5,0,1,1,1
+5,"subcategoría general","sombras de ojos","lsa",5,0,1,1,1
+5,"subcategoría general","sombras de ojos","hibrida",5,0,1,1,1
+6,"específica (marca, variante y presentación)","labial maybelline vinyl ink 4 ml","tfidf_palabras",5,0,1,1,1
+6,"específica (marca, variante y presentación)","labial maybelline vinyl ink 4 ml","bm25",5,0,1,1,1
+6,"específica (marca, variante y presentación)","labial maybelline vinyl ink 4 ml","tfidf_caracteres",5,0,0.8,1,1
+6,"específica (marca, variante y presentación)","labial maybelline vinyl ink 4 ml","lsa",5,0,1,1,1
+6,"específica (marca, variante y presentación)","labial maybelline vinyl ink 4 ml","hibrida",5,0,1,1,1
+7,"producto fuera de la categoría","champu anticaspa 400 ml","tfidf_palabras",3,0,0,0,0
+7,"producto fuera de la categoría","champu anticaspa 400 ml","bm25",3,0,0,0,0
+7,"producto fuera de la categoría","champu anticaspa 400 ml","tfidf_caracteres",0,0,0,0,0
+7,"producto fuera de la categoría","champu anticaspa 400 ml","lsa",0,0,0,0,0
+7,"producto fuera de la categoría","champu anticaspa 400 ml","hibrida",3,0,0,0,0
+8,"estrategias poco relevantes","mate","tfidf_palabras",5,0,1,1,1
+8,"estrategias poco relevantes","mate","bm25",5,0,1,1,1
+8,"estrategias poco relevantes","mate","tfidf_caracteres",5,0,1,1,1
+8,"estrategias poco relevantes","mate","lsa",5,0,1,1,1
+8,"estrategias poco relevantes","mate","hibrida",5,0,1,1,1

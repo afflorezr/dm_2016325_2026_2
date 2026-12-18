@@ -1,0 +1,183 @@
+"consulta","estrategia","posicion","anuncio_id","puntaje","nombre","comercio","marca","presentacion","precio_ultimo","fecha_ultimo","url","disponible_ultima"
+"pestañina essence","tfidf_palabras",1,3823,0.8089,"pestañina ESSENCE pestañina (12  ml)","exito","ESSENCE","12 mL",,,,
+"pestañina essence","tfidf_palabras",2,3456,0.8007,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"pestañina essence","tfidf_palabras",3,4006,0.7706,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestañina essence","tfidf_palabras",4,4007,0.7706,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestañina essence","tfidf_palabras",5,3292,0.7501,"Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",22250,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestaina-essence-12-gr-595238/p","disponible"
+"pestañina essence","bm25",1,4036,0.7902,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestañina essence","bm25",2,4037,0.7902,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestañina essence","bm25",3,3421,0.7736,"pestañina ESSENCE PESTAÑINA (12  ml) pestañina ESSENCE I LOVE EX VOLUMEN CAF? (12  ml)","exito","ESSENCE","12 mL",17900,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestaina-i-love-ex-volumen-caf-3263062/p","disponible"
+"pestañina essence","bm25",4,3800,0.7736,"pestañina ESSENCE PESTAÑINA (13  ml) pestañina ESSENCE TUBING LASH WITHOUT LIMITS CAF (13  ml)","exito","ESSENCE","13 mL",,,,
+"pestañina essence","bm25",5,3456,0.7533,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"pestañina essence","tfidf_caracteres",1,4038,0.9695,"Pestañina ESSENCE  (8  gr)","exito","ESSENCE","8 g",,,,
+"pestañina essence","tfidf_caracteres",2,4100,0.9661,"pestanina ESSENCE  (7  ml)","exito","ESSENCE","7 mL",,,,
+"pestañina essence","tfidf_caracteres",3,3456,0.9539,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"pestañina essence","tfidf_caracteres",4,4006,0.9487,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestañina essence","tfidf_caracteres",5,4007,0.9487,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestañina essence","lsa",1,4099,0.9052,"Pestañina ESSENCE I need a miracle lavable negra (16  ml)","exito","ESSENCE","16 mL",,,,
+"pestañina essence","lsa",2,3886,0.9048,"Pestañina ESSENCE  (9.5  ml)","exito","ESSENCE","9.50 mL",,,,
+"pestañina essence","lsa",3,3888,0.9048,"Pestañina ESSENCE  (9.5  ml)","exito","ESSENCE","9.50 mL",,,,
+"pestañina essence","lsa",4,3887,0.9017,"Pestañina ESSENCE  (16  ml)","exito","ESSENCE","16 mL",,,,
+"pestañina essence","lsa",5,3948,0.9017,"pestanina ESSENCE  (16  ml)","exito","ESSENCE","16 mL",,,,
+"pestañina essence","hibrida",1,4036,1.0402,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestañina essence","hibrida",2,4037,1.0402,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestañina essence","hibrida",3,3421,1.0236,"pestañina ESSENCE PESTAÑINA (12  ml) pestañina ESSENCE I LOVE EX VOLUMEN CAF? (12  ml)","exito","ESSENCE","12 mL",17900,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestaina-i-love-ex-volumen-caf-3263062/p","disponible"
+"pestañina essence","hibrida",4,3800,1.0236,"pestañina ESSENCE PESTAÑINA (13  ml) pestañina ESSENCE TUBING LASH WITHOUT LIMITS CAF (13  ml)","exito","ESSENCE","13 mL",,,,
+"pestañina essence","hibrida",5,3456,1.0033,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"bloqueador solar","tfidf_palabras",1,9038,0.4539,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","tfidf_palabras",2,9039,0.4539,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","tfidf_palabras",3,7832,0.4373,"Polvo NAILEN Compacto Filtro Solar (14  gr)","exito","NAILEN","14 g",15350,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/polvo-compacto-filtro-solar-14-g-185852/p","disponible"
+"bloqueador solar","tfidf_palabras",4,8115,0.4373,"Polvo NAILEN Compacto Filtro Solar (14  gr)","exito","NAILEN","14 g",15350,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/polvo-compacto-filtro-solar-14-g-185867/p","disponible"
+"bloqueador solar","tfidf_palabras",5,8116,0.4373,"Polvo NAILEN Compacto Filtro Solar (14  gr)","exito","NAILEN","14 g",15350,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/polvo-compacto-filtro-solar-14-g-185864/p","disponible"
+"bloqueador solar","bm25",1,9038,0.7396,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","bm25",2,9039,0.7396,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","bm25",3,9056,0.7396,"Rubor MAYBELLINE Solar Serenity (5  gr) Rubor MAYBELLINE Cloud Topia Solar Serenity (5  gr)","exito","MAYBELLINE","5 g",45150,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/rubor-maybelline-solar-serenity-5-gr-3249027/p","disponible"
+"bloqueador solar","bm25",4,7510,0.6788,"Filtro SP PRO Solar (17  gr)","exito","SP PRO","17 g",,,,
+"bloqueador solar","bm25",5,2669,0.6658,"Labial VITU Caléndula y filtro solar burdeo (4  gr)","exito","VITU","4 g",,,,
+"bloqueador solar","tfidf_caracteres",1,7510,0.4071,"Filtro SP PRO Solar (17  gr)","exito","SP PRO","17 g",,,,
+"bloqueador solar","tfidf_caracteres",2,9038,0.3633,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","tfidf_caracteres",3,9039,0.3633,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","lsa",1,7440,0.6627,"Protector Solar AVÈNE Fluido Mineral SPF 50+ Sin Color","exito","AVENE",,,,,
+"bloqueador solar","lsa",2,7441,0.6627,"Protector Solar AVÈNE Fluido Mineral SPF 50+ Sin Color","exito","AVENE",,,,,
+"bloqueador solar","lsa",3,8341,0.6593,"Polvo Clarus Piel Blanca","exito",,,,,,
+"bloqueador solar","lsa",4,36320,0.6408,"Protector Solar Eucerin Sungel Toque Seco Tono Medio Fps50 50Ml","cromantic","Eucerin","50 mL",148990,"2026-11-10T23:15:40-05:00","https://www.cromantic.com/protector-solar-eucerin-sungel-toque-seco-tono-medio-fps50-50ml/p","disponible"
+"bloqueador solar","lsa",5,6501,0.6287,"Base Hidratante Almendra Tono 1 Filtro Solar Liposomas","exito","ANA MARIA","50 g",,,,
+"bloqueador solar","hibrida",1,9038,0.7396,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","hibrida",2,9039,0.7396,"Polvo NAILEN Con  Filtro Solar (14  gr) Polvo NAILEN Con  Filtro Solar (14 gr)","exito","NAILEN","14 g",,,,
+"bloqueador solar","hibrida",3,9056,0.7396,"Rubor MAYBELLINE Solar Serenity (5  gr) Rubor MAYBELLINE Cloud Topia Solar Serenity (5  gr)","exito","MAYBELLINE","5 g",45150,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/rubor-maybelline-solar-serenity-5-gr-3249027/p","disponible"
+"bloqueador solar","hibrida",4,7510,0.6788,"Filtro SP PRO Solar (17  gr)","exito","SP PRO","17 g",,,,
+"bloqueador solar","hibrida",5,2669,0.6658,"Labial VITU Caléndula y filtro solar burdeo (4  gr)","exito","VITU","4 g",,,,
+"pestaina essense","tfidf_palabras",1,3823,0.8089,"pestañina ESSENCE pestañina (12  ml)","exito","ESSENCE","12 mL",,,,
+"pestaina essense","tfidf_palabras",2,3456,0.8007,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"pestaina essense","tfidf_palabras",3,4006,0.7706,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestaina essense","tfidf_palabras",4,4007,0.7706,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestaina essense","tfidf_palabras",5,3292,0.7501,"Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",22250,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestaina-essence-12-gr-595238/p","disponible"
+"pestaina essense","bm25",1,4036,0.7902,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestaina essense","bm25",2,4037,0.7902,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestaina essense","bm25",3,3421,0.7736,"pestañina ESSENCE PESTAÑINA (12  ml) pestañina ESSENCE I LOVE EX VOLUMEN CAF? (12  ml)","exito","ESSENCE","12 mL",17900,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestaina-i-love-ex-volumen-caf-3263062/p","disponible"
+"pestaina essense","bm25",4,3800,0.7736,"pestañina ESSENCE PESTAÑINA (13  ml) pestañina ESSENCE TUBING LASH WITHOUT LIMITS CAF (13  ml)","exito","ESSENCE","13 mL",,,,
+"pestaina essense","bm25",5,3456,0.7533,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"pestaina essense","tfidf_caracteres",1,4038,0.9695,"Pestañina ESSENCE  (8  gr)","exito","ESSENCE","8 g",,,,
+"pestaina essense","tfidf_caracteres",2,4100,0.9661,"pestanina ESSENCE  (7  ml)","exito","ESSENCE","7 mL",,,,
+"pestaina essense","tfidf_caracteres",3,3456,0.9539,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"pestaina essense","tfidf_caracteres",4,4006,0.9487,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestaina essense","tfidf_caracteres",5,4007,0.9487,"Pestañina ESSENCE  (10  ml)","exito","ESSENCE","10 mL",,,,
+"pestaina essense","lsa",1,4099,0.9052,"Pestañina ESSENCE I need a miracle lavable negra (16  ml)","exito","ESSENCE","16 mL",,,,
+"pestaina essense","lsa",2,3886,0.9048,"Pestañina ESSENCE  (9.5  ml)","exito","ESSENCE","9.50 mL",,,,
+"pestaina essense","lsa",3,3888,0.9048,"Pestañina ESSENCE  (9.5  ml)","exito","ESSENCE","9.50 mL",,,,
+"pestaina essense","lsa",4,3887,0.9017,"Pestañina ESSENCE  (16  ml)","exito","ESSENCE","16 mL",,,,
+"pestaina essense","lsa",5,3948,0.9017,"pestanina ESSENCE  (16  ml)","exito","ESSENCE","16 mL",,,,
+"pestaina essense","hibrida",1,4036,1.0402,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestaina essense","hibrida",2,4037,1.0402,"Pestañina ESSENCE (12 gr) Pestañina ESSENCE  (12  gr)","exito","ESSENCE","12 g",,,,
+"pestaina essense","hibrida",3,3421,1.0236,"pestañina ESSENCE PESTAÑINA (12  ml) pestañina ESSENCE I LOVE EX VOLUMEN CAF? (12  ml)","exito","ESSENCE","12 mL",17900,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestaina-i-love-ex-volumen-caf-3263062/p","disponible"
+"pestaina essense","hibrida",4,3800,1.0236,"pestañina ESSENCE PESTAÑINA (13  ml) pestañina ESSENCE TUBING LASH WITHOUT LIMITS CAF (13  ml)","exito","ESSENCE","13 mL",,,,
+"pestaina essense","hibrida",5,3456,1.0033,"Pestañina ESSENCE Pestañina (9  ml)","exito","ESSENCE","9 mL",21550,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/pestanina-essence-pestanina-9-ml-3216101/p","disponible"
+"base 15 g","tfidf_palabras",1,11944,0.4939,"Base Mousse Essence   Natural Matte Tn15 x 16 g","farmatodo","ESSENCE","16 g",23350,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/202350105","disponible"
+"base 15 g","tfidf_palabras",2,12047,0.389,"Base Catrice Soft Mousse Instant Perfecting Tono 10 Frasco x 15 g","farmatodo","CATRICE","15 g",34900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/260700281","disponible"
+"base 15 g","tfidf_palabras",3,7316,0.3791,"Base líquida CATRICE True skin tono 15 (30  ml)","exito","CATRICE","30 mL",,,,
+"base 15 g","tfidf_palabras",4,12408,0.368,"Base Vogue Resist Miel Líquida15 x 30 ml","farmatodo","VOGUE","30 mL",33350,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/220850736","disponible"
+"base 15 g","tfidf_palabras",5,6076,0.3468,"Base Liquida VOGUE Reno Miel 15 (30  ml) Base Liquida Base Resist Reno Miel 15 MIEL","exito","VOGUE","30 mL",37050,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-liquida-vogue-reno-miel-15-30-ml-3198285/p","disponible"
+"base 15 g","bm25",1,11944,2.8559,"Base Mousse Essence   Natural Matte Tn15 x 16 g","farmatodo","ESSENCE","16 g",23350,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/202350105","disponible"
+"base 15 g","bm25",2,12047,2.7558,"Base Catrice Soft Mousse Instant Perfecting Tono 10 Frasco x 15 g","farmatodo","CATRICE","15 g",34900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/260700281","disponible"
+"base 15 g","bm25",3,6901,2.4546,"Base Fluida Parure Gold 01","exito","GUERLAIN","30 mL",,,,
+"base 15 g","bm25",4,6904,2.4546,"Base Fluida Parure Gold 04","exito","GUERLAIN","30 mL",,,,
+"base 15 g","bm25",5,6076,2.3417,"Base Liquida VOGUE Reno Miel 15 (30  ml) Base Liquida Base Resist Reno Miel 15 MIEL","exito","VOGUE","30 mL",37050,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-liquida-vogue-reno-miel-15-30-ml-3198285/p","disponible"
+"base 15 g","tfidf_caracteres",1,5731,0.3888,"Base SAMY  (4  gr)","exito","SAMY","4 g",11200,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-correctora-cremosa-samy-4-gr-99657/p","disponible"
+"base 15 g","tfidf_caracteres",2,5732,0.3888,"Base SAMY  (4  gr)","exito","SAMY","4 g",11200,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-correctora-cremosa-samy-4-gr-99657/p","disponible"
+"base 15 g","tfidf_caracteres",3,5733,0.3888,"Base SAMY  (4  gr)","exito","SAMY","4 g",11200,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-correctora-cremosa-samy-4-gr-99657/p","disponible"
+"base 15 g","tfidf_caracteres",4,5734,0.3888,"Base SAMY  (4  gr)","exito","SAMY","4 g",11200,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-correctora-cremosa-samy-4-gr-99657/p","disponible"
+"base 15 g","tfidf_caracteres",5,5735,0.3888,"Base SAMY  (4  gr)","exito","SAMY","4 g",11200,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-correctora-cremosa-samy-4-gr-99657/p","disponible"
+"base 15 g","lsa",1,41,0.7383,"Base de Maquillaje Feroz Poderosa Oscuro x 15 ml Base de Maquillaje Feroz Poderosa Oscuro x 15 ml ","farmatodo","Feroz","15 mL",90000,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/286300518","disponible"
+"base 15 g","lsa",2,12057,0.6842,"Base Clinique Redness Solutions Spf15 Cn 52 Calming Neutral x 30 ml","farmatodo","CLINIQUE","30 mL",218900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/229450202","disponible"
+"base 15 g","lsa",3,11944,0.6614,"Base Mousse Essence   Natural Matte Tn15 x 16 g","farmatodo","ESSENCE","16 g",23350,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/202350105","disponible"
+"base 15 g","lsa",4,6693,0.619,"Fundación Bareminerals Matte Spf 15 Luz W15 0.21Oz","exito","BAREMINERALS",,,,,
+"base 15 g","lsa",5,12047,0.602,"Base Catrice Soft Mousse Instant Perfecting Tono 10 Frasco x 15 g","farmatodo","CATRICE","15 g",34900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/260700281","disponible"
+"base 15 g","hibrida",1,12047,2.9558,"Base Catrice Soft Mousse Instant Perfecting Tono 10 Frasco x 15 g","farmatodo","CATRICE","15 g",34900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/260700281","disponible"
+"base 15 g","hibrida",2,11944,2.9059,"Base Mousse Essence   Natural Matte Tn15 x 16 g","farmatodo","ESSENCE","16 g",23350,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/202350105","disponible"
+"base 15 g","hibrida",3,6901,2.4546,"Base Fluida Parure Gold 01","exito","GUERLAIN","30 mL",,,,
+"base 15 g","hibrida",4,6904,2.4546,"Base Fluida Parure Gold 04","exito","GUERLAIN","30 mL",,,,
+"base 15 g","hibrida",5,41,2.4184,"Base de Maquillaje Feroz Poderosa Oscuro x 15 ml Base de Maquillaje Feroz Poderosa Oscuro x 15 ml ","farmatodo","Feroz","15 mL",90000,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/286300518","disponible"
+"sombras de ojos","tfidf_palabras",1,5297,0.5873,"Paleta RUBY ROSE SOMBRAS OJOS (11.3  gr)","exito","RUBY ROSE","11.30 g",,,,
+"sombras de ojos","tfidf_palabras",2,5343,0.5053,"Paleta SAMY 9 SOMBRAS OJOS (11  gr)","exito","SAMY","11 g",,,,
+"sombras de ojos","tfidf_palabras",3,5345,0.5053,"Paleta SAMY 9 SOMBRAS OJOS (11  gr)","exito","SAMY","11 g",,,,
+"sombras de ojos","tfidf_palabras",4,5346,0.5053,"Paleta SAMY 9 SOMBRAS OJOS (11  gr)","exito","SAMY","11 g",,,,
+"sombras de ojos","tfidf_palabras",5,4234,0.5004,"Sombras  SAMY Paleta De 3 Sombras De Ojos (4.7  gr) Sombras  SAMY Ojos Paleta 09 (4.7  gr)","exito","SAMY","4.70 g",13500,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/sombras-ojos-paleta-09-3264962/p","disponible"
+"sombras de ojos","bm25",1,4234,0.7697,"Sombras  SAMY Paleta De 3 Sombras De Ojos (4.7  gr) Sombras  SAMY Ojos Paleta 09 (4.7  gr)","exito","SAMY","4.70 g",13500,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/sombras-ojos-paleta-09-3264962/p","disponible"
+"sombras de ojos","bm25",2,4844,0.751,"Sombra De Ojos Urban Decay Sombra De Ojos Radium 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","bm25",3,4837,0.7471,"Sombra De Ojos Urban Decay Sombra De Ojos Foxy 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","bm25",4,4867,0.7374,"Sombra De Ojos Urban Decay Eyeshadow Desnudo 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","bm25",5,4827,0.7356,"Sombra De Ojos Urbano Decay Sombra De Ojos Half Baked 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","tfidf_caracteres",1,4454,0.8241,"Sombra De Ojos","exito","KEVIN & COCO",,,,,
+"sombras de ojos","tfidf_caracteres",2,4443,0.6875,"Sombra Para Ojos","exito",,,,,,
+"sombras de ojos","tfidf_caracteres",3,5343,0.6712,"Paleta SAMY 9 SOMBRAS OJOS (11  gr)","exito","SAMY","11 g",,,,
+"sombras de ojos","tfidf_caracteres",4,5345,0.6712,"Paleta SAMY 9 SOMBRAS OJOS (11  gr)","exito","SAMY","11 g",,,,
+"sombras de ojos","tfidf_caracteres",5,5346,0.6712,"Paleta SAMY 9 SOMBRAS OJOS (11  gr)","exito","SAMY","11 g",,,,
+"sombras de ojos","lsa",1,5122,0.7809,"Eyeshadow Tigi 0.13 Oz True Natural","exito","TIGI",,,,,
+"sombras de ojos","lsa",2,5117,0.7767,"Eyeshadow Tigi 0.13 Oz Vainilla Mate","exito","TIGI",,,,,
+"sombras de ojos","lsa",3,5124,0.7722,"Eye Shadow Smashbox Cover Shot Eye Palettes Ablaze 0.21 Oz","exito","SMASHBOX",,,,,
+"sombras de ojos","lsa",4,4900,0.762,"Eye Shadow Chella La Vie Neutral Eyeshadow Palette 0.15Oz","exito","CHELLA",,,,,
+"sombras de ojos","lsa",5,4840,0.7415,"Decaimiento Urbano Sombra De Ojos 0.24Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","hibrida",1,4234,0.7697,"Sombras  SAMY Paleta De 3 Sombras De Ojos (4.7  gr) Sombras  SAMY Ojos Paleta 09 (4.7  gr)","exito","SAMY","4.70 g",13500,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/sombras-ojos-paleta-09-3264962/p","disponible"
+"sombras de ojos","hibrida",2,4844,0.751,"Sombra De Ojos Urban Decay Sombra De Ojos Radium 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","hibrida",3,4837,0.7471,"Sombra De Ojos Urban Decay Sombra De Ojos Foxy 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","hibrida",4,4867,0.7374,"Sombra De Ojos Urban Decay Eyeshadow Desnudo 0.05Oz","exito","URBAN DECAY",,,,,
+"sombras de ojos","hibrida",5,4827,0.7356,"Sombra De Ojos Urbano Decay Sombra De Ojos Half Baked 0.05Oz","exito","URBAN DECAY",,,,,
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",1,11499,0.6211,"Labial Maybelline Super   Stay Vinyl Ink Golden x 4.2Ml","farmatodo","MAYBELLINE","4.20 mL",65950,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/270750872","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",2,1022,0.6029,"Labial MAYBELLINE super stay vinyl ink stricking 150 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-striking-42-ml-3174372/p","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",3,10961,0.5959,"Labial Maybelline Super Stay Vinyl Ink Lippy x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",68900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/255000109","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",4,10957,0.591,"Labial Maybelline Super Stay Vinyl Ink Cheeky x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",68900,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/255000096","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",5,11486,0.5768,"Labial Líquido   Maybelline Superstay Vinyl Ink Sultry x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",65700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/204600024","disponible"
+"labial maybelline vinyl ink 4 ml","bm25",1,1020,0.7003,"Labial MAYBELLINE super stay vinyl ink rogue 145 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-rogue-42-ml-3174374/p","disponible"
+"labial maybelline vinyl ink 4 ml","bm25",2,1022,0.7003,"Labial MAYBELLINE super stay vinyl ink stricking 150 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-striking-42-ml-3174372/p","disponible"
+"labial maybelline vinyl ink 4 ml","bm25",3,1019,0.6876,"Labial MAYBELLINE super stay vinyl ink sultrY 160 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-sultry-42-ml-3174375/p","disponible"
+"labial maybelline vinyl ink 4 ml","bm25",4,1021,0.6876,"Labial MAYBELLINE super stay vinyl ink upbeat 155 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-upbeat-42-ml-3174373/p","disponible"
+"labial maybelline vinyl ink 4 ml","bm25",5,2414,0.6876,"Labial MAYBELLINE super stay vinyl ink edgy 165 (4.2  ml)","exito","MAYBELLINE","4.20 mL",,,,
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",1,173,0.8313,"Lápiz Labial MAYBELLINE Vinyl Ink (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/lapiz-labial-vinyl-ink-maybelline-42-ml-3102483/p","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",2,175,0.8313,"Lápiz Labial MAYBELLINE Vinyl Ink (4.2  ml)","exito","MAYBELLINE","4.20 mL",70500,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/lapiz-labial-vinyl-ink-maybelline-42-ml-3102483/p","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",3,176,0.8313,"Lápiz Labial MAYBELLINE Vinyl Ink (4.2  ml)","exito","MAYBELLINE","4.20 mL",71600,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/lapiz-labial-vinyl-ink-maybelline-42-ml-3102483/p","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",4,177,0.8313,"Lápiz Labial MAYBELLINE Vinyl Ink (4.2  ml)","exito","MAYBELLINE","4.20 mL",70500,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/lapiz-labial-vinyl-ink-maybelline-42-ml-3102483/p","disponible"
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",5,10895,0.7153,"Labial Maybelline Superstay Vinyl Ink Coy","cromantic","MAYBELLINE",,68990,"2026-11-10T23:15:40-05:00","https://www.cromantic.com/labial-maybelline-superstay/p","disponible"
+"labial maybelline vinyl ink 4 ml","lsa",1,11518,0.7816,"Labial Líquido   Maybelline Superstay Vinyl Ink Edgy x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",65700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/204550207","disponible"
+"labial maybelline vinyl ink 4 ml","lsa",2,11500,0.7816,"Labial Líquido   Maybelline Superstay Vinyl Ink Upbeat x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",66000,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/204450100","disponible"
+"labial maybelline vinyl ink 4 ml","lsa",3,11486,0.7816,"Labial Líquido   Maybelline Superstay Vinyl Ink Sultry x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",65700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/204600024","disponible"
+"labial maybelline vinyl ink 4 ml","lsa",4,11498,0.7816,"Labial Líquido   Maybelline Superstay Vinyl Ink Rogue x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",66000,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/204450118","disponible"
+"labial maybelline vinyl ink 4 ml","lsa",5,11506,0.7815,"Labial Líquido   Maybelline Superstay Vinyl Ink Striking x 4.2 ml","farmatodo","MAYBELLINE","4.20 mL",65700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/204600008","disponible"
+"labial maybelline vinyl ink 4 ml","hibrida",1,1020,1.0003,"Labial MAYBELLINE super stay vinyl ink rogue 145 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-rogue-42-ml-3174374/p","disponible"
+"labial maybelline vinyl ink 4 ml","hibrida",2,1022,1.0003,"Labial MAYBELLINE super stay vinyl ink stricking 150 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-striking-42-ml-3174372/p","disponible"
+"labial maybelline vinyl ink 4 ml","hibrida",3,1019,0.9876,"Labial MAYBELLINE super stay vinyl ink sultrY 160 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-sultry-42-ml-3174375/p","disponible"
+"labial maybelline vinyl ink 4 ml","hibrida",4,1021,0.9876,"Labial MAYBELLINE super stay vinyl ink upbeat 155 (4.2  ml)","exito","MAYBELLINE","4.20 mL",71800,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-maybelline-ss-vinyl-upbeat-42-ml-3174373/p","disponible"
+"labial maybelline vinyl ink 4 ml","hibrida",5,2414,0.9876,"Labial MAYBELLINE super stay vinyl ink edgy 165 (4.2  ml)","exito","MAYBELLINE","4.20 mL",,,,
+"champu anticaspa 400 ml","tfidf_palabras",1,6722,0.193,"Maquillaje Shu Uemura Tokyo Vibes Hair Makeup Gold 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","tfidf_palabras",2,6735,0.1914,"Maquillaje Shu Uemura Tokyo Vibes Peinado Maquillaje Rosa 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","tfidf_palabras",3,6632,0.1882,"Maquillaje Shu Uemura Tokyo Vibes Peinado Púrpura 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","bm25",1,6632,0.481,"Maquillaje Shu Uemura Tokyo Vibes Peinado Púrpura 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","bm25",2,6722,0.481,"Maquillaje Shu Uemura Tokyo Vibes Hair Makeup Gold 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","bm25",3,6735,0.4744,"Maquillaje Shu Uemura Tokyo Vibes Peinado Maquillaje Rosa 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","hibrida",1,6632,0.481,"Maquillaje Shu Uemura Tokyo Vibes Peinado Púrpura 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","hibrida",2,6722,0.481,"Maquillaje Shu Uemura Tokyo Vibes Hair Makeup Gold 2.03Oz","exito","SHU UEMURA",,,,,
+"champu anticaspa 400 ml","hibrida",3,6735,0.4744,"Maquillaje Shu Uemura Tokyo Vibes Peinado Maquillaje Rosa 2.03Oz","exito","SHU UEMURA",,,,,
+"mate","tfidf_palabras",1,7493,0.5743,"Base MAYBELLINE Mate (30  ml) BASE MATE","exito","MAYBELLINE","30 mL",,,,
+"mate","tfidf_palabras",2,13186,0.4464,"Sombra Samy Individual Mate #5 Beige Mate x 4 gr","farmatodo","SAMY","4 g",10700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/102962104","disponible"
+"mate","tfidf_palabras",3,89,0.4431,"Labial MAYBELLINE Mate (5  ml)","exito","MAYBELLINE","5 mL",32800,"2026-10-09T23:53:13-05:00","https://tienda.exito.com/labial-mate-865668/p","agotado"
+"mate","tfidf_palabras",4,90,0.4431,"Labial MAYBELLINE Mate (5  ml)","exito","MAYBELLINE","5 mL",,,,
+"mate","tfidf_palabras",5,91,0.4431,"Labial MAYBELLINE Mate (5  ml)","exito","MAYBELLINE","5 mL",66200,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/labial-mate-865668/p","disponible"
+"mate","bm25",1,7328,0.7994,"Fijador Mate ESSENCE FIJADOR MATE (50  ml)","exito","ESSENCE","50 mL",,,,
+"mate","bm25",2,7493,0.7994,"Base MAYBELLINE Mate (30  ml) BASE MATE","exito","MAYBELLINE","30 mL",,,,
+"mate","bm25",3,13186,0.7726,"Sombra Samy Individual Mate #5 Beige Mate x 4 gr","farmatodo","SAMY","4 g",10700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/102962104","disponible"
+"mate","bm25",4,5743,0.7641,"Base VOGUE mate natural beige (30  ml) BASE MATE NATURAL BEIGE","exito","VOGUE","30 mL",30850,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-matte-natural-vogue-base-mate-30-ml-3228596/p","disponible"
+"mate","bm25",5,6011,0.7641,"Base VOGUE mate natural café (30  ml) BASE MATE NATURAL CAFE","exito","VOGUE","30 mL",30850,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-matte-natural-vogue-base-mate-30-ml-3228601/p","disponible"
+"mate","tfidf_caracteres",1,7493,0.5794,"Base MAYBELLINE Mate (30  ml) BASE MATE","exito","MAYBELLINE","30 mL",,,,
+"mate","tfidf_caracteres",2,13186,0.4572,"Sombra Samy Individual Mate #5 Beige Mate x 4 gr","farmatodo","SAMY","4 g",10700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/102962104","disponible"
+"mate","tfidf_caracteres",3,2484,0.4495,"Labial SAMY LIQUIDO MATE (4  ml)","exito","SAMY","4 mL",,,,
+"mate","tfidf_caracteres",4,2801,0.4495,"Labial SAMY Liquido Mate (4  ml)","exito","SAMY","4 mL",,,,
+"mate","tfidf_caracteres",5,2802,0.4495,"Labial SAMY Liquido Mate (4  ml)","exito","SAMY","4 mL",,,,
+"mate","lsa",1,1554,0.7737,"Lipgloss Powder Kiss Karite","exito",,,,,,
+"mate","lsa",2,1800,0.668,"Labial Whipped Mate Ardell Private Madam","exito","ARDELL",,,,,
+"mate","lsa",3,1811,0.6678,"Labial Whipped Mate Ardell Smokin Haute","exito","ARDELL",,,,,
+"mate","lsa",4,1807,0.6677,"Labial Whipped Mate Ardell Sizzling Suns","exito","ARDELL",,,,,
+"mate","lsa",5,1820,0.6672,"Labial Whipped Mate Ardell Red My Mind","exito","ARDELL",,,,,
+"mate","hibrida",1,7328,0.7994,"Fijador Mate ESSENCE FIJADOR MATE (50  ml)","exito","ESSENCE","50 mL",,,,
+"mate","hibrida",2,7493,0.7994,"Base MAYBELLINE Mate (30  ml) BASE MATE","exito","MAYBELLINE","30 mL",,,,
+"mate","hibrida",3,13186,0.7726,"Sombra Samy Individual Mate #5 Beige Mate x 4 gr","farmatodo","SAMY","4 g",10700,"2026-11-10T22:58:16-05:00","https://www.farmatodo.com.co/producto/102962104","disponible"
+"mate","hibrida",4,5743,0.7641,"Base VOGUE mate natural beige (30  ml) BASE MATE NATURAL BEIGE","exito","VOGUE","30 mL",30850,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-matte-natural-vogue-base-mate-30-ml-3228596/p","disponible"
+"mate","hibrida",5,6011,0.7641,"Base VOGUE mate natural café (30  ml) BASE MATE NATURAL CAFE","exito","VOGUE","30 mL",30850,"2026-11-10T23:05:02-05:00","https://tienda.exito.com/base-matte-natural-vogue-base-mate-30-ml-3228601/p","disponible"

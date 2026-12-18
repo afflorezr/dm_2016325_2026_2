@@ -1,0 +1,114 @@
+"consulta","estrategia","posición","identificador_anuncio","relevante"
+"pestañina essence","tfidf_palabras",1,3823,1
+"pestañina essence","tfidf_palabras",2,3456,1
+"pestañina essence","tfidf_palabras",3,4006,1
+"pestañina essence","tfidf_palabras",4,4007,1
+"pestañina essence","tfidf_palabras",5,3292,1
+"pestañina essence","bm25",1,4036,1
+"pestañina essence","bm25",2,4037,1
+"pestañina essence","bm25",3,3421,1
+"pestañina essence","bm25",4,3800,1
+"pestañina essence","tfidf_caracteres",1,4038,1
+"pestañina essence","tfidf_caracteres",2,4100,1
+"pestañina essence","lsa",1,4099,1
+"pestañina essence","lsa",2,3886,1
+"pestañina essence","lsa",3,3888,1
+"pestañina essence","lsa",4,3887,1
+"pestañina essence","lsa",5,3948,1
+"bloqueador solar","tfidf_palabras",1,9038,0
+"bloqueador solar","tfidf_palabras",2,9039,0
+"bloqueador solar","tfidf_palabras",3,7832,0
+"bloqueador solar","tfidf_palabras",4,8115,0
+"bloqueador solar","tfidf_palabras",5,8116,0
+"bloqueador solar","bm25",3,9056,0
+"bloqueador solar","bm25",4,7510,0
+"bloqueador solar","bm25",5,2669,0
+"bloqueador solar","lsa",1,7440,1
+"bloqueador solar","lsa",2,7441,1
+"bloqueador solar","lsa",3,8341,0
+"bloqueador solar","lsa",4,36320,1
+"bloqueador solar","lsa",5,6501,0
+"pestaina essense","tfidf_palabras",1,3823,1
+"pestaina essense","tfidf_palabras",2,3456,1
+"pestaina essense","tfidf_palabras",3,4006,1
+"pestaina essense","tfidf_palabras",4,4007,1
+"pestaina essense","tfidf_palabras",5,3292,1
+"pestaina essense","bm25",1,4036,1
+"pestaina essense","bm25",2,4037,1
+"pestaina essense","bm25",3,3421,1
+"pestaina essense","bm25",4,3800,1
+"pestaina essense","tfidf_caracteres",1,4038,1
+"pestaina essense","tfidf_caracteres",2,4100,1
+"pestaina essense","lsa",1,4099,1
+"pestaina essense","lsa",2,3886,1
+"pestaina essense","lsa",3,3888,1
+"pestaina essense","lsa",4,3887,1
+"pestaina essense","lsa",5,3948,1
+"base 15 g","tfidf_palabras",1,11944,0
+"base 15 g","tfidf_palabras",2,12047,1
+"base 15 g","tfidf_palabras",3,7316,0
+"base 15 g","tfidf_palabras",4,12408,0
+"base 15 g","tfidf_palabras",5,6076,0
+"base 15 g","bm25",3,6901,0
+"base 15 g","bm25",4,6904,0
+"base 15 g","tfidf_caracteres",1,5731,0
+"base 15 g","tfidf_caracteres",2,5732,0
+"base 15 g","tfidf_caracteres",3,5733,0
+"base 15 g","tfidf_caracteres",4,5734,0
+"base 15 g","tfidf_caracteres",5,5735,0
+"base 15 g","lsa",1,41,0
+"base 15 g","lsa",2,12057,0
+"base 15 g","lsa",4,6693,0
+"sombras de ojos","tfidf_palabras",1,5297,1
+"sombras de ojos","tfidf_palabras",2,5343,1
+"sombras de ojos","tfidf_palabras",3,5345,1
+"sombras de ojos","tfidf_palabras",4,5346,1
+"sombras de ojos","tfidf_palabras",5,4234,1
+"sombras de ojos","bm25",2,4844,1
+"sombras de ojos","bm25",3,4837,1
+"sombras de ojos","bm25",4,4867,1
+"sombras de ojos","bm25",5,4827,1
+"sombras de ojos","tfidf_caracteres",1,4454,1
+"sombras de ojos","tfidf_caracteres",2,4443,1
+"sombras de ojos","lsa",1,5122,1
+"sombras de ojos","lsa",2,5117,1
+"sombras de ojos","lsa",3,5124,1
+"sombras de ojos","lsa",4,4900,1
+"sombras de ojos","lsa",5,4840,1
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",1,11499,1
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",2,1022,1
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",3,10961,1
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",4,10957,1
+"labial maybelline vinyl ink 4 ml","tfidf_palabras",5,11486,1
+"labial maybelline vinyl ink 4 ml","bm25",1,1020,1
+"labial maybelline vinyl ink 4 ml","bm25",3,1019,1
+"labial maybelline vinyl ink 4 ml","bm25",4,1021,1
+"labial maybelline vinyl ink 4 ml","bm25",5,2414,1
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",1,173,1
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",2,175,1
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",3,176,1
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",4,177,1
+"labial maybelline vinyl ink 4 ml","tfidf_caracteres",5,10895,0
+"labial maybelline vinyl ink 4 ml","lsa",1,11518,1
+"labial maybelline vinyl ink 4 ml","lsa",2,11500,1
+"labial maybelline vinyl ink 4 ml","lsa",4,11498,1
+"labial maybelline vinyl ink 4 ml","lsa",5,11506,1
+"champu anticaspa 400 ml","tfidf_palabras",1,6722,0
+"champu anticaspa 400 ml","tfidf_palabras",2,6735,0
+"champu anticaspa 400 ml","tfidf_palabras",3,6632,0
+"mate","tfidf_palabras",1,7493,1
+"mate","tfidf_palabras",2,13186,1
+"mate","tfidf_palabras",3,89,1
+"mate","tfidf_palabras",4,90,1
+"mate","tfidf_palabras",5,91,1
+"mate","bm25",1,7328,1
+"mate","bm25",4,5743,1
+"mate","bm25",5,6011,1
+"mate","tfidf_caracteres",3,2484,1
+"mate","tfidf_caracteres",4,2801,1
+"mate","tfidf_caracteres",5,2802,1
+"mate","lsa",1,1554,1
+"mate","lsa",2,1800,1
+"mate","lsa",3,1811,1
+"mate","lsa",4,1807,1
+"mate","lsa",5,1820,1

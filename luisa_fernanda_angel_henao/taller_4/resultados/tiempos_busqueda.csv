@@ -1,0 +1,6 @@
+"estrategia","mediana_ms","maximo_ms"
+"tfidf_palabras",22.5,61
+"bm25",29.5,65
+"tfidf_caracteres",27,58
+"lsa",27,54
+"hibrida",23,55
