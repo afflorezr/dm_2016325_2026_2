@@ -48,9 +48,9 @@ fig <- function(nombre) knitr::include_graphics(file.path(DIR_FIG, paste0(nombre
 ## Resumen para la gerencia
 
 Entre 2024 y 2025 el SUS pagó **`r nf(nrow(dt))` hospitalizaciones** por fractura de la pierna o del tobillo, por un total de **`r fmt_brl(sum(dt$VAL_TOT))`**. Una hospitalización típica costó **`r fmt_brl(median(dt$VAL_TOT))`**, pero el promedio sube a **`r fmt_brl(mean(dt$VAL_TOT))`** porque unos pocos casos graves son muy caros.
-
+ 
 Lo que más encarece una hospitalización es **qué cirugía se hace, cuánto material se implanta (placas, tornillos, clavos) y cuántas cirugías necesita el paciente**; después pesan los días en UCI y el hospital donde se atiende.
-
+ 
 ¿Se puede anticipar? **Sí.** Con los datos de cada caso, el modelo estima su costo con un error de **`r pct(wape_final)`** sobre el total pagado (la meta era menos de 15 %), y mantuvo esa precisión con casos y meses que nunca vio.
 :::
 
